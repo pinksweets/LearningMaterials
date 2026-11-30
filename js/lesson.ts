@@ -27,12 +27,14 @@ export function lessonCardHtml(card: LessonCard, index: number, options: LessonO
   const kind = card.kind || LESSON_KINDS[index] || '';
   const figure = (card.graph ? graphSvg(card.graph, card.graphStep ?? 2) : '') + bioDiagram(card.diagram) + trigDiagram(card.trig);
   const formula = card.formula ? `<div class="lessonFormula">${options.math?mathText(card.formula):escapeHtml(card.formula)}</div>` : '';
+  const code = card.code ? `<pre class="lessonCode"><code>${escapeHtml(card.code)}</code></pre>` : '';
   return `<article class="lessonCard" data-lesson-card="${index}">
     <div class="lessonKind">${index+1}/${LESSON_CARD_COUNT}　${escapeHtml(kind)}</div>
     <h3>${escapeHtml(card.title||'')}</h3>
     ${lessonBodyHtml(card.body, options)}
     ${card.checkpoint ? `<aside><p><strong>自分で確認：</strong>${escapeHtml(card.checkpoint.q)}</p><details><summary>考えてから答えを見る</summary>${lessonBodyHtml(card.checkpoint.a, options)}</details></aside>` : ''}
     ${formula}
+    ${code}
     ${figure}
     ${card.guidedExample ? guidedStudyHtml(card.guidedExample) : ''}
     ${card.explorer ? explorerHtml(card.explorer) : ''}

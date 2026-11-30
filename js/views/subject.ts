@@ -153,6 +153,15 @@ export function renderSubjectHome(subject,unitId=''){
       <a class="btn" href="#/lesson/mqs1">一行ずつの例題から始める</a>
       <a class="btn secondary" href="#/lesson/mqs2">平方完成から学び直す</a>
       <a class="btn secondary" href="#/stage/mqmock1/1">100点の確認模擬テストへ</a></section>`:''}
+    ${sids.includes('itfs1')?`<section class="sepPlan"><strong>床センサーの仕組みから、プログラムの読み取りまで</strong>
+      <p>2学期期末対策プリント7枚の問1〜9（第6章・p.32から第9章まで）をもとにした教材だよ。まず「まなぶ」で要点と例を確認して、各ステージの10問を解こう。</p>
+      <ol><li>①〜③ 床センサーの信号、スイッチの接点、ダイオードとコンデンサの役割を整理しよう。</li>
+      <li>④〜⑦ GPIOの入出力、LEDの待ち時間、whileの回数、if–elseをMicroPythonの例で練習しよう。</li>
+      <li>⑧ 末尾に復習の指定があったカラーコードを、4帯抵抗の基本から確認しよう。授業の演習は手元のプリントやコードも見直してね。</li>
+      <li>仕上げに模試34問・100点。目安35分は自分で計ろう。学習目標は80点。終了後は分野別得点と解説を見て、苦手なステージを練習してから翌日に解き直そう。</li></ol>
+      <a class="btn" href="#/lesson/itfs1">床センサーから まなぶ</a>
+      <a class="btn secondary" href="#/lesson/itfs4">GPIOとプログラムから まなぶ</a>
+      <a class="btn secondary" href="#/stage/itfmock1/1">工業技術基礎の100点模試を始める</a></section>`:''}
     ${sids.includes('efs1')?`<section class="sepPlan"><strong>完了形と助動詞</strong>
       <p>写真p.20〜29の Lesson 6〜10 を、1レッスン10問ずつ練習しよう。「まなぶ」で例文を確認してから、英文選択・穴埋め・語順の問題に進めるよ。</p>
       <ol><li>Lesson 6〜8：文が今とつながるのか、過去のある時点につながるのかを確かめよう。</li>

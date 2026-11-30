@@ -17,6 +17,7 @@ interface QuestionFields {
   forceInput?: boolean;
   chemicalFormula?: boolean;
   strictNumeric?: boolean;
+  plainText?: boolean;
   examPractice?: boolean;
   examSection?: string;
   points?: number;
@@ -49,6 +50,7 @@ export interface LessonCard {
   title: string;
   body: string;
   formula?: string;
+  code?: string;
   checkpoint?: { q: string; a: string };
   graph?: Parameters<typeof import('./math-display.js').graphSvg>[0];
   graphStep?: number;

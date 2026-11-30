@@ -454,6 +454,7 @@ a.link{color:var(--accent2);}
 .lessonFormula{overflow-x:auto;}
 .lessonKind{font-size:.78rem;color:var(--muted);font-weight:700;}
 .lessonFormula{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px dashed var(--accent);font-size:1.1rem;text-align:center;}
+.lessonCode{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;}
 .lessonNav{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
 .lessonNote{margin-top:10px;font-size:.82rem;}
 .lessonPeek{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;}

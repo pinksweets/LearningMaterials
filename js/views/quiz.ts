@@ -83,7 +83,8 @@ export function renderQuestion(){
   c._locked=!!c.answer;
   syncScreenHash(sessionHash(c),true);
   const q=c.list[c.i];
-  const text=value=>isVisualMath(q._key)||q.strictNumeric?mathText(value):value;
+  const renderMath = !q.plainText && (isVisualMath(q._key) || q.strictNumeric);
+  const text = value => q.plainText ? escapeHtml(value) : renderMath ? mathText(value) : value;
   const sourceSid = c.mode==='review' && q._key ? q._key.split('-')[0] : c.sid;
   const leapEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const preAnswerLeapEntry = leapEntry && shouldShowLeapWordBeforeAnswer(q) ? leapEntry : null;

@@ -32,6 +32,7 @@ import { september15Subject } from "./september15.js";
 export function testPrepCategories(today=todayStr()){
   // 追加順を明示し、新しく追加した対策から表示する。日付は年も固定する。
   return [
+    {subject:'🛠️ 工業技術基礎',title:'期末テスト対策｜工業技術基礎',evergreen:true,added:20,href:studyUnitHash('group:itfs1'),range:'対策プリント7枚｜床センサー・電子部品・GPIO・MicroPython・カラーコード｜要点レッスン＋練習80問＋模試34問・100点'},
     {subject:'🇬🇧 英語 期末テスト対策',title:'期末テスト対策｜英語',evergreen:true,added:19,href:studyUnitHash('group:efs1'),range:'Lesson 6〜10（写真p.20〜29）｜完了形・助動詞｜要点レッスン＋練習50問＋復習模試35問・100点'},
     {subject:'📐 数学Ⅰ 期末テスト対策',title:'期末テスト対策｜数学Ⅰ',evergreen:true,added:18,href:studyUnitHash('group:mifs1'),range:'写真p.81〜102｜2次不等式・三角比｜解き方レッスン＋練習80問＋復習模試34問・100点'},
     {subject:'📜 歴史総合',title:'期末テスト対策｜歴史',evergreen:true,added:17,keepSubject:true,unitId:'group:hfs1',href:'#/unit/'+encodeURIComponent('group:hfs1'),range:'項目40〜42｜第二次世界大戦の開始・終結、戦後の国連と経済体制｜要点レッスン＋練習60問＋復習模試34問・100点'},
@@ -228,7 +229,7 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
       ${collBtn}
       ${badgesHtml}
       <details class="homeSettings"${settingsOpen?' open':''}><summary>⚙️ 学習の設定</summary>${settingsHtml}${bgmHtml}</details>
-      <div class="sub homeAbout">高校6教科＋英単語をゲーム感覚で攻略｜全${totalQuestionCount()}問／基礎から発展まで　解説つき</div>
+      <div class="sub homeAbout">高校の教科と英単語｜解説つきの全${totalQuestionCount()}問</div>
     </div>
     ${options.manageMaterials?materialManagerHtml(today,true,!!options.completedMaterials,options):materialManagerClosedHtml()}
   </div>`));
