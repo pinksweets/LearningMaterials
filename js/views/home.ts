@@ -32,6 +32,7 @@ import { september15Subject } from "./september15.js";
 export function testPrepCategories(today=todayStr()){
   // 追加順を明示し、新しく追加した対策から表示する。日付は年も固定する。
   return [
+    {subject:'🧬 生物基礎 visual',title:'期末テスト対策｜生物基礎',evergreen:true,added:21,keepSubject:true,unitId:'group:bfs1',href:studyUnitHash('group:bfs1'),range:'対策プリント2枚｜自律神経・ホルモン・血糖調節・免疫｜要点レッスン＋練習60問＋復習模試34問・100点'},
     {subject:'🛠️ 工業技術基礎',title:'期末テスト対策｜工業技術基礎',evergreen:true,added:20,href:studyUnitHash('group:itfs1'),range:'対策プリント7枚｜床センサー・電子部品・GPIO・MicroPython・カラーコード｜要点レッスン＋練習80問＋模試34問・100点'},
     {subject:'🇬🇧 英語 期末テスト対策',title:'期末テスト対策｜英語',evergreen:true,added:19,href:studyUnitHash('group:efs1'),range:'Lesson 6〜10（写真p.20〜29）｜完了形・助動詞｜要点レッスン＋練習50問＋復習模試35問・100点'},
     {subject:'📐 数学Ⅰ 期末テスト対策',title:'期末テスト対策｜数学Ⅰ',evergreen:true,added:18,href:studyUnitHash('group:mifs1'),range:'写真p.81〜102｜2次不等式・三角比｜解き方レッスン＋練習80問＋復習模試34問・100点'},

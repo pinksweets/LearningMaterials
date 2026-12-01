@@ -194,6 +194,16 @@ export function renderSubjectHome(subject,unitId=''){
       <a class="btn secondary" href="#/stage/ma26s1/1">確率の10問から始める</a>
       <a class="btn secondary" href="#/stage/ma26s9/1">図形の10問から始める</a>
       <a class="btn" href="#/stage/ma26mock1/1">数学Aの100点模擬テストを始める</a></section>`:''}
+    ${sids.includes('bfs1')?`<section class="sepPlan"><strong>期末テスト｜自律神経・ホルモン・免疫</strong>
+      <p>対策プリント2枚をもとにした6ステージ。各ステージの「まなぶ」で要点を確認し、時間制限なしで10問ずつ解こう。</p>
+      <ol><li>①〜② 自律神経が各器官に起こす変化と、内分泌腺・ホルモンの組み合わせを整理しよう。</li>
+      <li>③〜⑤ 血糖を上げる・下げる経路をたどり、食後のグラフと甲状腺の負のフィードバックを確認しよう。</li>
+      <li>⑥ 自然免疫と獲得免疫を、働く細胞と異物への対処のしかたで比べよう。</li>
+      <li>練習から選んだ復習模試34問・100点で力試し。学習の目安は35分（自分で計測）、目標は80点だよ。</li></ol>
+      <p>模試が終わったら分野別の得点と解説を見て、苦手なステージを解き直そう。翌日、もう一度模試に挑戦してみてね。</p>
+      <a class="btn" href="#/lesson/bfs1">自律神経から まなぶ</a>
+      <a class="btn secondary" href="#/lesson/bfs4">食後のグラフから まなぶ</a>
+      <a class="btn secondary" href="#/stage/bfmock1/1">生物基礎の100点模試を始める</a></section>`:''}
     ${!unit && subject==='🧬 生物基礎 visual'?`<section class="sepPlan"><strong>10/13〜19 中間テスト｜図で覚える生物基礎</strong>
       <p>範囲は教科書p.80〜89。下の「10/13〜19 中間テスト｜体内環境」の①〜⑥が今回の60問だよ。</p>
       <ol><li>「まず まなぶ」で3枚のカードを見て、図の矢印を声に出してたどろう。</li><li>1ステージ10問、時間制限なし。迷ったら「もう一度みる」で図を確認できるよ。</li><li>正解でも不正解でも、解説の図で場所・流れ・役割を結びつけよう。</li><li>10/13〜18は苦手なステージを少しずつ解き直し、10/19までに6ステージを確認しよう。</li></ol>

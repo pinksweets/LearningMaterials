@@ -12,7 +12,31 @@ function arrow(x1: number,y1: number,x2: number,y2: number,color='#356a94'){
 
 export function bioDiagram(kind: string){
   let title='',desc='',drawing='',height=440;
+  let alternative: string | undefined;
   switch(kind){
+    case 'finalMealResponse': {
+      title='食後の血糖値とインスリン濃度（模式図）';
+      desc='横軸は食事からの時間。実線は血糖値、破線はインスリン濃度。縦方向はそれぞれ別の尺度での変化を示すよ。';
+      alternative=desc+' Aは両方が上がった後に食前の水準へ近づく。Bは実線が上がって高く残り、破線はほぼ横ばい。Cは両方が上がり、実線は高く残る。';
+      const responses = [
+        ['M0 73 H82 C130 73 150 23 220 23 S310 72 410 73', 'M0 87 H82 C140 87 175 38 230 38 S333 87 410 87'],
+        ['M0 69 H82 C130 69 155 17 240 17 S343 24 410 24', 'M0 89 H82 C180 89 250 87 410 89'],
+        ['M0 69 H82 C130 69 155 14 240 14 S340 31 410 32', 'M0 88 H82 C148 88 172 46 240 46 S339 62 410 64'],
+      ];
+      const line = (d: string, color: string, insulin=false) =>
+        `<path d="${d}" fill="none" stroke="${color}" stroke-width="4"${insulin?' stroke-dasharray="9 6"':''}/>`;
+      drawing = line('M76 28 H132','#225c8a') + text(179,35,'血糖値',21)
+        + line('M270 28 H326','#ac4a12',true) + text(420,35,'インスリン濃度',21)
+        + responses.map(([glucose, insulin], index) => `<g transform="translate(100 ${58 + index * 125})">
+          ${text(-52,54,['A','B','C'][index],30)}
+          ${arrow(0,98,0,4,'#64748b')}${arrow(0,98,445,98,'#64748b')}
+          <path d="M82 4 V98" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4"/>
+          ${line(glucose,'#225c8a')}${line(insulin,'#ac4a12',true)}
+          ${text(82,120,'食事',19)}${text(413,120,'時間',19)}
+        </g>`).join('');
+      height=447;
+      break;
+    }
     case 'homeostasis':
       title='恒常性：変化を感じて、調節する';
       desc='体内環境の変化を神経系や内分泌系が感じ、器官が調節して一定の範囲に保つ。免疫は異物を排除する。';
@@ -63,5 +87,5 @@ export function bioDiagram(kind: string){
       height=530;break;
     default:return '';
   }
-  return `<figure class="bioFigure" data-bio-diagram="${escapeHtml(kind)}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${height}" role="img" aria-label="${escapeHtml(title+'。'+desc)}"><rect width="600" height="${height}" rx="16" fill="#f8fbfa"/><g fill="#203c36" font-family="sans-serif">${drawing}</g></svg><figcaption><strong>${escapeHtml(title)}</strong><span>${escapeHtml(desc)}</span></figcaption></figure>`;
+  return `<figure class="bioFigure" data-bio-diagram="${escapeHtml(kind)}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 ${height}" role="img" aria-label="${escapeHtml(title+'。'+(alternative ?? desc))}"><rect width="600" height="${height}" rx="16" fill="#f8fbfa"/><g fill="#203c36" font-family="sans-serif">${drawing}</g></svg><figcaption><strong>${escapeHtml(title)}</strong><span>${escapeHtml(desc)}</span></figcaption></figure>`;
 }

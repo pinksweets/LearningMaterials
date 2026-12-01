@@ -35,8 +35,9 @@ test('指定した9月の3カテゴリを非表示にし、既存単元IDと残�
   const html=renderTestPrepPanel('2026-09-12');
   const categories=testPrepCategories('2026-09-12');
   assert.deepEqual(categories.filter(c=>c.hidden).map(c=>c.title),['9/16 実力テスト対策','9/15 英語小テスト対策','9/11 小テスト対策']);
-  assert.match(html,/17件/);
-  assert.equal((html.match(/class="testPrepCard/g)||[]).length,17);
+  const visibleCount=categories.filter(c=>!c.hidden).length;
+  assert.match(html,new RegExp(`>${visibleCount}件`));
+  assert.equal((html.match(/class="testPrepCard/g)||[]).length,visibleCount);
   assert.doesNotMatch(html,/disabled/);
   for(const item of categories){
     if(item.hidden){
