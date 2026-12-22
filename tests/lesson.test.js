@@ -10,6 +10,7 @@ globalThis.localStorage = createLocalStorage();
 
 import { units } from "../_site/data/index.js";
 import { QUESTIONS } from "../_site/js/content.js";
+import { STAGE_MERGES } from "../_site/js/stage-merge.js";
 import { state, save, load, SAVE_KEY, isLessonSeen, markLessonSeen } from "../_site/js/state.js";
 import { hasLesson, lessonCardHtml, lessonCardsHtml, lessonBodyHtml, LESSON_CARD_COUNT, LESSON_KINDS } from "../_site/js/lesson.js";
 import { parseRoute } from "../_site/js/utils.js";
@@ -81,6 +82,7 @@ test("data: lesson を持つ単元は3枚固定で、各カードに title/body 
       assert.ok(typeof card.body === "string" && card.body.length > 0, `${u.id}.lesson[${i}]: body が空`);
       if (card.graph) for (const k of ["a", "b", "c"]) assert.equal(typeof card.graph[k], "number", `${u.id}.lesson[${i}].graph.${k}`);
     });
-    assert.equal(QUESTIONS[u.id].lesson, u.lesson, `${u.id}: content.js が lesson を引き渡していない`);
+    const sid = STAGE_MERGES.find((item) => item.from === u.id)?.into || u.id; // まとめた単元は、つないだ先で読む
+    assert.equal(QUESTIONS[sid].lesson, u.lesson, `${u.id}: content.js が lesson を引き渡していない`);
   }
 });

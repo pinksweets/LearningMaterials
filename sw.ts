@@ -15,13 +15,18 @@
      （バンプを忘れると古いキャッシュがいつまでも残り続ける）。
 ============================================================ */
 
-const CACHE_NAME = 'gakushu-quest-v48';
+const CACHE_NAME = 'gakushu-quest-v49';
 const worker = self as unknown as ServiceWorkerGlobalScope;
 let cacheFallbackUntil = 0;
 
 const ASSETS = [
   './data/b_final_practice.js',
   './data/b_final_mock.js',
+  './data/m5_math1_rebuild.js',
+  './data/m6_data_analysis.js',
+  './data/e3_harmony_basics.js',
+  './data/e4_harmony_grammar.js',
+  './data/basic_lessons.js',
   './data/ch_final_amount.js',
   './data/ch_final_mock.js',
   './data/ma_final_triangles.js',
@@ -57,6 +62,7 @@ const ASSETS = [
   './data/ma26_mock.js',
   './js/main.js',
   './js/content.js',
+  './js/stage-merge.js',
   './js/utils.js',
   './js/answers.js',
   './js/state.js',

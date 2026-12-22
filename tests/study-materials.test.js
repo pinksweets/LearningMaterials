@@ -72,7 +72,7 @@ test('二次関数の学習中・完了・指定解除は単元IDで保存され
 test('一部クリアでは学習中を保ち、その単元の全ステージクリアでだけ自動完了する',()=>{
   setStudyMaterialStatus(QUADRATICS,'studying');
   const {sids}=studyUnitById(QUADRATICS);
-  assert.equal(sids.length,25);
+  assert.equal(sids.length,28);
   state.stageCleared[sids[0]]=true;
   assert.equal(studyMaterialStatus(QUADRATICS),'studying');
   sids.forEach(sid=>{state.stageCleared[sid]=true;});
@@ -119,7 +119,7 @@ test('LEAPはWeekとCourseごとに指定・完了を分離する',()=>{
 test('単元の進捗はクリア数と問題単位の習熟を集計し、別単元の履歴を混ぜない',()=>{
   state.stageCleared={njz1:true,m1s1:true};
   state.qStats={'njz1-0':{box:3},'qi10-9':{box:5},'njz1-1':{box:2},'m1s1-0':{box:5}};
-  assert.deepEqual(studyMaterialProgress(QUADRATICS),{cleared:1,total:25,pct:1,mastered:2,questions:250});
+  assert.deepEqual(studyMaterialProgress(QUADRATICS),{cleared:1,total:28,pct:1,mastered:2,questions:280});
   const questions=QUESTIONS.lbp1c1w1.data.length;
   assert.deepEqual(studyMaterialProgress(LEAP_WEEK1),{cleared:0,total:1,pct:0,mastered:0,questions});
   assert.ok(studyMaterialProgress(TENSE).total>1,'グループは複数ステージを集計する');
@@ -147,7 +147,7 @@ test('教材一覧は章・Week・グループを重複なく列挙し、非表�
   assert.ok(!ids.includes(MATH1_SUBJECT));assert.ok(!ids.includes(MATH1_ZERO_SUBJECT));
   for(const item of items){assert.deepEqual(item.sids,studyUnitById(item.id).sids);assert.equal(item.href,unitHref(item.id));}
   assert.equal(items.find(item=>item.id===QUADRATICS).title,'二次関数');
-  assert.equal(studyUnitList(MATH1_SUBJECT).length,4);
+  assert.equal(studyUnitList(MATH1_SUBJECT).length,5);
 });
 
 test('学習中メニューは二次関数と指定したWeekだけを直リンクで表示する',()=>{
@@ -278,4 +278,11 @@ test('LEAP検索は実データのPart・Course・Weekを数値ごとに一致�
   input.value='';input.handlers.input();
   assert.equal(visible().length,items.length);
   assert.equal(panel.open,false,'検索を消すと元の開閉状態に戻る');
+});
+
+test('学習完了にしたあとで単元が増えた章は、次に開いたとき1回だけ開き直す',()=>{
+  localStorage.setItem(SAVE_KEY,JSON.stringify({studyMaterials:{[EXPRESSIONS]:'completed',[LEAP_WEEK1]:'completed'}}));load();
+  assert.deepEqual(state.studyMaterials,{[LEAP_WEEK1]:'completed'});
+  setStudyMaterialStatus(EXPRESSIONS,'completed');load();
+  assert.equal(state.studyMaterials[EXPRESSIONS],'completed','開き直したあとに選んだ完了は残る');
 });

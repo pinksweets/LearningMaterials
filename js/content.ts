@@ -1,4 +1,5 @@
 import { units, sharedCards } from "../data/index.js";
+import { STAGE_MERGES, STAGE_MOVES, ELECTRIC_SUBJECT, ELECTRIC_ZERO_SUBJECT } from './stage-merge.js';
 import type { Card, Unit } from './types.js';
 
 type Stage = Omit<Unit, 'id' | 'order' | 'cards' | 'questions'> & { data: Unit['questions'] };
@@ -19,8 +20,17 @@ HQ.units.forEach(u => {
   QUESTIONS[u.id] = { title: u.title, desc: u.desc, data: u.questions, subject: u.subject, group: u.group, page: u.page,
     lesson: u.lesson, lessonMath: u.lessonMath, focus: u.focus, exam: u.exam }; // lesson/lessonMath/focus は「まなぶ→とく」機能と重点バッジ（省略可）
 });
+// 同じ内容の教材は、問題番号を保ったまま1つの単元につなぐ（js/stage-merge.ts）。
+STAGE_MERGES.forEach(({from,into})=>{
+  const extra=QUESTIONS[from], main=QUESTIONS[into];
+  main.data=[...main.data,...extra.data];
+  if(!main.lesson)Object.assign(main,{lesson:extra.lesson,lessonMath:extra.lessonMath});
+  delete QUESTIONS[from];
+});
+Object.entries(STAGE_MOVES).forEach(([sid,{subject,group}])=>Object.assign(QUESTIONS[sid],{subject,group,focus:false}));
+const stageOrder=(unit: Unit)=>STAGE_MOVES[unit.id]?.order ?? unit.order;
 // order 昇順で並べたステージID一覧（ホーム表示・ボス戦・弱点マップ・SRSの対象範囲を決める）
-export const STAGE_ORDER = HQ.units.slice().sort((a, b) => a.order - b.order).map(u => u.id);
+export const STAGE_ORDER = HQ.units.filter(u => QUESTIONS[u.id]).sort((a, b) => stageOrder(a) - stageOrder(b)).map(u => u.id);
 
 /* 数学Ⅰの表示上の教材構成。元の教科名・単元ID・問題順は保存互換のため変更しない。 */
 export const MATH1_SUBJECT = '📐 数学Ⅰ';
@@ -28,32 +38,40 @@ export const MATH1_ZERO_SUBJECT = '🐣 ２次関数 ゼロから';
 export const MATH1_PREP_SUBJECT = '📐 数学Ⅰ テスト対策';
 export const MATH1_CHAPTERS = [
   {id:'expressions', title:'数と式', desc:'整式の計算から一次不等式まで、式の扱い方を順に確かめよう。', sections:[
-    {title:'基礎から順に', sids:['m1s1','m1s2','m1s3','m1s4','m1s5','m1s6']}
+    {title:'計算の立て直し', sids:['mr1','mr2']},
+    {title:'基礎から順に', sids:['m1s1','m1s2','m1s3','m1s4','m1s5','m1s6']},
+    {title:'テストで差がつく計算', sids:['mr3','mr4','mr5','mr6','mr7','mr8']}
   ]},
   {id:'logic', title:'集合と命題', desc:'集合の関係と、命題が正しいかを判断する考え方を学ぼう。', sections:[
-    {title:'基礎から順に', sids:['m2s1','m2s2','m2s3','m2s4']}
+    {title:'基礎から順に', sids:['m2s1','m2s2','m2s3','m2s4']},
+    {title:'証明の考え方', sids:['mr9']}
   ]},
   {id:'quadratics', title:'二次関数', desc:'関数と座標から、平方完成・最大最小・2次不等式とその応用へ進もう。', sections:[
     {title:'1 関数と座標', sids:['njz1','m3s1','njz2']},
     {title:'2 放物線・軸・頂点', sids:['njz3','njz4','njz5','njz6']},
     {title:'3 平方完成と作図', sids:['njz7','m3s2','m3s3']},
     {title:'4 移動と対称', sids:['njz8','m3s4','njz9']},
-    {title:'5 最大・最小', sids:['m3s5']},
+    {title:'5 最大・最小', sids:['m3s5','mr12']},
     {title:'6 二次関数の確認', sids:['njz10']},
-    {title:'7 2次不等式の基礎', sids:['qi1','qi2','qi3','qi4','qi5']},
-    {title:'8 2次不等式の応用', sids:['qi6','qi7','qi8','qi9','qi10']}
+    {title:'7 関数の決定と2次方程式', sids:['mr11','mr10']},
+    {title:'8 2次不等式の基礎', sids:['qi1','qi2','qi3','qi4','qi5']},
+    {title:'9 2次不等式の応用', sids:['qi6','qi7','qi8','qi9','qi10']}
   ]},
   {id:'trigonometry', title:'図形と計量', desc:'坂道の意味がわかっている人は②から。θの位置と辺の対応を確かめ、特殊角・定理・面積へ進もう。', sections:[
     {title:'必要なときの復習', sids:['tr1']},
     {title:'ここから開始：角度を基準に考える', sids:['tr2','tr3']},
     {title:'角度と辺の長さをつなぐ', sids:['tr4','tr5','tr6']},
     {title:'鈍角と一般の三角形へ', sids:['tr7','tr8','tr9']}
+  ]},
+  {id:'data', title:'データの分析', desc:'平均や中央値から、箱ひげ図・標準偏差・相関係数まで、データの読み方を学ぼう。', sections:[
+    {title:'基礎から順に', sids:['md1','md2','md3','md4','md5']}
   ]}
 ];
 const MATH1_NORMAL_STAGE_IDS = MATH1_CHAPTERS.flatMap(chapter=>chapter.sections.flatMap(section=>section.sids));
 const MATH1_PREP_STAGE_IDS = ['mqs1','mqs2','mqs3','mqs4','mqs5','mqs6','mqs7','mqs8','mqs9','mqmock1'];
 
 export function canonicalSubject(subject: string) {
+  if(subject===ELECTRIC_ZERO_SUBJECT)return ELECTRIC_SUBJECT;
   return subject===MATH1_ZERO_SUBJECT ? MATH1_SUBJECT : subject;
 }
 export function displaySubjectForStage(sid: string) {

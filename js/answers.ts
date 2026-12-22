@@ -5,6 +5,7 @@ export function normalizeAnswer(s: unknown){
   if(s==null)return "";
   let x=String(s);
   x=x.replace(/[\s　]+/g,'');                 // 全角/半角空白の除去
+  x=x.replace(/[‘’´｀`＇]/g,"'");            // 端末が自動で変えるアポストロフィのゆらぎ（weren’t など）
   x=x.replace(/[＝=]/g,'=');                  // 等号ゆらぎ
   x=x.replace(/[・･]/g,'・');                 // 中黒ゆらぎ
   x=x.replace(/[（(]/g,'(').replace(/[）)]/g,')'); // 括弧ゆらぎ

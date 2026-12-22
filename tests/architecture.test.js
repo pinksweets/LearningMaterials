@@ -65,20 +65,20 @@ function findTopLevelOffenders(src) {
 }
 
 test("leaf モジュール（utils/answers/timer/fever）は他モジュールを import しない", () => {
-  for (const f of ["js/utils.js", "js/answers.js", "js/timer.js", "js/fever.js"]) {
+  for (const f of ["js/utils.js", "js/stage-merge.js", "js/answers.js", "js/timer.js", "js/fever.js"]) {
     const imports = extractImports(readSrc(f));
     assert.deepEqual(imports, [], `${f} は import 0件のはずが: ${JSON.stringify(imports)}`);
   }
 });
 
-test("js/content.js は ../data/index.js のみを import する", () => {
+test("js/content.js は ../data/index.js と、まとめ方の表（stage-merge）のみを import する", () => {
   const imports = extractImports(readSrc("js/content.js"));
-  assert.deepEqual(imports, ["../data/index.js"]);
+  assert.deepEqual(imports, ["../data/index.js", "./stage-merge.js"]);
 });
 
-test("js/state.js は content/utils とセッション復元モジュールのみを import する", () => {
+test("js/state.js は content/utils とセッション復元・教材のまとめ方のモジュールのみを import する", () => {
   const imports = new Set(extractImports(readSrc("js/state.js")));
-  assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js"]));
+  assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js", "./stage-merge.js"]));
 });
 
 test("js/audio.js は ./state.js と ./utils.js のみを import する", () => {
@@ -131,12 +131,12 @@ test("views 以外のモジュール（main.js を除く）から js/views/ を 
   }
 });
 
-test("data/*.js（index.js・_registry.js以外）は ./_registry.js のみを import する", () => {
+test("data/*.js（index.js・_registry.js以外）は ./_registry.js のみを import する（解説だけの basic_lessons.js は import なし）", () => {
   const dataDir = path.join(ROOT, "data");
   for (const file of readdirSync(dataDir)) {
     if (!file.endsWith(".js") || file === "index.js" || file === "_registry.js") continue;
     const imports = extractImports(readSrc(`data/${file}`));
-    assert.deepEqual(imports, ["./_registry.js"], `data/${file}`);
+    assert.deepEqual(imports, file === "basic_lessons.js" ? [] : ["./_registry.js"], `data/${file}`);
   }
 });
 

@@ -1,3 +1,4 @@
+import { migrateMergedSave } from './stage-merge.js';
 import { STAGE_ORDER, QUESTIONS, totalQuestionCount, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
 import { todayStr, addDays, toast } from "./utils.js";
 import { snapshotSession, restoreSession } from './session.js';
@@ -50,6 +51,8 @@ export const TITLES = [
 
 /* ---------- 保存／読込（localStorage・Setは配列化して往復） ---------- */
 export const SAVE_KEY='rekishi-quest-v1';
+/* 既存の章に単元を足した版の番号と、足した章。次に足すときは番号を上げ、章を入れかえる。 */
+const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics'];
 export function save(){
   try{
     if(state.cur?.mode==='practice'){
@@ -77,6 +80,7 @@ export function save(){
       stageLastAt:state.stageLastAt,
       dungeon:state.dungeon,
       testDates:state.testDates,
+      contentRev:CONTENT_REV,
       currentSession:state.resumeSession
     }));
   }catch(e){/* 保存できなくても学習は続けられるので握りつぶす */}
@@ -85,7 +89,7 @@ export function load(){
   try{
     const raw=localStorage.getItem(SAVE_KEY);
     if(!raw)return;                 // 旧データ無し＝初期stateのまま
-    const d=JSON.parse(raw);
+    const d=migrateMergedSave(JSON.parse(raw));
     if(!d||typeof d!=='object')return;
     state.cur=restoreSession(d.currentSession);
     state.resumeSession=snapshotSession(state.cur);
@@ -106,6 +110,8 @@ export function load(){
     state.bossCleared=(d.bossCleared&&typeof d.bossCleared==='object')?d.bossCleared:{};
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
     state.studyMaterials=normalizeStudyMaterials(d.studyMaterials);
+    // 「学習完了」にしたあとで単元を足した章は、新しい単元が隠れないように開き直す（1回だけ）。
+    if(!(d.contentRev>=CONTENT_REV))GROWN_UNITS.forEach(id=>{if(state.studyMaterials[id]==='completed')delete state.studyMaterials[id];});
     state.lessonSeen=(d.lessonSeen&&typeof d.lessonSeen==='object')?d.lessonSeen:{}; // 旧データ（フィールド欠落）は未読扱い
     state.dungeon=d.dungeon||null;
     state.testDates=normalizeTestDates(d.testDates);

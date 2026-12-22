@@ -33,8 +33,8 @@ test('何も指定していない初回でも、最初の候補と教材一覧�
   const candidates=startCandidates(AFTER_TESTS);
   assert.ok(candidates.length>=1 && candidates.length<=4);
   assert.equal(candidates[0].reason,'new');
-  assert.equal(candidates[0].sid,'m1s1');
-  assert.equal(candidates[0].href,'#/stage/m1s1/1');
+  assert.equal(candidates[0].sid,'mr1');
+  assert.equal(candidates[0].href,'#/lesson/mr1');
   assert.equal(new Set(candidates.map(item=>item.subjectTitle)).size,candidates.length,'初回は教科を重ねずに並べる');
   assert.match(dungeonBannerHtml(AFTER_TESTS),/id="dungeonEnter" type="button" data-hall="subject:📐 数学Ⅰ"/);
   assert.equal(startPanelHtml(0),'','途中の問題も復習もなければ何も出さない');
