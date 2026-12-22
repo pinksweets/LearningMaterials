@@ -1,14 +1,14 @@
 /* js/views/dungeon-study.ts — 探究の迷宮に出す問題の選び方。
-   迷宮は登録済みの単元をそのまま使う。教材を data/ に追加すれば、ここを変えなくても出題される。
-   テストの7日前からは、出題をテスト範囲だけに切り替える。 */
-import { QUESTIONS, STAGE_ORDER, displaySubjectForStage, studyUnitById } from '../content.js';
-import { state, dueList, stagesOfSubject, isLessonSeen, stageMastery } from '../state.js';
+   教材1つが迷宮1つ。登録済みの単元をそのまま使うので、教材を data/ に追加すれば迷宮も自動で増える。
+   テストの7日前からは、その教材の迷宮をすすめ、出題をテスト範囲だけに切り替える。 */
+import { QUESTIONS, displaySubjectForStage, studyUnitById } from '../content.js';
+import { state, dueList, stagesOfSubject, stageLastStudied, subjectList, isLessonSeen, stageMastery } from '../state.js';
 import { questionFromKey } from '../session.js';
 import { hasLesson } from '../lesson.js';
-import { addDays, todayStr } from '../utils.js';
+import { addDays, todayStr, subjectHash } from '../utils.js';
 import { testPrepCategories } from './home.js';
 import { startCandidates } from './start.js';
-import type { Mob, Rng, Run, Theme } from '../dungeon.js';
+import type { Hall, Mob, Rng, Run, Theme } from '../dungeon.js';
 
 /* 配点付きの模擬テストは、通して受けるものなので迷宮には出さない。 */
 export function isPlayableStage(sid: string){
@@ -32,41 +32,89 @@ export function weakness(sid: string){
   QUESTIONS[sid].data.forEach((_,index)=>{const stat=state.qStats[sid+'-'+index];if(stat?.seen>0 && stat.box===0)wrong++;});
   return wrong/QUESTIONS[sid].data.length*100+100-stageMastery(sid).pct;
 }
-export function themeOf(sid: string,exam?: Theme['exam']): Theme {
-  return {sid,title:QUESTIONS[sid].title,subject:displaySubjectForStage(sid),exam:exam||null};
+/* ---------- 教材ごとの迷宮 ---------- */
+export interface HallInfo { id: string; title: string; subject: string; range: string; href: string; sids: string[]; kind: 'test' | 'main' | 'past'; test: ReturnType<typeof testPrepCategories>[number] | null; base: number }
+/* 教科の内容に合わせて、最初の景色（石の回廊・青い洞窟・森の遺跡・炎の炉・星の塔）を変える。 */
+export function hallBase(subject: string){
+  const looks: [RegExp,number][]=[[/歴史|国語/,2],[/生物/,1],[/化学|工業/,3],[/電気/,4],[/数学/,0],[/LEAP/,1],[/英語/,4]];
+  return looks.find(([pattern])=>pattern.test(subject))?.[1] ?? 0;
 }
-/* 階のテーマ。テスト前は範囲内だけ：4日前までは未学習を先に、3日前からは苦手を先に。
-   ふだんはホームの「すぐ始める」と同じ候補（続き・指定した単元・新しい教科）から選ぶ。 */
-export function pickTheme(rng: Rng,previousSid='',today=todayStr()): Theme {
-  const exams=activeExams(today);
-  if(exams.length){
-    const weights=exams.map(item=>1/(item.days+1)), total=weights.reduce((sum,n)=>sum+n,0);
-    let roll=rng()*total, index=0;
-    while(index<exams.length-1 && roll>=weights[index]){roll-=weights[index];index++;}
-    const exam=exams[index], unseen=exam.days>3?exam.sids.find(stageHasUnseen):undefined;
-    const weakest=exam.sids.slice().sort((a,b)=>weakness(b)-weakness(a));
-    const sid=unseen || weakest.find(id=>id!==previousSid) || weakest[0];
-    return themeOf(sid,{title:exam.title,days:exam.days});
-  }
-  const candidates=startCandidates(today,6).map(item=>item.sid).filter(isPlayableStage);
-  if(candidates.length){
-    // 先頭（いまの学習の続き）を厚く、ほかの教科もときどき混ぜる。
-    const index=rng()<.5?0:Math.min(candidates.length-1,Math.floor(rng()*candidates.length));
-    return themeOf(candidates[index]);
-  }
-  const all=STAGE_ORDER.filter(isPlayableStage).sort((a,b)=>stageMastery(a).pct-stageMastery(b).pct);
-  return themeOf(all.find(id=>id!==previousSid) || all[0]);
+/* 教材の一覧。教科ごとに1つ。範囲の決まったテスト対策は、教科から分けて専用の迷宮にする。 */
+export function hallList(today=todayStr()): HallInfo[] {
+  const categories=testPrepCategories(today), hidden=new Set(categories.filter(item=>item.hidden).map(item=>item.subject));
+  const claimed=new Set<string>(), out: HallInfo[]=[];
+  const add=(info: Omit<HallInfo,'base'>)=>{const sids=info.sids.filter(isPlayableStage);if(sids.length)out.push({...info,sids,base:hallBase(info.subject)});};
+  categories.filter(item=>item.unitId && !item.hidden).forEach(item=>{
+    const unit=studyUnitById(item.unitId);
+    if(!unit)return;
+    // 終わったテストの単元は、教科の迷宮からも進めるように戻す。
+    if(!item.past)unit.sids.forEach(sid=>claimed.add(sid));
+    add({id:unit.id,title:item.title,subject:unit.subject,range:item.range,href:item.href,sids:unit.sids,test:item,kind:item.evergreen?'main':item.past?'past':'test'});
+  });
+  subjectList().filter(subject=>!hidden.has(subject)).forEach(subject=>{
+    const item=categories.find(entry=>entry.subject===subject && !entry.unitId) || null, soon=!!item && !item.evergreen && !item.past;
+    const named=!!item && (soon || !item.keepSubject);
+    add({id:'subject:'+subject,title:named?item.title:subject,subject,range:named?item.range:'',href:item?.href || subjectHash(subject),
+      sids:stagesOfSubject(subject).filter(sid=>!claimed.has(sid)),test:item,kind:soon?'test':item?.past && !item.keepSubject?'past':'main'});
+  });
+  return out;
+}
+export function hallById(id: string,today=todayStr()){return hallList(today).find(hall=>hall.id===id);}
+export function hallOf(sid: string,today=todayStr()){return hallList(today).find(hall=>hall.sids.includes(sid));}
+/* その迷宮が範囲に入っている、7日以内のテスト。 */
+export function hallExam(hall: HallInfo,today=todayStr()){
+  const exam=activeExams(today).map(item=>({...item,sids:item.sids.filter(sid=>hall.sids.includes(sid))})).find(item=>item.sids.length);
+  return exam || null;
+}
+export function hallProgress(hall: HallInfo){return {cleared:hall.sids.filter(sid=>state.stageCleared[sid]).length,total:hall.sids.length};}
+/* 「単元を整理する」で完了にした単元。迷宮でも先に進んだものとして扱う。 */
+export function finishedStages(){return new Set(Object.entries(state.studyMaterials||{}).filter(([,status])=>status==='completed').flatMap(([id])=>studyUnitById(id)?.sids || []));}
+export function hallIsClosed(hall: HallInfo){const done=finishedStages();return hall.sids.every(sid=>done.has(sid));}
+/* いま攻略する単元。前回の続きから順に進み、クリアしたら次の未クリアへ。全部終えたら空文字。 */
+export function currentStage(hall: HallInfo,at=''){
+  const done=finishedStages();
+  const isOpen=(sid: string)=>!state.stageCleared[sid] && !done.has(sid);
+  if(at && hall.sids.includes(at) && isOpen(at))return at;
+  const latest=hall.sids.reduce((best,sid,index)=>stageLastStudied(sid)>stageLastStudied(hall.sids[best])?index:best,0);
+  const from=hall.sids.includes(at)?hall.sids.indexOf(at):latest;
+  return [...hall.sids.slice(from),...hall.sids.slice(0,from)].find(isOpen) || '';
+}
+/* 選ばなくても始められるように、すすめる迷宮を1つ決める。
+   テスト前はその教材、ふだんは前回の迷宮、はじめてか踏破したあとは続き・おすすめの教材。
+   live＝前回の迷宮に途中の冒険がある。 */
+export function suggestedHall(at='',today=todayStr(),live=false): HallInfo {
+  const halls=hallList(today), exams=halls.map(hall=>({hall,exam:hallExam(hall,today)})).filter(item=>item.exam).sort((a,b)=>a.exam.days-b.exam.days);
+  const now=halls.find(hall=>hall.id===at);
+  if(exams.length)return (exams.find(item=>item.hall.id===at) || exams[0]).hall;
+  if(now && (live || currentStage(now)))return now;
+  const next=startCandidates(today,6).map(item=>halls.find(hall=>hall.sids.includes(item.sid))).find(Boolean);
+  return next || now || halls.find(hall=>hall.kind==='main') || halls[0];
+}
+export function themeOf(sid: string,exam?: Theme['exam'],hall=''): Theme {
+  return {sid,title:QUESTIONS[sid].title,subject:displaySubjectForStage(sid),hall,exam:exam||null};
+}
+/* 階のテーマ。迷宮の単元を順に進む。
+   テスト前は範囲内だけ：4日前までは未学習を先に、3日前からは苦手を先に。全部クリアした迷宮も苦手から出す。 */
+export function pickTheme(hall: HallInfo,place: Pick<Hall,'sid'>,previousSid='',today=todayStr()): Theme {
+  const exam=hallExam(hall,today), pool=exam?exam.sids:hall.sids;
+  const weakest=()=>{const list=pool.slice().sort((a,b)=>weakness(b)-weakness(a));return list.find(id=>id!==previousSid) || list[0];};
+  if(exam)return themeOf((exam.days>3?pool.find(stageHasUnseen):undefined) || weakest(),{title:exam.title,days:exam.days},hall.id);
+  const sid=currentStage(hall,place.sid);
+  if(sid)place.sid=sid;
+  return themeOf(sid || weakest(),null,hall.id);
 }
 /* テスト前に入ったら、冒険の途中でもその場で範囲を切り替える。終わったら通常に戻す。 */
 export function themeIsStale(theme: Theme,today=todayStr()){
-  if(!isPlayableStage(theme.sid))return true;
-  const exams=activeExams(today);
-  if(!exams.length)return !!theme.exam;
-  const exam=exams.find(item=>item.sids.includes(theme.sid));
-  return !exam || !theme.exam || theme.exam.title!==exam.title || theme.exam.days!==exam.days;
+  const hall=hallById(theme.hall||'',today);
+  if(!hall || !hall.sids.includes(theme.sid))return true;
+  const exam=hallExam(hall,today);
+  if(!exam)return !!theme.exam;
+  return !exam.sids.includes(theme.sid) || theme.exam?.title!==exam.title || theme.exam.days!==exam.days;
 }
+/* 出題してよい単元。その教材の中だけ。テスト前はさらに試験範囲だけ。 */
 export function scopeSids(theme: Theme,today: string){
-  return theme.exam?new Set(activeExams(today).flatMap(item=>item.sids)):null;
+  const hall=hallById(theme.hall||'',today);
+  return hall?new Set((theme.exam && hallExam(hall,today)?.sids) || hall.sids):null;
 }
 export function dueKeys(theme: Theme,today=todayStr()){
   const scope=scopeSids(theme,today);

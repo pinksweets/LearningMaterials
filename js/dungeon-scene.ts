@@ -158,7 +158,7 @@ export class MapScene implements Scene {
   private mask: HTMLCanvasElement; private tint: HTMLCanvasElement; private light: HTMLCanvasElement; private lightInk: CanvasRenderingContext2D; private stepped: HTMLCanvasElement; private steppedImage: ImageData; private lightKey=''; private pools: HTMLCanvasElement; private poolAt=-1;
   private sky: ReturnType<typeof makeSky> | null=null; private skyView: HTMLCanvasElement | null=null; private shown: HTMLCanvasElement | null=null; private moteAt=0;
   constructor(run: Run){
-    const {map}=run, biome=biomeIndex(run.floor), cells=map.w*map.h;
+    const {map}=run, biome=biomeIndex(run.floor,run.base), cells=map.w*map.h;
     this.run=run;this.look=LOOKS[biome];
     const seed=[...map.tiles].reduce((sum,tile,index)=>(sum*31+(tile==='.'?index:7))>>>0,run.floor)%9973;
     const busy=new Set([...map.objs,...map.mobs,map.stairs].map(item=>item.x+','+item.y));

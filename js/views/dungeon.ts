@@ -1,15 +1,16 @@
 /* js/views/dungeon.ts — 探究の迷宮（ローグライク）の画面。
    ルールは js/dungeon.ts、出題の選び方は js/views/dungeon-study.ts。問題の描画と採点は js/views/quiz.ts を共用する。 */
 import {
-  DUNGEON_UI, BOONS, ITEMS, UPGRADES, UPGRADE_MAX, BIOMES, normalizeDungeon, createRun, enterFloor, floorName, biomeIndex, isBossFloor,
+  DUNGEON_UI, BOONS, ITEMS, UPGRADES, UPGRADE_MAX, BIOMES, normalizeDungeon, hallState, moveToHall, createRun, enterFloor, floorName, biomeIndex, isBossFloor,
   tileAt, isSeen, objectAt, walkable, currentMob, approach, nextGoal, step, leaveBattle, stairsOpen, sealLeft, useObject, finishTablet, useItem,
   LIGHT_PER_CORRECT, comboRate, resolveBattle, askSage, finishReading, resolveAid, clearFloor, takeBoon, upgradeCost, buyUpgrade
 } from '../dungeon.js';
-import { icon } from '../dungeon-art.js';
+import { icon, emblem } from '../dungeon-art.js';
 import { MapScene, mountScene } from '../dungeon-scene.js';
 import { StageScene } from '../dungeon-stage.js';
-import { pickTheme, themeIsStale, floorOptions, pickQuestionKey, easierKey, relatedKeys, syncStageClear, activeExams } from './dungeon-study.js';
-import { state, save, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle } from '../state.js';
+import { pickTheme, themeIsStale, floorOptions, pickQuestionKey, easierKey, relatedKeys, syncStageClear, activeExams, hallList, hallById, hallOf, hallExam, hallProgress, hallIsClosed, currentStage, suggestedHall } from './dungeon-study.js';
+import { daysAgoLabel } from './start.js';
+import { state, save, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle } from '../state.js';
 import { QUESTIONS } from '../content.js';
 import { questionFromKey, restoreSession } from '../session.js';
 import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayStr, addDays } from '../utils.js';
@@ -26,11 +27,21 @@ import { testPrepCategories, testDateId } from './home.js';
 import { renderQuestion } from './quiz.js';
 import type { StageOptions } from '../dungeon-stage.js';
 import type { DungeonSave, Run } from '../dungeon.js';
+import type { HallInfo } from './dungeon-study.js';
 import type { ActiveQuestion, Session } from '../types.js';
 
 /* ---------- 共通 ---------- */
 export function dungeonSave(): DungeonSave {
-  if(!state.dungeon || DUNGEON_UI.save!==state.dungeon){state.dungeon=normalizeDungeon(state.dungeon);DUNGEON_UI.save=state.dungeon;}
+  if(!state.dungeon || DUNGEON_UI.save!==state.dungeon){
+    const save_=normalizeDungeon(state.dungeon), {run,meta}=save_;
+    state.dungeon=save_;DUNGEON_UI.save=save_;
+    // 教材で分かれる前の冒険は、いまの単元が入っている教材の迷宮の続きにする。
+    if(run && !hallById(save_.at)){
+      const hall=hallOf(run.map.theme.sid);
+      if(hall){save_.at=hall.id;run.map.theme.hall=hall.id;Object.assign(hallState(save_,hall.id),{best:meta.best,checkpoint:meta.checkpoint,sid:run.map.theme.sid});}
+      else save_.run=null;
+    }
+  }
   return state.dungeon as DungeonSave;
 }
 export function stopWalk(){DUNGEON_UI.walk=[];}
@@ -76,33 +87,99 @@ export function examNoticeHtml(today=todayStr()){
 }
 
 /* ---------- ホームの入口 ---------- */
+/* 「期末テスト対策｜歴史」は、迷宮の名前として読めるように「歴史（期末テスト対策）」にする。 */
+export function hallTitle(hall: HallInfo){return plainSubject(hall.title).replace(/^([^｜]*テスト対策)｜(.+)$/,'$2（$1）');}
+/* いま攻略している単元。攻略した直後は、次の階で進む単元を指す。 */
+export function hallStage(hall: HallInfo){
+  const sid=hallRun(hall.id)?.map.theme.sid;
+  return sid && !state.stageCleared[sid]?sid:currentStage(hall,dungeonSave().halls[hall.id]?.sid);
+}
+/* 迷宮の途中の冒険。いま入っている迷宮なら save.run、ほかは預かっている分。 */
+export function hallRun(id: string){
+  const save_=dungeonSave(), run=save_.at===id?save_.run:save_.halls[id]?.run;
+  return run && run.phase!=='dead'?run:null;
+}
+export function hallStepLabel(id: string){
+  const run=hallRun(id), checkpoint=dungeonSave().halls[id]?.checkpoint||0;
+  return run?floorName(run.floor)+'のつづきから':checkpoint?floorName(checkpoint+1)+'から':'';
+}
 export function dungeonBannerHtml(today=todayStr()){
-  const {meta,run}=dungeonSave(), exams=activeExams(today);
-  const live=run && run.phase!=='dead';
-  const title=live?floorName(run.floor)+'のつづきから':meta.checkpoint?floorName(meta.checkpoint+1)+'から冒険に出る':'冒険に出る';
-  const detail=exams.length?`${exams[0].title}（${exams[0].days?'あと'+exams[0].days+'日':'期間中'}）の特訓中`
-    :live?plainSubject(run.map.theme.subject)+'　'+run.map.theme.title:'問題を解いて敵をたおし、地下深くをめざそう';
-  return `<section class="dgBanner" aria-label="探究の迷宮">
-    <button class="dgEnter" id="dungeonEnter" type="button"><canvas id="dgStage" aria-hidden="true"></canvas>
-      <span class="dgEnterText"><small>探究の迷宮</small><strong>${escapeHtml(title)}</strong><span>${exams.length?icon('target'):''}${escapeHtml(detail)}</span></span></button>
+  const {meta,at}=dungeonSave(), hall=suggestedHall(at,today,!!hallRun(at)), exam=hallExam(hall,today), {cleared,total}=hallProgress(hall);
+  const sid=hallStage(hall);
+  const detail=exam?`${exam.title}（${exam.days?'あと'+exam.days+'日':'期間中'}）の特訓中`:sid?'つぎは「'+QUESTIONS[sid].title+'」':'全単元を踏破！ 苦手を見直そう';
+  return `<section class="dgBanner" aria-label="いまの迷宮">
+    <button class="dgEnter" id="dungeonEnter" type="button" data-hall="${escapeAttr(hall.id)}"><canvas id="dgStage" aria-hidden="true"></canvas>
+      <span class="dgEnterText"><small>${escapeHtml(hallTitle(hall))}の迷宮</small><strong>${hallStepLabel(hall.id) || '冒険に出る'}</strong><span>${exam?icon('target'):''}${escapeHtml(detail)}</span><span class="dgEnterBar">攻略 ${cleared}/${total}単元<i><em style="transform:scaleX(${cleared/total})"></em></i></span></span></button>
     <a class="dgCampLink" href="#/dungeon/camp">${icon('camp',2)}<b>拠点</b><small>かけら ${meta.shards}${chestReady()?'<br>宝箱あり':''}</small></a>
   </section>`;
 }
+/* 教材の一覧。どのカードも、押せばその教材の迷宮の続きに入る。 */
+export function hallCardHtml(hall: HallInfo,today=todayStr()){
+  const {cleared,total}=hallProgress(hall), exam=hallExam(hall,today), done=cleared===total, last=hall.sids.reduce((at,sid)=>Math.max(at,stageLastStudied(sid)),0);
+  const guard=['ogre','jelly','golem','demon','guardian'][hall.base], step_=hallStepLabel(hall.id);
+  const badge=exam?(exam.days?'テストまであと'+exam.days+'日':'テスト期間中'):hall.kind==='test'?hall.test.status:done?'踏破':'';
+  return `<article class="hallCard${done?' isDone':''}${exam?' isTest':''}${hall.kind==='past'?' isPast':''}">
+    <button class="hallEnter" type="button" data-hall="${escapeAttr(hall.id)}"><span class="hallGuard">${emblem(guard)}</span>
+      <span class="hallText">${badge?`<small class="hallBadge">${escapeHtml(badge)}</small>`:''}<strong>${escapeHtml(hallTitle(hall))}</strong>
+        ${hall.range?`<span class="hallRange">${escapeHtml(hall.range)}</span>`:''}
+        <span class="hallBar"><em style="transform:scaleX(${cleared/total})"></em></span>
+        <span class="hallSum">攻略 ${cleared}/${total}単元${last?'　｜　前回 '+daysAgoLabel(last,today):''}</span><b>${step_ || '迷宮に入る'}</b></span></button>
+    <a class="hallList" href="${escapeAttr(hall.href)}" aria-label="${escapeAttr(hallTitle(hall)+'の問題一覧')}">問題一覧・まなぶ・模試</a></article>`;
+}
+export function hallShelfHtml(today=todayStr()){
+  const recent=(hall: HallInfo)=>hall.sids.reduce((last,sid)=>Math.max(last,stageLastStudied(sid)),0);
+  // テストが近い教材、最近取り組んだ教材の順。どちらでもなければ登録順。
+  const halls=hallList(today).filter(hall=>!hallIsClosed(hall)).map((hall,index)=>({hall,index,exam:hallExam(hall,today)?.days ?? 99,last:recent(hall),test:hall.kind==='test'?0:1}))
+    .sort((a,b)=>a.exam-b.exam || a.test-b.test || b.last-a.last || a.index-b.index).map(item=>item.hall);
+  const cards=(list: HallInfo[])=>list.map(hall=>hallCardHtml(hall,today)).join(''), past=halls.filter(hall=>hall.kind==='past');
+  return `<section class="hallShelf" id="hallShelf" aria-label="教材の迷宮をえらぶ">
+    <h2>迷宮をえらぶ</h2><p>教材ごとに1つの迷宮になっているよ。どれも途中から続けられる。</p>
+    <div class="hallGrid">${cards(halls.filter(hall=>hall.kind!=='past'))}</div>
+    ${past.length?`<details class="hallPast"><summary>過去のテスト対策の迷宮<span>${past.length}件</span></summary><div class="hallGrid">${cards(past)}</div></details>`:''}
+  </section>`;
+}
 export function bindDungeonBanner(){
-  document.getElementById('dungeonEnter')?.addEventListener('click',()=>leaveStage(enterDungeon));
+  document.querySelectorAll<HTMLElement>('[data-hall]').forEach(button=>button.addEventListener('click',()=>leaveStage(()=>enterHall(button.dataset.hall))));
   showStage({kind:'gate',biome:0,quiet:true});
 }
-/* 選ばせずに始める：途中の冒険があれば続き、なければすぐ新しい冒険へ。 */
+/* 教材のページから、その教材の迷宮へ入るボタン。 */
+export function hallLinkHtml(sids: string[]){
+  const hall=hallOf(sids.find(sid=>hallOf(sid)) || '');
+  return hall?`<button class="btn hallLink" type="button" data-hall="${escapeAttr(hall.id)}">「${escapeHtml(hallTitle(hall))}」の迷宮に入る${hallStepLabel(hall.id)?'（'+hallStepLabel(hall.id)+'）':''} →</button>`:'';
+}
+export function bindHallLink(){
+  document.querySelector<HTMLElement>('.hallLink')?.addEventListener('click',event=>enterHall((event.currentTarget as HTMLElement).dataset.hall));
+}
+/* 教材を選んで入る：途中の冒険があれば続き、なければすぐ新しい冒険へ。 */
+export function enterHall(id: string){
+  const save_=dungeonSave(), hall=hallById(id) || suggestedHall(save_.at);
+  moveToHall(save_,hall.id);
+  save();enterDungeon();
+}
+/* 選ばせずに始める。まだどこにも入っていなければ、おすすめの教材の迷宮にする。 */
 export function enterDungeon(){
-  const {run}=dungeonSave();
-  if(!run || run.phase==='dead')startRun();else renderDungeon();
+  const save_=dungeonSave();
+  if(!hallById(save_.at))moveToHall(save_,suggestedHall().id);
+  if(!save_.run || save_.run.phase==='dead')startRun();else renderDungeon();
+}
+export function currentHall(){
+  const save_=dungeonSave(), hall=hallById(save_.at);
+  return hall || suggestedHall();
 }
 export function startRun(from?: number){
-  const save_=dungeonSave(), floor=from ?? save_.meta.checkpoint+1, theme=pickTheme(Math.random);
+  const save_=dungeonSave(), hall=currentHall();
+  moveToHall(save_,hall.id);
+  const place=hallState(save_,hall.id), floor=from ?? place.checkpoint+1, theme=pickTheme(hall,place);
   save_.meta.runs++;
-  save_.run=createRun(save_.meta,floor,state.streak,theme,Math.random,floorOptions(null,theme,floor));
+  save_.run=createRun(save_.meta,floor,state.streak,theme,Math.random,{...floorOptions(null,theme,floor),base:hall.base});
   save();
   renderDungeon();
+}
+/* 地図の途中で単元を変える。戦っている敵の問題は、そのまま最後まで解く。 */
+export function retheme(run: Run,previousSid=''){
+  const save_=dungeonSave();
+  run.map.theme=pickTheme(currentHall(),hallState(save_,save_.at),previousSid);
+  run.map.mobs.forEach(mob=>{if(mob.id!==run.mobId){mob.key=null;delete mob.fixedKey;}});
 }
 
 /* ---------- 画面の振り分け（run.phase が唯一の正） ---------- */
@@ -111,8 +188,7 @@ export function renderDungeon(){
   if(!run){renderDungeonCamp();return;}
   if(run.phase!=='dead' && themeIsStale(run.map.theme)){
     const before=run.map.theme.exam;
-    run.map.theme=pickTheme(Math.random,run.map.theme.sid);
-    run.map.mobs.forEach(mob=>{if(mob.id!==run.mobId){mob.key=null;delete mob.fixedKey;}});
+    retheme(run,run.map.theme.sid);
     if(run.map.theme.exam && !before)run.log='テストが近い！ ここからはテスト範囲の敵だけが出るよ。';
     save();
   }
@@ -147,15 +223,15 @@ export function menuHtml(run: Run){
     <dl class="dgStats"><div><dt>こうげき</dt><dd>${run.atk}</dd></div><div><dt>ぼうぎょ</dt><dd>${run.def}</dd></div><div><dt>かけら</dt><dd>${meta.shards+run.floorStats.shards}</dd></div><div><dt>理解の証</dt><dd>${run.stats.understood}</dd></div></dl>
     <h3>この冒険の強化</h3>${boons.length?`<ul class="dgBoonRow">${boons.map(([id,n])=>`<li>${icon(BOONS[id].icon,2)}<span><b>${BOONS[id].name}${n>1?' ×'+n:''}</b><small>${BOONS[id].desc}</small></span></li>`).join('')}</ul>`:'<p class="muted">階段をおりるたびに、1つ選べるよ。</p>'}
     <details class="dgHelp"><summary>あそび方</summary>${helpHtml()}</details>
-    <div class="dgLinks"><button class="dgKey gold" type="button" id="dgMenuClose">迷宮に戻る</button><a class="dgKey" href="#home">${icon('home')}ホームへ（つづきは保存）</a><button class="dgKey plain" type="button" id="dgRetire">冒険を終えて拠点へ</button></div></dialog>`;
+    <div class="dgLinks"><button class="dgKey gold" type="button" id="dgMenuClose">迷宮に戻る</button><a class="dgKey" href="#home">${icon('home')}ほかの迷宮へ（つづきは保存）</a><button class="dgKey plain" type="button" id="dgRetire">冒険を終えて拠点へ</button></div></dialog>`;
 }
 export function renderMap(run: Run){
-  const {map}=run, {theme}=map;
+  const {map}=run, {theme}=map, hall=currentHall(), progress=hallProgress(hall);
   openScreen(`<div class="dungeonScreen dgPlay">
     <canvas id="dgMap" tabindex="0" role="application" aria-label="迷宮の地図。行きたい場所をタップ、または矢印キーで移動。スペースキーでおまかせ"></canvas>
     <header class="dgTop"><div class="dgVitals dgPanel" id="dgMeters">${metersHtml(run)}</div>
-      <div class="dgPlace dgPanel"><h1>${floorName(run.floor)}<small>${BIOMES[biomeIndex(run.floor)]}${map.boss?'・ボスの間':''}</small></h1>
-        <p class="${theme.exam?'isExam':''}">${theme.exam?`${icon('target')}<b>${escapeHtml(theme.exam.title)}　${theme.exam.days?'あと'+theme.exam.days+'日':'期間中'}</b><br>`:''}${icon('book')}${escapeHtml(plainSubject(theme.subject))}　${escapeHtml(theme.title)}</p></div>
+      <div class="dgPlace dgPanel"><h1>${floorName(run.floor)}<small>${BIOMES[biomeIndex(run.floor,run.base)]}${map.boss?'・ボスの間':''}</small></h1>
+        <p class="${theme.exam?'isExam':''}">${theme.exam?`${icon('target')}<b>${escapeHtml(theme.exam.title)}　${theme.exam.days?'あと'+theme.exam.days+'日':'期間中'}</b><br>`:''}${icon('book')}${escapeHtml(theme.title)}</p><p class="dgRouteNow">${escapeHtml(hallTitle(hall))}の迷宮　攻略 ${progress.cleared}/${progress.total}</p></div>
       <div class="dgCorner"><button class="dgKey square" id="dgMenuOpen" type="button" aria-label="手帳をひらく">${icon('menu')}</button><canvas id="dgMini" width="${map.w*4}" height="${map.h*4}" aria-hidden="true"></canvas><div id="dgSealBox">${sealHtml(run)}</div></div></header>
     <footer class="dgBottom"><p class="dgLog dgPanel" id="dgLog" role="status">${escapeHtml(run.log)}</p><div class="dgActions" id="dgActions">${mapActionsHtml(run)}</div></footer>
     ${menuHtml(run)}</div>`);
@@ -209,7 +285,7 @@ export function drawMini(run: Run){
   if(!context)return;
   const dot=(x: number,y: number,color: string,size=4)=>{context.fillStyle=color;context.fillRect(x*4+(4-size)/2,y*4+(4-size)/2,size,size);};
   context.clearRect(0,0,canvas.width,canvas.height);
-  const pool=['#2f5b7e','#2f7e9c','#3d8062','#d2452a','#2b2360'][biomeIndex(run.floor)];
+  const pool=['#2f5b7e','#2f7e9c','#3d8062','#d2452a','#2b2360'][biomeIndex(run.floor,run.base)];
   for(let y=0;y<map.h;y++)for(let x=0;x<map.w;x++)if(isSeen(map,x,y)){
     const tile=tileAt(map,x,y);
     if(tile!=='#')dot(x,y,tile==='~'?pool:'#8a83a8');
@@ -281,11 +357,11 @@ export function takeStep(run: Run){
 export function descend(run: Run){
   if(run.phase!=='map' || !stairsOpen(run))return;
   stopWalk();
-  const {meta}=dungeonSave(), boss=run.map.boss, scene=DUNGEON_UI.scene as MapScene | null;
+  const save_=dungeonSave(), {meta}=save_, boss=run.map.boss, scene=DUNGEON_UI.scene as MapScene | null;
   if(scene?.closing)return;
   reportFloor(run,boss?'victory':'normal');
   bankShards(run);
-  const checkpoint=clearFloor(run,meta,Math.random);
+  const checkpoint=clearFloor(run,meta,Math.random,hallState(save_,save_.at));
   if(boss)playBossResultSound(true);else playDungeonSound('down');
   if(checkpoint)toast('次からは'+floorName(run.floor+1)+'から出発できるよ！');
   save();
@@ -360,7 +436,7 @@ export function dungeonHudHtml(c: Session){
 }
 /* 問題の画面ができたあとに、横の場面を動かしはじめる。 */
 export function bindDungeonStage(){
-  const {run}=dungeonSave(), mob=currentMob(run), biome=biomeIndex(run.floor), quiet=!DUNGEON_UI.iris;
+  const {run}=dungeonSave(), mob=currentMob(run), biome=biomeIndex(run.floor,run.base), quiet=!DUNGEON_UI.iris;
   DUNGEON_UI.iris=false;
   showStage(run.phase==='aid'?{kind:'aid',biome:0,quiet}:{kind:'battle',biome,quiet,foe:mob?{sprite:mob.sprite,role:mob.role,pack:hitsLeft(run)-1}:null});
 }
@@ -424,7 +500,10 @@ export function bindDungeonNext(wrap: HTMLElement,q: ActiveQuestion){
   }
   // 正誤の集計（updateQStat）が済んだあとなので、ここでクリアと称号を判定できる。
   const sid=q._key.split('-')[0];
-  if(state.cur.answer.correct && syncStageClear(sid))toast('「'+QUESTIONS[sid].title+'」の問題を全部突破！ ステージクリア！');
+  if(state.cur.answer.correct && syncStageClear(sid)){
+    const hall=currentHall(), {cleared,total}=hallProgress(hall);
+    toast(cleared===total?'「'+hallTitle(hall)+'」の迷宮を全部攻略！ 踏破おめでとう！':'「'+QUESTIONS[sid].title+'」を攻略！ 次の階から新しい単元だ。');
+  }
   evalTitle();save();
 }
 export function dungeonQuestionLabels(){
@@ -493,18 +572,47 @@ export function renderTablet(run: Run){
     <h1>${escapeHtml(theme.title)}</h1>${lessonCardsHtml(stage.lesson,{math:!!stage.lessonMath})}
     <button class="btn" id="tabletDone" type="button">読んだ！ 冒険に戻る（灯り+30・かけら+3）</button></div></div>`);
   mountLessonActivities(app(),stage.lesson);
-  showStage({kind:'tablet',biome:biomeIndex(run.floor),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
+  showStage({kind:'tablet',biome:biomeIndex(run.floor,run.base),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
   document.getElementById('tabletDone')?.addEventListener('click',()=>{markLessonSeen(theme.sid);finishTablet(run);save();playDungeonSound('heal');leaveStage(renderDungeon);});
   window.scrollTo?.(0,0);
+}
+
+/* ---------- 迷宮の道のり ---------- */
+/* 階を抜けるたびに、教材のどこまで進んだかを見せる。 */
+export function routeLineHtml(run: Run){
+  const hall=currentHall(), {cleared,total}=hallProgress(hall), save_=dungeonSave(), next=run.map.theme.exam?'':currentStage(hall,hallState(save_,save_.at).sid);
+  return `<p class="dgRouteLine"><b>${escapeHtml(hallTitle(hall))}　攻略 ${cleared}/${total}単元</b><i><em style="transform:scaleX(${cleared/total})"></em></i>${next?`<span>次の階：${escapeHtml(QUESTIONS[next].title)}</span>`:''}</p>`;
+}
+/* 単元の一覧。学校の進み方に合わせて、途中の単元から進めることもできる。 */
+export function routeHtml(hall: HallInfo){
+  const now=hallStage(hall), {cleared,total}=hallProgress(hall);
+  return `<section class="card dgRoute"><h2>この迷宮の道のり<small>攻略 ${cleared}/${total}単元</small></h2><p class="muted">全問に1回ずつ正解すると、その単元は攻略。学校の進み方に合わせて、好きな単元から進めてもいいよ。</p>
+    <ol id="dgRouteList">${hall.sids.map((sid,index)=>{
+      const group=QUESTIONS[sid].group || '', heading=group && group!==QUESTIONS[hall.sids[index-1]]?.group?`<li class="dgRouteGroup">${escapeHtml(group)}</li>`:'';
+      const seen=QUESTIONS[sid].data.filter((_,index)=>state.qStats[sid+'-'+index]?.correct>0).length, done=!!state.stageCleared[sid];
+      return heading+`<li><button type="button" data-route="${escapeAttr(sid)}" class="${done?'done':sid===now?'now':''}"${sid===now?' aria-current="step"':''}>${icon(done?'trophy':sid===now?'flame':'book')}<span>${escapeHtml(QUESTIONS[sid].title)}</span><small>${sid===now?'いまここ　':''}${done?'攻略ずみ':seen+'/'+QUESTIONS[sid].data.length+'問'}</small></button></li>`;
+    }).join('')}</ol></section>`;
+}
+export function bindRoute(hall: HallInfo){
+  const list=document.getElementById('dgRouteList'), now=list?.querySelector<HTMLElement>('.now');
+  if(now)list.scrollTop=now.offsetTop-list.offsetTop-60;
+  document.querySelectorAll<HTMLElement>('[data-route]').forEach(button=>button.addEventListener('click',()=>{
+    const sid=button.dataset.route, save_=dungeonSave();
+    if(hallExam(hall)){toast('いまはテスト前の特訓中。テスト範囲から順に出るよ。');return;}
+    if(state.stageCleared[sid]){toast('ここは攻略ずみ。復習の日が来ると「わすれんぼう」が出してくれるよ。');return;}
+    moveToHall(save_,hall.id);hallState(save_,hall.id).sid=sid;
+    if(save_.run)retheme(save_.run);
+    save();toast('「'+QUESTIONS[sid].title+'」から進むよ。');renderDungeonCamp();
+  }));
 }
 
 /* ---------- 強化の3択 ---------- */
 export function renderBoons(run: Run){
   openScreen(`<div class="dungeonScreen dgCenter">${stageHtml('boon')}<div class="dgBoonHead"><h1>${run.map.kills?floorName(run.floor)+'を突破！':'出発の準備'}</h1>
-    <p>強化を1つ選ぼう${run.boonQueue>1?`（あと${run.boonQueue}回）`:''}。この冒険のあいだ続くよ。</p></div>
+    <p>強化を1つ選ぼう${run.boonQueue>1?`（あと${run.boonQueue}回）`:''}。この冒険のあいだ続くよ。</p>${routeLineHtml(run)}</div>
     <div class="dgBoons">${run.boonChoices.map(id=>`<button type="button" data-boon="${id}">${icon(BOONS[id].icon,4)}<b>${BOONS[id].name}</b><small>${BOONS[id].desc}</small></button>`).join('')}</div>
     <div class="dgMeters dgPanel">${metersHtml(run)}</div></div>`);
-  showStage({kind:'boon',biome:biomeIndex(run.floor),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
+  showStage({kind:'boon',biome:biomeIndex(run.floor,run.base),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
   document.querySelectorAll<HTMLButtonElement>('[data-boon]').forEach(button=>button.addEventListener('click',()=>{
     if(document.querySelector('.dgBoons.picked'))return;
     document.querySelector('.dgBoons')?.classList.add('picked');button.classList.add('chosen');playDungeonSound('boon');(DUNGEON_UI.scene as StageScene | null)?.bless?.();
@@ -512,7 +620,7 @@ export function renderBoons(run: Run){
     if(ready){
       // 出発前の強化なら同じ階へ、階段を降りたあとなら次の階へ。
       if(run.map.kills){
-        const floor=run.floor+1, theme=pickTheme(Math.random,run.map.theme.sid);
+        const save_=dungeonSave(), floor=run.floor+1, theme=pickTheme(currentHall(),hallState(save_,save_.at),run.map.theme.sid);
         enterFloor(run,floor,theme,Math.random,floorOptions(run,theme,floor));
       }else run.phase='map';
     }
@@ -532,7 +640,7 @@ export function renderFallen(run: Run){
     <dl class="dgStats big"><div><dt>解いた問題</dt><dd>${stats.answered}</dd></div><div><dt>正解</dt><dd>${stats.correct}</dd></div><div><dt>理解の証</dt><dd>${stats.understood}</dd></div><div><dt>かけら</dt><dd>+${stats.shards}</dd></div></dl>
     ${missed.length?`<section class="dgPoint"><h2>次に勝つための見直し</h2>${missed.map(q=>`<details><summary>${questionText(q,q.q)}</summary><p>こたえ：<b>${questionText(q,answerText(q))}</b></p><p>${questionText(q,q.exp)}</p></details>`).join('')}</section>`:''}
     <button class="btn" id="fallenCamp" type="button">拠点に戻って強くなる</button></div></div>`);
-  showStage({kind:'fallen',biome:biomeIndex(run.floor),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
+  showStage({kind:'fallen',biome:biomeIndex(run.floor,run.base),quiet:!DUNGEON_UI.iris});DUNGEON_UI.iris=false;
   document.getElementById('fallenCamp')?.addEventListener('click',()=>leaveStage(()=>finishRun(run,'defeat')));
   window.scrollTo?.(0,0);
 }
@@ -545,22 +653,24 @@ export function chestReward(){return 10+Math.min(10,state.streak)*2;}
 export function helpHtml(){
   return `<ul><li>行きたい場所をタップすると歩くよ。敵にふれると戦闘だ。</li><li>迷ったら「おまかせで進む」。次に行く場所まで歩いてくれるよ。</li><li><b>正解がこうげき</b>。3問続けて正解するとダメージアップ。</li>
     <li>歩くと灯りがへる。<b>正解すると灯りがともる</b>よ。0になると体力がへる。</li><li>敵をたおして封印をとくと、次の階へ進める。</li>
-    <li>わからない時は賢者へ。ダメージなしで教わって、理解できたら先へ進めるよ。</li><li>5階ごとのボスをたおすと、次からその先を出発点にできる。</li></ul>`;
+    <li>わからない時は賢者へ。ダメージなしで教わって、理解できたら先へ進めるよ。</li><li>教材ごとに1つの迷宮。単元の問題を全部正解すると、次の単元の階へ進めるよ。</li><li>5階ごとのボスをたおすと、次からその先を出発点にできる。</li></ul>`;
 }
 export function renderDungeonCamp(){
-  const {meta,run}=dungeonSave(), today=todayStr(), live=run && run.phase!=='dead';
+  const save_=dungeonSave(), {meta,run}=save_, today=todayStr(), live=run && run.phase!=='dead';
   if(run?.phase==='dead'){renderFallen(run);return;}
+  const hall=currentHall(), place=hallState(save_,hall.id);
   const goal=normalizeDailyGoal(state.settings?.dailyGoal), answered=getStudyDay(today).answered, opened=meta.chestDate===today;
-  const next=meta.checkpoint+1, nextBoss=(Math.floor(meta.checkpoint/5)+1)*5;
+  const next=place.checkpoint+1, nextBoss=(Math.floor(place.checkpoint/5)+1)*5;
   openScreen(`<div class="dungeonScreen dgCamp">
     <nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>› 拠点</span></nav>
-    ${stageHtml('camp',`<header class="dgCampHead"><h1>探究の迷宮</h1><p>${icon('trophy')}最高記録 ${meta.best?floorName(meta.best)+'突破':'これから'}<br>${icon('skull')}次のボス ${floorName(nextBoss)}</p></header><p class="dgPurse dgPanel">${icon('gem')}<b>${meta.shards}</b><small>かけら</small></p>`)}
+    ${stageHtml('camp',`<header class="dgCampHead"><h1>${escapeHtml(hallTitle(hall))}の迷宮</h1><p>${icon('trophy')}最高記録 ${place.best?floorName(place.best)+'突破':'これから'}<br>${icon('skull')}次のボス ${floorName(nextBoss)}</p></header><p class="dgPurse dgPanel">${icon('gem')}<b>${meta.shards}</b><small>かけら</small></p>`)}
     ${examNoticeHtml(today)}
     <button class="btn dgGo" id="campGo" type="button">${live?floorName(run.floor)+'のつづきへ':floorName(next)+'から冒険に出る'}</button>
-    ${!live&&meta.checkpoint?'<button class="fallbackLink" id="campFirst" type="button">地下1階から始める</button>':''}
+    <div class="dgCampSub">${!live&&place.checkpoint?'<button class="fallbackLink" id="campFirst" type="button">地下1階から始める</button>':''}<a class="fallbackLink" href="#home">ほかの教材の迷宮をえらぶ</a></div>
+    ${routeHtml(hall)}
     <section class="card dgChest"><span class="dgChestIcon${opened?' open':''}" aria-hidden="true"></span><div><b>今日の宝箱</b><small>${opened?'今日はもう開けたよ。また明日！':`今日 ${Math.min(answered,goal)}/${goal}問　${chestReady(today)?'開けられるよ！':'どの教材でも、解いた分がたまるよ。'}`}　｜　${icon('flame')}${state.streak}日連続</small></div>
       <button class="btn small" id="campChest" type="button"${chestReady(today)?'':' disabled'}>開ける　${icon('gem')}${chestReward()}</button></section>
-    <section class="card"><h2>ずっと残る強化</h2><p class="muted">かけらは、問題に正解すると手に入るよ。</p><div class="dgUpgrades">${(Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]).map(id=>{
+    <section class="card"><h2>ずっと残る強化</h2><p class="muted">かけらは、問題に正解すると手に入るよ。強化は、どの教材の迷宮でも効く。</p><div class="dgUpgrades">${(Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]).map(id=>{
       const item=UPGRADES[id], max=meta[id]>=UPGRADE_MAX, cost=upgradeCost(meta,id);
       return `<button type="button" data-upgrade="${id}"${max||meta.shards<cost?' disabled':''}>${icon(item.icon,2)}<b>${item.name}<small>Lv.${meta[id]}</small></b><small>${item.desc}</small><em>${max?'最大':icon('gem')+cost}</em></button>`;
     }).join('')}</div></section>
@@ -581,7 +691,7 @@ export function renderDungeonCamp(){
   document.querySelectorAll<HTMLElement>('[data-upgrade]').forEach(button=>button.addEventListener('click',()=>{
     if(buyUpgrade(meta,button.dataset.upgrade as keyof typeof UPGRADES)){save();playDungeonSound('boon');toast('強くなった！ 次の冒険から効くよ。');renderDungeonCamp();}
   }));
-  bindTestDates();
+  bindRoute(hall);bindTestDates();
 }
 /* 試験日の入力（任意）。日付なしで登録されたテスト対策に使う。入れなくても迷宮は遊べる。 */
 export function testDateHtml(today=todayStr()){
@@ -589,7 +699,7 @@ export function testDateHtml(today=todayStr()){
   if(!items.length)return '';
   const set=items.filter(item=>!item.evergreen);
   return `<details class="card dgDates"${set.length?' open':''}><summary>${icon('calendar')}テストの日を入れる（入れなくてもOK）</summary>
-    <p class="muted">テストの7日前になると、迷宮の問題が自動でその範囲だけになるよ。</p>
+    <p class="muted">テストの7日前になると、その教材の迷宮がいちばん上に出て、問題が自動でテスト範囲だけになるよ。</p>
     ${set.map(item=>`<p class="dgDateRow"><span>${escapeHtml(item.title)}<b>${escapeHtml(item.date.replaceAll('-','/'))}</b></span><button class="btn secondary small" type="button" data-date-remove="${escapeAttr(testDateId(item))}">取り消す</button></p>`).join('')}
     <form id="testDateForm"><label>テスト<select name="test">${items.map(item=>`<option value="${escapeAttr(testDateId(item))}">${escapeHtml(item.title)}</option>`).join('')}</select></label>
       <label>試験日<input name="date" type="date" min="${today}" max="${addDays(today,366)}" required></label><button class="btn small" type="submit">保存</button></form></details>`;

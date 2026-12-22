@@ -5,7 +5,7 @@ import { units as papers } from '../_site/data/ch_final_mock.js';
 import { studyUnitById } from '../_site/js/content.js';
 import { examNumericMatch, examTotal, isMockExam } from '../_site/js/mock-exam.js';
 import { testPrepCategories, renderTestPrepPanel } from '../_site/js/views/home.js';
-import { subjectShelfHtml } from '../_site/js/views/start.js';
+import { hallShelfHtml } from '../_site/js/views/dungeon.js';
 
 test('化学期末の入口は日付を固定せず、練習7ステージと模試に直接つながる', () => {
   const date = '2026-11-25';
@@ -15,7 +15,7 @@ test('化学期末の入口は日付を固定せず、練習7ステージと模�
   assert.equal(entry.past, false);
   assert.deepEqual(studyUnitById(entry.unitId).sids, [...practice, ...papers].map(unit => unit.id));
   assert.ok(renderTestPrepPanel(date).includes(`href="${entry.href}"`));
-  assert.ok(subjectShelfHtml(date).includes(`href="${entry.href}"`));
+  assert.ok(hallShelfHtml(date).includes(`href="${entry.href}"`));
 });
 
 test('7分野各10問と固定の34問100点があり、各模試問題は練習と対応する', () => {

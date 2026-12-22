@@ -1,9 +1,9 @@
-/* js/views/start.js — ホームの「すぐ始める」と教材一覧。
-   学習する単元を先に指定しなくても、開いてすぐ1タップで始められるようにする。
+/* js/views/start.js — 選ばなくても始められるようにするための、おすすめの単元の決め方。
+   ホームの迷宮（js/views/dungeon.ts）と、結果画面の「次へ」が使う。
    候補は「近いテスト → 学習中に指定した単元・最近取り組んだ単元 → まだの教科の最初の単元」の順。 */
-import { escapeAttr, escapeHtml, todayStr, subjectHash } from '../utils.js';
-import { state, stageLastStudied, subjectList, subjectClearedCount, subjectMastery, stagesOfSubject, isLessonSeen, studyMaterialStatus, studyMaterialProgress } from '../state.js';
-import { QUESTIONS, studyUnitList, studyUnitForStage, studyUnitById } from '../content.js';
+import { escapeAttr, escapeHtml, todayStr } from '../utils.js';
+import { state, stageLastStudied, isLessonSeen, studyMaterialStatus } from '../state.js';
+import { QUESTIONS, studyUnitForStage } from '../content.js';
 import { hasLesson } from '../lesson.js';
 import { sessionHash, restoreSession } from '../session.js';
 import { materialCatalog } from './materials.js';
@@ -104,95 +104,15 @@ export function startCandidates(today=todayStr(),limit=4){
   return out.slice(0,limit);
 }
 
-export function candidateReason(item,today=todayStr()){
-  if(item.reason==='test'){
-    const [,m,d]=item.test.date.split('-').map(Number);
-    return item.test.status+'｜'+m+'/'+d;
-  }
-  if(item.reason==='pinned')return item.lastAt?'学習中｜前回 '+daysAgoLabel(item.lastAt,today):'学習中';
-  if(item.reason==='recent')return '前回 '+daysAgoLabel(item.lastAt,today)+' のつづき';
-  if(item.reason==='next')return 'つぎの単元';
-  return 'ここから始められるよ';
-}
-export function candidateContext(item){
-  return item.subjectTitle+(item.unitTitle && item.unitTitle!==item.title?'　｜　'+item.unitTitle:'');
-}
-
-/* ホーム最上部。大きなボタン1つで、続き・おすすめのステージをそのまま開く。 */
-export function startPanelHtml(today=todayStr(),dueCount=0){
+/* 通常の問題や復習を途中でやめていたときの「続きから」と、今日の復習。 */
+export function startPanelHtml(dueCount=0){
   const session=resumableSession();
-  const candidates=startCandidates(today);
-  const sessionUnit=session && session.mode!=='review'?studyUnitForStage(session.sid)?.id:'';
-  const others=session?candidates.filter(item=>item.id!==sessionUnit):candidates.slice(1);
-  const first=session?null:candidates[0];
   const main=session
     ? `<a class="startMain" data-start="resume" href="${escapeAttr(sessionHash(session))}">
-        <span class="startKicker">▶ 続きから</span><strong>${escapeHtml(session.title)}</strong>
-        <span class="startMeta">${session.i+1}問目から再開（全${session.list.length}問）</span></a>`
-    : first
-      ? `<a class="startMain" data-start="next" href="${escapeAttr(first.href)}">
-        <span class="startKicker">▶ すぐ始める${first.lesson?'（まなぶ → とく）':''}</span><strong>${escapeHtml(first.title)}</strong>
-        <span class="startMeta">${escapeHtml(candidateContext(first))}　｜　${escapeHtml(candidateReason(first,today))}</span></a>`
-      : `<p class="startDone">いま出せるステージは全部クリアしたよ。すごい！「今日の復習」や下の教材一覧からもう一度挑戦できるよ。</p>`;
+        <span class="startKicker">▶ 途中の問題の続きから</span><strong>${escapeHtml(session.title)}</strong>
+        <span class="startMeta">${session.i+1}問目から再開（全${session.list.length}問）</span></a>`:'';
   const review=dueCount?`<button class="btn secondary startReview" id="reviewBtn" type="button">🔁 今日の復習（${dueCount}問）</button>`:'';
-  const list=others.slice(0,3).map(item=>`<article class="startCard">
-      <a class="startCardMain" href="${escapeAttr(item.href)}" aria-label="${escapeAttr(item.title+'を始める')}">
-        <small>${escapeHtml(candidateReason(item,today))}</small><strong>${escapeHtml(item.title)}</strong>
-        <span>${escapeHtml(candidateContext(item))}</span><b>▶ 始める</b></a>
-      <a class="startCardList" href="${escapeAttr(item.listHref)}" aria-label="${escapeAttr(item.unitTitle+'のステージ一覧')}">クリア ${item.cleared}/${item.total}　一覧 →</a>
-    </article>`).join('');
-  return `<section class="startPanel" aria-label="すぐ始める">
-    ${main}${review}
-    ${list?`<h2 class="startHeading">つづき・おすすめ</h2><div class="startList">${list}</div>`:''}
-  </section>`;
-}
-
-/* 教材一覧。単元を指定しなくても、教科カードからいつでも開ける。 */
-export function subjectShelf(today=todayStr()){
-  const categories=testPrepCategories(today);
-  const category=new Map(categories.filter(item=>!item.unitId).map(item=>[item.subject,item]));
-  const unitEntries=categories.filter(item=>item.unitId && !item.hidden).flatMap(item=>{
-    const unit=studyUnitById(item.unitId);
-    if(!unit || !unitIsOpen(unit))return [];
-    return [{subject:unit.subject,test:item,kind:'subject',title:item.title,range:item.range,href:item.href,
-      open:true,lastAt:unitLastStudied(unit),focus:false,...studyMaterialProgress(unit.id)}];
-  });
-  const entries=subjectList().map((subject,index)=>{
-    const item=category.get(subject);
-    const sids=stagesOfSubject(subject);
-    const {cleared,total}=subjectClearedCount(subject);
-    const kind=item?.hidden?'hidden':item && !item.evergreen && !item.past?'test':item && item.past && !item.keepSubject?'past':'subject';
-    // 期間中の中間テストなどは対策名で、終わった後は元の教科名で表示する。
-    const named=item && (kind==='test' || !item.keepSubject);
-    return {subject,index,test:item||null,kind,
-      title:named?item.title:subject,range:named?item.range:'',href:item?.href || subjectHash(subject),
-      open:studyUnitList(subject).some(unitIsOpen),lastAt:sids.reduce((latest,sid)=>Math.max(latest,stageLastStudied(sid)),0),
-      focus:sids.some(sid=>QUESTIONS[sid].focus),cleared,total,pct:subjectMastery(subject).pct};
-  }).filter(entry=>entry.open && entry.kind!=='hidden');
-  return {
-    tests:entries.filter(entry=>entry.kind==='test').sort((a,b)=>a.test.date<b.test.date?-1:a.test.date>b.test.date?1:b.test.added-a.test.added),
-    main:[...unitEntries,...entries.filter(entry=>entry.kind==='subject')],
-    past:entries.filter(entry=>entry.kind==='past').sort((a,b)=>b.test.added-a.test.added)
-  };
-}
-export function shelfCardHtml(entry,today=todayStr()){
-  const status=entry.kind==='subject'?'':`<span class="shelfStatus">${escapeHtml(entry.test.status)}</span>`;
-  return `<a class="shelfCard${entry.kind==='test'?' isTest':''}${entry.kind==='past'?' isPast':''}" href="${escapeAttr(entry.href)}">
-    ${status}<strong>${escapeHtml(entry.title)}${entry.focus?'<span class="focusBadge">重点</span>':''}</strong>
-    ${entry.range?`<span class="shelfRange">${escapeHtml(entry.range)}</span>`:''}
-    <span class="shelfSum">クリア ${entry.cleared}/${entry.total}　｜　習熟 ${entry.pct}%${entry.lastAt?'　｜　前回 '+daysAgoLabel(entry.lastAt,today):''}</span>
-    <span class="shelfBar"><i style="width:${entry.pct}%"></i></span></a>`;
-}
-export function subjectShelfHtml(today=todayStr()){
-  const {tests,main,past}=subjectShelf(today);
-  if(!tests.length && !main.length && !past.length)return '';
-  return `<section class="shelf" aria-label="教材一覧">
-    <h2 class="startHeading">📚 教材一覧</h2>
-    ${tests.length?`<div class="shelfGrid shelfTests">${tests.map(entry=>shelfCardHtml(entry,today)).join('')}</div>`:''}
-    <div class="shelfGrid">${main.map(entry=>shelfCardHtml(entry,today)).join('')}</div>
-    ${past.length?`<details class="shelfPast"><summary>過去のテスト対策<span>${past.length}件</span></summary>
-      <div class="shelfGrid">${past.map(entry=>shelfCardHtml(entry,today)).join('')}</div></details>`:''}
-  </section>`;
+  return main||review?`<section class="startPanel" aria-label="続きと復習">${main}${review}</section>`:'';
 }
 
 /* 結果画面の「次へ」。同じ単元の未クリアのステージ、なければ次のおすすめ。 */

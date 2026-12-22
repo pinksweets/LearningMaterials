@@ -7,7 +7,7 @@ import { lessonCardsHtml } from '../_site/js/lesson.js';
 import { examBreakdown, examTotal, isMockExam } from '../_site/js/mock-exam.js';
 import { renderTestPrepPanel } from '../_site/js/views/home.js';
 import { examResultHtml } from '../_site/js/views/results.js';
-import { subjectShelf } from '../_site/js/views/start.js';
+import { hallList } from '../_site/js/views/dungeon-study.js';
 import { studyUnitHash } from '../_site/js/utils.js';
 
 test('工業技術基礎の期末対策をホームから開けて、8つの練習と模試を選べる', () => {
@@ -17,7 +17,7 @@ test('工業技術基礎の期末対策をホームから開けて、8つの練�
   const unit = studyUnitById(unitId);
   assert.equal(unit.subject, '🛠️ 工業技術基礎');
   assert.ok(renderTestPrepPanel(date).includes(`href="${href}"`));
-  assert.equal(subjectShelf(date).main.filter(item => item.href === href).length, 1);
+  assert.equal(hallList(date).filter(item => item.kind === 'main' && item.href === href).length, 1);
   assert.deepEqual(unit.sids, [...practice, ...papers].map(stage => stage.id));
   assert.equal(practice.length, 8);
   assert.ok(practice.every(stage => stage.lesson.length === 3 && stage.questions.length === 10));

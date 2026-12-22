@@ -7,10 +7,11 @@ export type Phase = 'map' | 'battle' | 'aid' | 'read' | 'boon' | 'dead';
 export type MobRole = 'theme' | 'review' | 'revenge' | 'elite' | 'boss';
 export interface Mob { id: number; x: number; y: number; role: MobRole; name: string; sprite: string; hp: number; maxHp: number; dmg: number; awake: boolean; key: string | null; fixedKey?: string }
 export interface MapObject { x: number; y: number; type: 'chest' | 'spring' | 'tablet' }
-export interface Theme { sid: string; title: string; subject: string; exam?: { title: string; days: number } | null }
+export interface Theme { sid: string; title: string; subject: string; hall?: string; exam?: { title: string; days: number } | null }
 export interface FloorMap { w: number; h: number; tiles: string; seen: string; mobs: Mob[]; objs: MapObject[]; stairs: { x: number; y: number }; need: number; kills: number; boss: boolean; theme: Theme }
 export interface Aid { key: string; step: 'read' | 'easy' | 'retry'; easyKey: string | null; misses: number; reads: number; revive: boolean }
 export interface Run {
+  base?: number;
   floor: number; x: number; y: number; hp: number; maxHp: number; atk: number; def: number; light: number; maxLight: number;
   combo: number; missStreak: number; phase: Phase; map: FloorMap; mobId: number | null; aid: Aid | null;
   boons: Record<string, number>; boonChoices: string[]; boonQueue: number; items: Record<string, number>;
@@ -20,7 +21,10 @@ export interface Run {
   floorStats: { answered: number; correct: number; shards: number };
 }
 export interface Meta { shards: number; hp: number; atk: number; light: number; sage: number; best: number; checkpoint: number; runs: number; understood: number; chestDate: string }
-export interface DungeonSave { meta: Meta; run: Run | null }
+/* 教材ごとの迷宮の進み具合。run は、ほかの迷宮へ移っているあいだ預かる途中の冒険。 */
+export interface Hall { best: number; checkpoint: number; sid: string; run: Run | null }
+/* at＝いま入っている迷宮の id。run はその迷宮の冒険。かけらと永続強化（meta）は全部の迷宮で共通。 */
+export interface DungeonSave { meta: Meta; run: Run | null; at: string; halls: Record<string, Hall> }
 
 export const MAP_W=25, MAP_H=20;
 export const SIGHT=7;
@@ -64,27 +68,42 @@ const MOBS=[
 const BOSSES=[['ogre','門番オーガ'],['jelly','青の大くらげ'],['golem','森のぬし'],['demon','炎の魔神'],['guardian','星の守護者']];
 
 export function floorName(floor: number){return '地下'+floor+'階';}
-export function biomeIndex(floor: number){return Math.floor((floor-1)/BOSS_EVERY)%BIOMES.length;}
+/* base＝教材ごとに変える、最初の5階の景色。 */
+export function biomeIndex(floor: number,base=0){return (Math.floor((floor-1)/BOSS_EVERY)+base)%BIOMES.length;}
 export function isBossFloor(floor: number){return floor%BOSS_EVERY===0;}
 
 /* ---------- セーブデータ ---------- */
 export function emptyMeta(): Meta {return {shards:0,hp:0,atk:0,light:0,sage:0,best:0,checkpoint:0,runs:0,understood:0,chestDate:''};}
 /* 旧データ・壊れたデータは初期値で補う。冒険の途中経過は形が合わなければ捨て、成長（meta）は残す。 */
 export function normalizeDungeon(raw: unknown): DungeonSave {
-  const source=(raw && typeof raw==='object'?raw:{}) as { meta?: Record<string, unknown>; run?: Run };
+  const source=(raw && typeof raw==='object'?raw:{}) as { meta?: Record<string, unknown>; run?: Run; at?: unknown; halls?: Record<string, Partial<Hall>> };
   const meta=emptyMeta();
   if(source.meta && typeof source.meta==='object')Object.keys(meta).forEach(key=>{
     const value=source.meta[key];
     if(key==='chestDate'){if(typeof value==='string')meta.chestDate=value;}
     else if(typeof value==='number' && Number.isFinite(value) && value>=0)meta[key]=Math.floor(value);
   });
-  return {meta,run:validRun(source.run)?refreshRun(source.run):null};
+  const count=(value: unknown)=>typeof value==='number' && Number.isFinite(value) && value>=0?Math.floor(value):0;
+  const halls: Record<string, Hall>={};
+  if(source.halls && typeof source.halls==='object')Object.entries(source.halls).forEach(([id,hall])=>{
+    if(!hall || typeof hall!=='object')return;
+    halls[id]={best:count(hall.best),checkpoint:count(hall.checkpoint),sid:typeof hall.sid==='string'?hall.sid:'',run:validRun(hall.run)?refreshRun(hall.run):null};
+  });
+  return {meta,run:validRun(source.run)?refreshRun(source.run):null,at:typeof source.at==='string'?source.at:'',halls};
+}
+export function hallState(save: DungeonSave,id: string){return save.halls[id] ||= {best:0,checkpoint:0,sid:'',run:null};}
+/* 別の教材の迷宮へ移る。いまの冒険は、その迷宮に預けておく。 */
+export function moveToHall(save: DungeonSave,id: string){
+  if(save.at===id)return;
+  if(save.at)hallState(save,save.at).run=save.run;
+  const next=hallState(save,id);
+  save.at=id;save.run=next.run;next.run=null;
 }
 /* 絵の名前がない以前の版の途中経過に、いまの敵の姿をわりあてる。階・HP・持ち物・出題はそのまま続ける。 */
 function refreshRun(run: Run){
   const old=run.map.mobs.filter(mob=>typeof mob.sprite!=='string');
   if(!old.length)return run;
-  const biome=biomeIndex(run.floor), special: Partial<Record<MobRole,string[]>>={boss:BOSSES[biome],review:['ghost','わすれんぼう'],revenge:['shadow','リベンジの影'],elite:['armor','まよいのよろい']};
+  const biome=biomeIndex(run.floor,run.base), special: Partial<Record<MobRole,string[]>>={boss:BOSSES[biome],review:['ghost','わすれんぼう'],revenge:['shadow','リベンジの影'],elite:['armor','まよいのよろい']};
   old.forEach(mob=>{[mob.sprite,mob.name]=special[mob.role]||MOBS[biome][mob.id%MOBS[biome].length];delete (mob as Mob & { icon?: string }).icon;});
   return run;
 }
@@ -208,8 +227,8 @@ export function mobStats(floor: number,role: MobRole){
   if(role==='elite')return {hp:Math.round(hp*1.7),dmg:dmg+1};
   return {hp,dmg};
 }
-export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean }={}){
-  const boss=isBossFloor(floor), arena=boss?pick([0,1,2,6,7,8],rng):-1;
+export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean; base?: number }={}){
+  const boss=isBossFloor(floor), biome=biomeIndex(floor,options.base), arena=boss?pick([0,1,2,6,7,8],rng):-1;
   const {tiles,rooms}=carveMap(rng,arena);
   const order=shuffled(rooms.map((_,i)=>i).filter(i=>!rooms[i].hall),rng), startIndex=order.find(i=>i!==arena);
   // 階段は、スタートからいちばん遠い部屋に置く。
@@ -228,7 +247,7 @@ export function createFloor(floor: number,theme: Theme,rng: Rng,options: { reven
   const addMob=(room: Room,role: MobRole,fixedKey?: string)=>{
     const cell=place(room);if(!cell)return;
     const stats=mobStats(floor,role);
-    const [sprite,name]=role==='boss'?BOSSES[biomeIndex(floor)]:role==='review'?['ghost','わすれんぼう']:role==='revenge'?['shadow','リベンジの影']:role==='elite'?['armor','まよいのよろい']:pick(MOBS[biomeIndex(floor)],rng);
+    const [sprite,name]=role==='boss'?BOSSES[biome]:role==='review'?['ghost','わすれんぼう']:role==='revenge'?['shadow','リベンジの影']:role==='elite'?['armor','まよいのよろい']:pick(MOBS[biome],rng);
     map.mobs.push({id:map.mobs.length+1,x:cell.x,y:cell.y,role,name,sprite,hp:stats.hp,maxHp:stats.hp,dmg:stats.dmg,awake:false,key:null,...(fixedKey?{fixedKey}:{})});
   };
   const roles: [MobRole,string?][]=(options.revenge||[]).slice(0,2).map(key=>['revenge',key]);
@@ -256,7 +275,7 @@ function nearestFloor(tiles: string,cx: number,cy: number){
   return best;
 }
 export function enterFloor(run: Run,floor: number,theme: Theme,rng: Rng,options: Parameters<typeof createFloor>[3]={}){
-  const made=createFloor(floor,theme,rng,options);
+  const made=createFloor(floor,theme,rng,{...options,base:run.base||0});
   Object.assign(run,{floor,map:made.map,x:made.x,y:made.y,phase:'map',mobId:null,aid:null,guardUsed:false,stageMiss:{},floorStats:{answered:0,correct:0,shards:0}});
   run.log=made.map.boss?'強い気配がする…。ボスをたおすと、次の階層への道がひらくよ。':'敵を'+made.map.need+'体たおすと、階段の封印がとけるよ。';
   if(run.boons.eye){
@@ -272,6 +291,7 @@ export function createRun(meta: Meta,from: number,streak: number,theme: Theme,rn
   const run={floor:from,x:0,y:0,hp:maxHp,maxHp,atk:10+meta.atk,def:0,light:maxLight,maxLight,combo:0,missStreak:0,phase:'map',map:null,mobId:null,aid:null,
     boons:{},boonChoices:[],boonQueue:0,items:{potion:1},recent:[],revenge:[],miss:{},stageMiss:{},guardUsed:false,revived:false,log:'',
     stats:{answered:0,correct:0,understood:0,shards:0,kills:0},floorStats:{answered:0,correct:0,shards:0}} as Run;
+  run.base=options.base||0;
   enterFloor(run,from,theme,rng,options);
   // 途中の階から始めるときは、そこまでに得られたはずの強化を先に選べる。
   if(from>1)offerBoons(run,from-1,rng);
@@ -503,10 +523,10 @@ export function offerBoons(run: Run,count_: number,rng: Rng){
   run.boonChoices=shuffled(Object.keys(BOONS).filter(id=>!(['eye','calm'].includes(id)&&run.boons[id])),rng).slice(0,3);
 }
 /* 階段をおりる。戻り値は、ボスを倒して新しい出発点を得たかどうか。 */
-export function clearFloor(run: Run,meta: Meta,rng: Rng){
-  meta.best=Math.max(meta.best,run.floor);
-  const checkpoint=run.map.boss && run.floor>meta.checkpoint;
-  if(checkpoint)meta.checkpoint=run.floor;
+export function clearFloor(run: Run,meta: Meta,rng: Rng,hall: Pick<Hall,'best' | 'checkpoint'>=meta){
+  meta.best=Math.max(meta.best,run.floor);hall.best=Math.max(hall.best,run.floor);
+  const checkpoint=run.map.boss && run.floor>hall.checkpoint;
+  if(checkpoint)hall.checkpoint=run.floor;
   run.hp=Math.min(run.maxHp,run.hp+Math.ceil(run.maxHp*.1));
   offerBoons(run,run.map.boss?2:1,rng);
   return checkpoint;

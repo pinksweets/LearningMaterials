@@ -110,6 +110,11 @@ export function drawArt(context: CanvasRenderingContext2D,sprite: string,frame: 
   if(flip){context.save();context.translate(x,0);context.scale(-1,1);context.drawImage(ART_STATE.image,left+frame*w,top,w,h,-w/2,y-h,w,h);context.restore();}
   else context.drawImage(ART_STATE.image,left+frame*w,top,w,h,x-w/2,y-h,w,h);
 }
+/* 迷宮の目印にする、番人の小さな絵。 */
+export function emblem(sprite: string,size=2){
+  const [x,y,w,h]=ART[sprite];
+  return `<i class="dgEmblem" aria-hidden="true" style="--x:${x};--y:${y};--w:${w};--h:${h};--k:${size}"></i>`;
+}
 /* 文章の中に置くアイコン。背景画像として表示し、読み上げからは外す。 */
 export function icon(name: string,size=1){
   const [x,y]=ART['i-'+name];

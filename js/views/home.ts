@@ -25,8 +25,8 @@ import { LEAP_DAILY_TARGET, LEAP_BASIC_SUBJECT } from "../leap-study.js";
 import { activeStudyMaterials, studyMaterialsHtml, materialManagerHtml, materialManagerClosedHtml, bindMaterialActions } from './materials.js';
 import { renderCollection } from "./collection.js";
 import { startReview } from "./quiz.js";
-import { startPanelHtml, subjectShelfHtml } from './start.js';
-import { dungeonBannerHtml, bindDungeonBanner } from './dungeon.js';
+import { startPanelHtml } from './start.js';
+import { dungeonBannerHtml, hallShelfHtml, bindDungeonBanner } from './dungeon.js';
 import { septemberSubject } from "./september.js";
 import { september15Subject } from "./september15.js";
 
@@ -166,7 +166,7 @@ export function renderStudyPanel(){
 
 /* ============================================================
    ホーム：開いてすぐ1タップで始められる画面
-   上から「すぐ始める（続き・おすすめ）」→ 教材一覧 → 学習ログ・設定。
+   上から「いまの迷宮の続き」→ 途中の問題・復習 → 教材ごとの迷宮 → 学習ログ・設定。
    単元の「学習中にする／完了にする」は任意の整理機能として下に置く。
 ============================================================ */
 export function renderHome(options: { manageMaterials?: boolean; completedMaterials?: boolean; search?: string; openSubjects?: string[] }={}){
@@ -232,9 +232,9 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
       </div>
     </header>
     ${dungeonBannerHtml(today)}
-    ${startPanelHtml(today,dueN)}
+    ${startPanelHtml(dueN)}
     ${activeMaterials.length?studyMaterialsHtml(today):''}
-    ${subjectShelfHtml(today)}
+    ${hallShelfHtml(today)}
     <div class="card homeStats">
       <div class="hud">
         <span class="chip">合計スコア <span class="em">${state.totalScore}</span></span>

@@ -6,13 +6,16 @@ import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
 import { QUESTIONS } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
+import { dungeonSave } from '../_site/js/views/dungeon.js';
 import { testPrepCategories, examUnitCategories } from '../_site/js/views/home.js';
-import { activeExams, pickTheme, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
+import { activeExams, pickTheme, hallList, hallById, hallOf, hallProgress, currentStage, suggestedHall, scopeSids, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
 import { createLocalStorage } from './helpers/env.js';
 
 const TODAY='2026-12-22';
 function random(seed){return ()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
-const theme=()=>themeOf('m1s1');
+const MATH='subject:📐 数学Ⅰ';
+const place=()=>({best:0,checkpoint:0,sid:'',run:null});
+const theme=()=>themeOf('m1s1',null,MATH);
 const newRun=(seed=1,floor=1,options)=>D.createRun(D.emptyMeta(),floor,1,theme(),random(seed),options);
 function fight(run,role='theme'){
   const mob=run.map.mobs.find(item=>item.role===role) || run.map.mobs[0];
@@ -151,7 +154,7 @@ test('テストの7日前から期間中まで、出題は範囲内だけにな�
     const scope=new Set(active[0].sids);assert.ok(scope.size && ![...scope].some(sid=>!isPlayableStage(sid)));
     state.qStats={'s1-0':{seen:1,correct:0,box:0,due:'2026-01-01'}};
     for(let seed=1;seed<40;seed++){
-      const rng=random(seed), picked=pickTheme(rng,'',today);
+      const rng=random(seed), picked=pickTheme(hallById(id,today),place(),'',today);
       assert.ok(scope.has(picked.sid));assert.equal(picked.exam.days,before);
       const run=D.createRun(D.emptyMeta(),5,1,picked,rng,floorOptions(null,picked,5,today));
       run.revenge=[{key:'s1-0',floor:1}];
@@ -162,11 +165,12 @@ test('テストの7日前から期間中まで、出題は範囲内だけにな�
 });
 
 test('冒険の途中でテスト1週間前になったら切り替わり、終わったら戻る',()=>{
-  const normal=themeOf('m1s1');
-  assert.equal(themeIsStale(normal,TODAY),false);
-  state.testDates={'group:mafs1':addDays(TODAY,7)};
+  const id='group:mafs1', hall=hallById(id,TODAY), normal=pickTheme(hall,place(),'',TODAY);
+  assert.equal(normal.exam,null);assert.equal(themeIsStale(normal,TODAY),false);
+  state.testDates={[id]:addDays(TODAY,7)};
   assert.equal(themeIsStale(normal,TODAY),true);
-  const picked=pickTheme(random(1),'',TODAY);
+  assert.equal(themeIsStale(theme(),TODAY),false,'ほかの教材の迷宮はそのまま進める');
+  const picked=pickTheme(hallById(id,TODAY),place(),'',TODAY);
   assert.equal(themeIsStale(picked,TODAY),false);assert.equal(themeIsStale(picked,addDays(TODAY,8)),true);
 });
 
@@ -237,4 +241,82 @@ test('「おまかせで進む」の行き先だけをたどっても、必ず�
     }
     assert.ok(moved<400,`seed ${seed}`);
   }
+});
+
+test('遊べる単元は、どれも教材の迷宮のどれか1つに入っている。教科と期末対策は別の迷宮になる',()=>{
+  const halls=hallList(TODAY), all=halls.flatMap(hall=>hall.sids);
+  assert.equal(new Set(all).size,all.length,'二重に入らない');
+  assert.equal(new Set(halls.map(hall=>hall.id)).size,halls.length);
+  assert.ok(halls.every(hall=>hall.sids.length && hall.sids.every(isPlayableStage)));
+  const hidden=new Set(testPrepCategories(TODAY).filter(item=>item.hidden).map(item=>item.subject));
+  const missing=Object.keys(QUESTIONS).filter(sid=>isPlayableStage(sid) && !all.includes(sid));
+  assert.deepEqual(missing.filter(sid=>!hidden.has(QUESTIONS[sid].subject)),[]);
+  assert.equal(hallOf('hfs1',TODAY).id,'group:hfs1');assert.equal(hallOf('s1',TODAY).id,'subject:📜 歴史総合');
+});
+
+test('迷宮は教材の単元を順に進み、攻略したら次へ、全部終えたら苦手の見直しになる',()=>{
+  const hall=hallById('group:hfs1',TODAY), at=place(), seen=[];
+  assert.equal(currentStage(hall),hall.sids[0]);
+  for(let i=0;i<hall.sids.length;i++){
+    const first=pickTheme(hall,at,'',TODAY).sid;
+    assert.equal(pickTheme(hall,at,first,TODAY).sid,first,'攻略するまでは同じ単元が続く');
+    seen.push(first);state.stageCleared[first]=true;
+  }
+  assert.deepEqual(seen,hall.sids);assert.deepEqual(hallProgress(hall),{cleared:hall.sids.length,total:hall.sids.length});
+  assert.equal(currentStage(hall,at.sid),'');assert.ok(hall.sids.includes(pickTheme(hall,at,'',TODAY).sid));
+});
+
+test('問題は、選んだ教材の中からだけ出る。復習もリベンジも混ざらない',()=>{
+  const hall=hallById('group:hfs1',TODAY), picked=pickTheme(hall,place(),'',TODAY);
+  state.qStats={'m1s1-0':{seen:1,correct:0,box:0,due:'2026-01-01'},'hfs1-0':{seen:1,correct:0,box:0,due:'2026-01-01'}};
+  assert.deepEqual([...scopeSids(picked,TODAY)],hall.sids);
+  for(let seed=1;seed<40;seed++){
+    const rng=random(seed), run=D.createRun(D.emptyMeta(),3,1,picked,rng,floorOptions(null,picked,3,TODAY));
+    run.revenge=[{key:'m1s1-0',floor:1}];
+    assert.deepEqual(floorOptions(run,picked,4,TODAY).revenge,[]);
+    run.map.mobs.forEach(mob=>assert.ok(hall.sids.includes(pickQuestionKey(run,mob,rng,TODAY).split('-')[0])));
+  }
+});
+
+test('ほかの教材の迷宮へ移っても、前の迷宮の途中と記録はそのまま残る',()=>{
+  const save_=D.normalizeDungeon(null), math=newRun(3,4);
+  D.moveToHall(save_,MATH);save_.run=math;D.hallState(save_,MATH).checkpoint=5;
+  D.moveToHall(save_,'group:hfs1');
+  assert.equal(save_.run,null);assert.equal(D.hallState(save_,'group:hfs1').checkpoint,0);
+  save_.run=newRun(5,1);
+  const again=D.normalizeDungeon(JSON.parse(JSON.stringify(save_)));
+  D.moveToHall(again,MATH);
+  assert.equal(again.run.floor,4);assert.equal(again.halls[MATH].checkpoint,5);assert.equal(again.halls[MATH].run,null);
+  assert.equal(again.halls['group:hfs1'].run.floor,1);
+  D.moveToHall(again,MATH);assert.equal(again.run.floor,4,'同じ迷宮を選び直しても消えない');
+});
+
+test('教材で分かれる前の途中データは、その単元が入っている教材の迷宮の続きになる',()=>{
+  const run=newRun(2,7);delete run.base;delete run.map.theme.hall;run.map.theme.sid='hfs2';
+  state.dungeon=JSON.parse(JSON.stringify({meta:{...D.emptyMeta(),shards:40,best:6,checkpoint:5},run}));
+  const save_=dungeonSave();
+  assert.equal(save_.at,'group:hfs1');assert.equal(save_.run.floor,7);assert.equal(save_.run.map.theme.hall,'group:hfs1');
+  assert.equal(save_.halls['group:hfs1'].checkpoint,5);assert.equal(save_.halls['group:hfs1'].best,6);assert.equal(save_.meta.shards,40);
+});
+
+test('壊れた迷宮の記録は、その教材だけ最初からにして、ほかは残す',()=>{
+  const save_=D.normalizeDungeon({halls:{a:null,b:{best:'x',checkpoint:-3,run:{floor:1}},c:{best:9,checkpoint:5,sid:'m1s1'}}});
+  assert.equal(save_.halls.a,undefined);assert.deepEqual(save_.halls.b,{best:0,checkpoint:0,sid:'',run:null});assert.equal(save_.halls.c.checkpoint,5);
+});
+
+test('すすめる迷宮は、テスト前はその教材、ふだんは前回の教材、踏破したら次の教材',()=>{
+  assert.equal(suggestedHall('group:hfs1',TODAY).id,'group:hfs1');
+  state.testDates={'group:mafs1':addDays(TODAY,5)};
+  assert.equal(suggestedHall('group:hfs1',TODAY).id,'group:mafs1');
+  state.testDates={};
+  hallById('group:hfs1',TODAY).sids.forEach(sid=>{state.stageCleared[sid]=true;});
+  assert.notEqual(suggestedHall('group:hfs1',TODAY).id,'group:hfs1');
+  assert.equal(suggestedHall('group:hfs1',TODAY,true).id,'group:hfs1','冒険の途中なら最後まで');
+});
+
+test('教材ごとに景色が変わり、敵と番人もそれに合う',()=>{
+  const run=newRun(1,5,{base:2});
+  assert.equal(run.base,2);assert.equal(D.biomeIndex(5,run.base),2);
+  assert.equal(run.map.mobs.find(mob=>mob.role==='boss').sprite,newRun(1,15).map.mobs.find(mob=>mob.role==='boss').sprite);
+  D.enterFloor(run,6,theme(),random(1));assert.equal(D.biomeIndex(run.floor,run.base),3);
 });

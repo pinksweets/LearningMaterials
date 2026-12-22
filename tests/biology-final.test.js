@@ -6,7 +6,7 @@ import { bioDiagram } from '../_site/js/bio-display.js';
 import { studyUnitById } from '../_site/js/content.js';
 import { examTotal, isMockExam } from '../_site/js/mock-exam.js';
 import { renderTestPrepPanel, testPrepCategories } from '../_site/js/views/home.js';
-import { subjectShelfHtml } from '../_site/js/views/start.js';
+import { hallShelfHtml } from '../_site/js/views/dungeon.js';
 
 test('生物基礎の期末対策は専用の入口から練習6ステージと模試を開ける', () => {
   const today = '2026-12-01';
@@ -15,7 +15,7 @@ test('生物基礎の期末対策は専用の入口から練習6ステージと�
   assert.equal(entry.date, undefined);
   assert.deepEqual(studyUnitById(entry.unitId).sids, [...practice, ...papers].map(unit => unit.id));
   assert.ok(renderTestPrepPanel(today).includes(`href="${entry.href}"`));
-  assert.ok(subjectShelfHtml(today).includes(`href="${entry.href}"`));
+  assert.ok(hallShelfHtml(today).includes(`href="${entry.href}"`));
 });
 
 test('6分野各10問と固定の34問100点があり、分野ごとに復習先がある', () => {

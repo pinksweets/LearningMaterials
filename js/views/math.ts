@@ -5,6 +5,7 @@ import { stopTimer } from '../timer.js';
 import { stopBossTension, stopSpeech } from '../audio.js';
 import { hasLesson } from '../lesson.js';
 import { renderHome } from './home.js';
+import { hallLinkHtml, bindHallLink } from './dungeon.js';
 import { openStage } from './subject.js';
 import { renderLesson } from './lesson.js';
 import { resumePanel, startBoss } from './quiz.js';
@@ -83,12 +84,14 @@ export function renderMathHome(chapterId=''){
   app().innerHTML='';
   app().appendChild(el(`<div class="mathCourse"><nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span>${chapter?`<a href="${subjectHash(MATH1_SUBJECT)}">数学Ⅰ</a><span>› ${escapeHtml(chapter.title)}</span>`:'<span>数学Ⅰ</span>'}</nav>
     <button class="btn secondary small" id="mathBack" type="button">${chapter?'← 数学Ⅰの章一覧へ':'← ホームへ'}</button>
+    ${hallLinkHtml(progress?.sids || MATH1_CHAPTERS.flatMap(item=>mathChapterProgress(item).sids))}
     ${resumePanel(MATH1_SUBJECT,chapter?'math1:'+chapter.id:undefined)}${body}
     ${!chapter && studyMaterialStatus('group:mifs1')!=='completed'?`<aside class="mathPrepLink"><strong>期末テスト対策</strong><p>2次不等式と三角比の練習80問・復習模試34問に取り組もう。</p>
       <a href="${studyUnitHash('group:mifs1')}">数学Ⅰの期末テスト対策を開く →</a></aside>`:''}
     ${prepAvailable?`<aside class="mathPrepLink"><strong>テスト対策</strong><p>一行ずつの例題と補習90問・100点の模擬テストは、別の入口から取り組めるよ。</p>
       <a href="${subjectHash(MATH1_PREP_SUBJECT)}">数学Ⅰのテスト対策を開く →</a></aside>`:''}
   </div>`));
+  bindHallLink();
   document.getElementById('mathBack').addEventListener('click',()=>chapter?renderMathHome():renderHome());
   app().querySelectorAll<HTMLElement>('[data-math-stage]').forEach(button=>button.addEventListener('click',()=>openStage(button.dataset.mathStage)));
   app().querySelectorAll<HTMLElement>('[data-math-lesson]').forEach(button=>button.addEventListener('click',()=>renderLesson(button.dataset.mathLesson)));
