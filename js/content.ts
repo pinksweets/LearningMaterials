@@ -32,6 +32,9 @@ const stageOrder=(unit: Unit)=>STAGE_MOVES[unit.id]?.order ?? unit.order;
 // order 昇順で並べたステージID一覧（ホーム表示・ボス戦・弱点マップ・SRSの対象範囲を決める）
 export const STAGE_ORDER = HQ.units.filter(u => QUESTIONS[u.id]).sort((a, b) => stageOrder(a) - stageOrder(b)).map(u => u.id);
 
+/* 英単語の小テスト対策（js/word-tests.ts）が期間中だけ足す単元。LEAPの問題の写しなので、全体の問題数や称号には数えない。 */
+export function isWordTestStage(sid: string){return sid.startsWith('wq');}
+
 /* 数学Ⅰの表示上の教材構成。元の教科名・単元ID・問題順は保存互換のため変更しない。 */
 export const MATH1_SUBJECT = '📐 数学Ⅰ';
 export const MATH1_ZERO_SUBJECT = '🐣 ２次関数 ゼロから';
@@ -137,5 +140,5 @@ export const CARD_BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
 
 /* ---------- 全問題数（称号の母数などに使う。単元・問題を追加しても自動追従） ---------- */
 export function totalQuestionCount() {
-  return STAGE_ORDER.reduce((n, sid) => n + QUESTIONS[sid].data.length, 0);
+  return STAGE_ORDER.filter(sid=>!isWordTestStage(sid)).reduce((n, sid) => n + QUESTIONS[sid].data.length, 0);
 }

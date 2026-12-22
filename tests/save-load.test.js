@@ -43,7 +43,7 @@ test("save(): localStorage に書き込む JSON のキー集合が仕様どお�
       "subjectGroupCollapsed",
       "studyMaterials",
       "lessonSeen",
-      "stageLastAt", "dungeon", "testDates", "contentRev",
+      "stageLastAt", "dungeon", "testDates", "wordTests", "contentRev",
       "currentSession",
     ])
   );

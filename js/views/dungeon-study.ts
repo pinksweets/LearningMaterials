@@ -36,7 +36,7 @@ export function weakness(sid: string){
 export interface HallInfo { id: string; title: string; subject: string; range: string; href: string; sids: string[]; world: 'study' | 'test'; kind: 'test' | 'main' | 'past'; test: ReturnType<typeof testPrepCategories>[number] | null; base: number }
 /* 教科の内容に合わせて、最初の景色（石の回廊・青い洞窟・森の遺跡・炎の炉・星の塔）を変える。 */
 export function hallBase(subject: string){
-  const looks: [RegExp,number][]=[[/歴史|国語/,2],[/生物/,1],[/化学|工業/,3],[/電気/,4],[/数学/,0],[/LEAP/,1],[/英語/,4]];
+  const looks: [RegExp,number][]=[[/歴史|国語/,2],[/生物/,1],[/化学|工業/,3],[/電気/,4],[/数学/,0],[/LEAP/,1],[/英/,4]];
   return looks.find(([pattern])=>pattern.test(subject))?.[1] ?? 0;
 }
 /* 教材の一覧。ふだんの学習（study）は教科ごとに1つ。

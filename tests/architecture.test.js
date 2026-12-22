@@ -76,9 +76,9 @@ test("js/content.js は ../data/index.js と、まとめ方の表（stage-merge�
   assert.deepEqual(imports, ["../data/index.js", "./stage-merge.js"]);
 });
 
-test("js/state.js は content/utils とセッション復元・教材のまとめ方のモジュールのみを import する", () => {
+test("js/state.js は content/utils とセッション復元・教材のまとめ方・小テスト対策のモジュールのみを import する", () => {
   const imports = new Set(extractImports(readSrc("js/state.js")));
-  assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js", "./stage-merge.js"]));
+  assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js", "./stage-merge.js", "./word-tests.js"]));
 });
 
 test("js/audio.js は ./state.js と ./utils.js のみを import する", () => {

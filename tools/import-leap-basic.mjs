@@ -14,6 +14,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "https://cds.chart.co.jp/assets/contents/books/9xv5lr9k2g/content/14433_drill/contents";
 const RUNTIME_SOURCE = readFileSync(path.join(ROOT, "tools", "leap-basic-runtime.js"), "utf8").trim();
 
+// 独自に書いた例文。1行に「見出番号|英文（見出語にあたる部分を [ ] で囲む）|日本語訳」。
+const EXAMPLES = new Map(readFileSync(path.join(ROOT, "tools", "leap-examples.txt"), "utf8").trim().split("\n").map((line) => {
+  const [number, sentence, translation] = line.split("|");
+  return [Number(number), [sentence, translation]];
+}));
+
 const PARTS = [
   { part: 1, code: "P1_WEJ", partTitle: "Basic Vocabulary & Idioms", expected: 400, startOrder: 177 },
   { part: 2, code: "P2_WEJ", partTitle: "Active Vocabulary 1", expected: 300, startOrder: 207 },
@@ -149,6 +155,11 @@ for (const part of PARTS) {
     if (entries[i][0] !== expectedNumber) {
       throw new Error(`Part ${part.part}: 見出番号が不連続です（${entries[i][0]} / 期待値 ${expectedNumber}）`);
     }
+  }
+  for (const entry of entries) {
+    const example = EXAMPLES.get(entry[0]);
+    if (!example) throw new Error(`見出番号 ${entry[0]} の例文が tools/leap-examples.txt にありません`);
+    entry.push(...example);
   }
   const outputPath = path.join(ROOT, "data", `lb${part.part}_leap_basic.js`);
   writeFileSync(outputPath, moduleSource(part, weeks), "utf8");

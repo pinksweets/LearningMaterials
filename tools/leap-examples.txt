@@ -1,0 +1,1600 @@
+1|I have [a] dog and two cats.|私は犬を1匹とネコを2匹飼っている。
+2|Please open [the] window.|（その）窓を開けてください。
+3|I want [something] cold to drink.|何か冷たい飲み物がほしい。
+4|[Someone] is knocking on the door.|だれかがドアをノックしている。
+5|It is not easy to know [oneself].|自分自身を知ることは簡単ではない。
+6|Can you [speak] a little more slowly?|もう少しゆっくり話してもらえますか。
+7|Let's [talk] over lunch.|昼食を食べながら話そう。
+8|Please [say] your name again.|もう一度名前を言ってください。
+9|Please [tell] me [about] your school.|あなたの学校のことを話してください。
+10|Don't [tell] her [that] I was late.|私が遅刻したと彼女に言わないで。
+11|[Look at] the picture on page ten.|10ページの写真を見なさい。
+12|You can [see] Mt. Fuji from this room.|この部屋から富士山が見える。
+13|I usually [watch] TV after dinner.|私はふだん夕食後にテレビを見る。
+14|I [listen to] music on the bus.|私はバスの中で音楽を聴く。
+15|Can you [hear] that strange sound?|あの変な音が聞こえますか。
+16|How many [language]s can you speak?|あなたは何か国語を話せますか。
+17|I was surprised at the [news].|私はその知らせに驚いた。
+18|Let's go to see a [movie] this weekend.|今週末、映画を見に行こう。
+19|I found useful [information] on this website.|このサイトで役に立つ情報を見つけた。
+20|In my [opinion], the plan is too expensive.|私の意見では、その計画はお金がかかりすぎる。
+21|Please [answer] my question.|私の質問に答えてください。
+22|[Write] your name at the top of the page.|ページのいちばん上に名前を書きなさい。
+23|I [read] a book before I go to bed.|私は寝る前に本を読む。
+24|May I [take a picture] here?|ここで写真を撮ってもいいですか。
+25|I hope to [hear from] you soon.|すぐに連絡をもらえるとうれしいです。
+26|How can I [get in touch with] him?|どうすれば彼に連絡を取れますか。
+27|Let's [meet] in front of the station.|駅の前で会おう。
+28|Let me [introduce] my friend Ken to you.|友人のケンを紹介させてください。
+29|I want to [invite] her to the party.|私は彼女をパーティーに招きたい。
+30|Why don't you [join] our club?|私たちの部に加わりませんか。
+31|Many students [take part] in the event every year.|毎年多くの生徒がその行事に参加する。
+32|You [look like] your father.|あなたはお父さんに似ている（お父さんのように見える）。
+33|That may [sound like] a joke, but it is true.|冗談のように聞こえるかもしれないが、本当だ。
+34|I like ball games [such as] tennis and soccer.|私はテニスやサッカーのような球技が好きだ。
+35|I [feel] tired today.|今日は疲れを感じる。
+36|I [think that] this book is interesting.|この本はおもしろいと思う。
+37|Please [think about] your future.|自分の将来について考えてください。
+38|I [know] a lot [about] this town.|私はこの町についてたくさん知っている。
+39|You will [learn] the truth someday.|あなたはいつか真実を知るだろう。
+40|I [study] English for an hour every day.|私は毎日1時間英語を勉強する。
+41|I can't [find] my key.|かぎが見つからない。
+42|I don't [understand] this question.|私はこの問題が理解できない。
+43|Do you [remember] his name?|彼の名前を覚えていますか。
+44|Don't [forget] your umbrella.|かさを忘れないで。
+45|I don't [care] what other people say.|私は他の人が何と言おうと気にしない。
+46|I [have no idea] where he is.|彼がどこにいるのかさっぱり分からない。
+47|We need to [come up with] a better plan.|もっとよい計画を思いつく必要がある。
+48|My grandfather has a good [memory].|祖父は記憶力がよい。
+49|I [believe that] he is honest.|私は彼が正直だと信じている。
+50|Do you [believe in] ghosts?|あなたは幽霊（の存在）を信じますか。
+51|[I am sure that] she will win.|彼女はきっと勝つと思う。
+52|I'll [see if] the store is open.|その店が開いているかどうか確認します。
+53|Can you [show] me your new phone?|新しい電話を見せてくれる？
+54|What does this word [mean]?|この単語はどういう意味ですか。
+55|I [run] five kilometers every morning.|私は毎朝5キロ走る。
+56|Please [sit] in this chair.|このいすに座ってください。
+57|We had to [stand] all the way on the train.|私たちは電車でずっと立っていなければならなかった。
+58|I couldn't [sleep] well last night.|昨夜はよく眠れなかった。
+59|Could you [hold] my bag for a minute?|少しの間、私のかばんを持っていてもらえますか。
+60|[Push] this button to start the machine.|機械を動かすにはこのボタンを押しなさい。
+61|I want to [climb] Mt. Fuji next summer.|来年の夏、富士山に登りたい。
+62|[Go up] the stairs and turn left.|階段を上がって左に曲がってください。
+63|I [go to] the library every Saturday.|私は毎週土曜日に図書館へ行く。
+64|Can you [come to] my house tomorrow?|明日、私の家に来られますか。
+65|I will [visit] my aunt in Kyoto next week.|来週、京都のおばを訪問します。
+66|Don't [move]. There is a bee on your shoulder.|動かないで。肩にハチがいるよ。
+67|What time will you [return] home?|何時に家に戻りますか。
+68|I'd like to [travel] around the world.|世界中を旅行したい。
+69|Take off your shoes before you [enter] the room.|部屋に入る前に靴を脱ぎなさい。
+70|The boy ran [toward] his mother.|その男の子は母親に向かって走った。
+71|I usually [go to bed] at eleven.|私はふだん11時に寝る。
+72|I [go to school] by bike.|私は自転車で学校に通っている。
+73|My parents [go to work] by train.|両親は電車で仕事に行く。
+74|Let's [go shopping] this afternoon.|今日の午後、買い物に行こう。
+75|It's raining, so I don't want to [go out].|雨が降っているので外出したくない。
+76|We [eat out] once a month.|私たちは月に1度外食する。
+77|We have to [leave] at seven tomorrow.|私たちは明日7時に出発しなければならない。
+78|How can I [get to] the station?|駅へはどうやって行けますか。
+79|The train will [arrive at] Tokyo Station at noon.|その電車は正午に東京駅に到着する。
+80|I [ride] a bike to school.|私は自転車に乗って学校へ行く。
+81|Let's [get on] the next bus.|次のバスに乗ろう。
+82|Please [get into] the car quickly.|急いで車に乗ってください。
+83|I [take the train] to school every day.|私は毎日電車を利用して通学する。
+84|Penguins cannot [fly].|ペンギンは飛べない。
+85|You can't [park] your car here.|ここに車を駐車してはいけません。
+86|Please [take] this letter [to] the post office.|この手紙を郵便局へ持って行ってください。
+87|Can you [bring] your guitar [to] the party?|パーティーにギターを持ってきてくれる？
+88|I'll help you [carry] those boxes.|その箱を運ぶのを手伝うよ。
+89|My father will [pick] me [up] at the station.|父が駅に私を迎えに来てくれる。
+90|I hope I'll [get] a letter from her.|彼女から手紙を受け取れるといいな。
+91|[Take] one card from the box.|箱からカードを1枚取りなさい。
+92|Can you [catch] this ball?|このボールを捕れるかな。
+93|You will [receive] an e-mail tomorrow.|明日、あなたはメールを受け取ります。
+94|I'll [give] you some advice.|君に助言をあげよう。
+95|I will [send] you some photos later.|あとで写真を送るね。
+96|Please [hand] your homework [in] by Friday.|金曜日までに宿題を提出してください。
+97|Could you [hand] these papers [out]?|このプリントを配ってもらえますか。
+98|A man tried to [steal] a bag [from] her.|ある男が彼女からかばんを盗もうとした。
+99|You can [keep] this book. I don't need it.|この本は取っておいていいよ。私には必要ないから。
+100|She has her [own] room.|彼女は自分自身の部屋を持っている。
+101|Can you help me [look for] my glasses?|めがねを探すのを手伝ってくれる？
+102|[Look] this word [up] in your dictionary.|この単語を辞書で調べなさい。
+103|[There is] an earthquake in this area almost every month.|この地域ではほとんど毎月、地震が起きる。
+104|Accidents often [happen] at this corner.|この角では事故がよく起こる。
+105|Stars [appear] in the sky at night.|夜になると空に星が現れる。
+106|I waited for an hour, but he didn't [show up].|1時間待ったが、彼は現れなかった。
+107|I hope your dream will [come true].|あなたの夢が実現するといいですね。
+108|People were afraid that a war would [break out].|人々は戦争が起こるのではないかと恐れていた。
+109|Drive slowly, or you'll [have an accident].|ゆっくり運転しないと、事故に遭うよ。
+110|She wants to [continue] her studies.|彼女は勉強を続けたいと思っている。
+111|If you [keep on] practicing, you will get better.|練習し続ければ、上達するよ。
+112|Please [stop] talking and listen to me.|話すのをやめて、私の話を聞いてください。
+113|Don't [give] your dream [up].|夢をあきらめないで。
+114|There is no place like [home].|わが家にまさる所はない。
+115|My classroom is on the third [floor].|私の教室は3階にある。
+116|My grandparents [live] in a small village.|祖父母は小さな村で暮らしている。
+117|I'll [stay] here until you come back.|あなたが戻るまでここにいるよ。
+118|You can [stay with] us during the summer.|夏の間、私たちの家に泊まっていいですよ。
+119|Don't [stay up] late before the test.|テストの前に夜遅くまで起きていてはいけない。
+120|I [take a bath] before dinner.|私は夕食の前にお風呂に入る。
+121|I [have] rice and miso soup [for breakfast].|私は朝食にご飯とみそ汁を食べる。
+122|I'll [call] you tonight.|今夜電話するね。
+123|Can you [turn] the light [on]?|明かりをつけてくれる？
+124|We [clean] our classroom every day.|私たちは毎日教室をきれいにする。
+125|[Brush] your teeth after you eat.|食べたあとは歯を磨きなさい。
+126|[Put] your toys [away] before dinner.|夕食の前におもちゃを片付けなさい。
+127|Don't [throw] these old magazines [away].|この古い雑誌を捨てないで。
+128|I need some warm [clothes] for winter.|冬に向けて暖かい服が必要だ。
+129|We [wear] a uniform at school.|私たちは学校で制服を着ている。
+130|It's cold. [Put] your coat [on].|寒いよ。コートを着なさい。
+131|Please [take] your shoes [off] here.|ここで靴を脱いでください。
+132|[Get dressed] quickly, or you'll be late.|急いで服を着ないと遅刻するよ。
+133|[Put] the book on the desk.|本を机の上に置きなさい。
+134|Please [set] the glasses on the table.|グラスをテーブルの上に置いてください。
+135|Could you [close] the door?|ドアを閉めてもらえますか。
+136|[Hit] the ball with this bat.|このバットでボールを打ちなさい。
+137|[Turn] the card [over] and read the answer.|カードをひっくり返して答えを読みなさい。
+138|They plan to [build] a new school here.|ここに新しい学校を建てる計画だ。
+139|This table must [be made of] wood.|このテーブルは木で作られているに違いない。
+140|Let's [put] our ideas [together].|みんなの考えをまとめよう。
+141|I [want to] be a teacher.|私は先生になりたい。
+142|I [would like to] ask you a question.|1つ質問をしたいのですが。
+143|I don't [feel like] eating now.|今は食べる気がしない。
+144|I [enjoy] playing the piano.|私はピアノを弾くのを楽しんでいる。
+145|[Have fun] at the party!|パーティーを楽しんでね。
+146|She will [be glad to] see you.|彼女はあなたに会えて喜ぶだろう。
+147|He seems to [be interested in] science.|彼は科学に興味を持っているようだ。
+148|I [look forward to] seeing you again.|またお会いするのを楽しみにしています。
+149|Don't [laugh at] his mistake.|彼の間違いを笑ってはいけない。
+150|What is your [favorite] food?|あなたの大好きな食べ物は何ですか。
+151|Please [tell] him [to] call me.|彼に、私に電話するように言ってください。
+152|I'll [ask] my brother [to] help us.|兄に手伝ってくれるように頼むよ。
+153|I [would like] you [to] read this letter.|あなたにこの手紙を読んでほしいのですが。
+154|Doctors [advise] people [to] exercise more.|医者は人々にもっと運動するように忠告する。
+155|I am [happy] to be with my family.|家族と一緒にいられて幸せだ。
+156|I felt [sad] when my cat died.|ネコが死んだとき、私は悲しかった。
+157|My sister is [afraid] of dogs.|妹は犬を怖がっている。
+158|I am [sorry] that I broke your cup.|カップを割ってしまってすまなく思っています。
+159|My mother got [angry] with me.|母は私に怒った。
+160|The baby began to [cry].|赤ちゃんは泣き始めた。
+161|Don't [worry] about the test.|テストのことは心配しないで。
+162|You will [be surprised at] the size of the tree.|あなたはその木の大きさに驚くだろう。
+163|You should [be proud of] your work.|あなたは自分の仕事を誇りに思っていい。
+164|He enjoys his school [life].|彼は学校生活を楽しんでいる。
+165|I had a strange [dream] last night.|昨夜、不思議な夢を見た。
+166|They are going to [get married] in June.|2人は6月に結婚する予定だ。
+167|The baby will [be born] next month.|赤ちゃんは来月生まれる。
+168|Plants [die] without water.|植物は水がないと枯れる（死ぬ）。
+169|I'm sure our team will [win] the game.|私たちのチームはきっと試合に勝つ。
+170|Be careful not to [lose] your ticket.|切符をなくさないように気をつけて。
+171|Eating vegetables is good for your [health].|野菜を食べることは健康によい。
+172|You'll [get sick] if you don't sleep.|眠らないと病気になるよ。
+173|I hope you [get well] soon.|早く元気になるといいですね。
+174|I walk every day to [stay healthy].|健康を保つために毎日歩いている。
+175|I [have a cold], so I'll stay home today.|風邪をひいているので、今日は家にいます。
+176|The [human] body is mostly made of water.|人間の体は大部分が水でできている。
+177|She is a very kind [person].|彼女はとても親切な人だ。
+178|Many [people] visit this temple.|多くの人々がこの寺を訪れる。
+179|Our [neighbor] has a big dog.|近所の人は大きな犬を飼っている。
+180|Can you [help] me with my homework?|宿題を手伝ってくれる？
+181|Children [grow] very fast.|子どもはとても早く成長する。
+182|It is hard to [bring] a child [up].|子どもを育てるのは大変だ。
+183|I [take care of] my little brother after school.|私は放課後、弟の世話をする。
+184|I [get along with] my classmates.|私はクラスメートとうまくやっている。
+185|It is easy for her to [make friends].|彼女にとって友達を作るのは簡単だ。
+186|I met [a friend from] junior high school.|中学校時代の友達に会った。
+187|Why did they [break up]?|2人はどうして別れたの？
+188|I'll [pay] the money tomorrow.|明日お金を支払います。
+189|I want to [buy] a new bike.|新しい自転車を買いたい。
+190|They [sell] fresh fruit at that shop.|あの店では新鮮な果物を売っている。
+191|This watch is too [expensive] for me.|この時計は私には高価すぎる。
+192|This bag was [cheap], but it is strong.|このかばんは安かったが、丈夫だ。
+193|These shoes are [on sale] today.|この靴は今日、特売になっている。
+194|She is looking for a new [job].|彼女は新しい仕事を探している。
+195|My father comes home from [work] at seven.|父は7時に仕事から帰ってくる。
+196|I have to write a [report] about the event.|その行事について報告書を書かなければならない。
+197|I want to [work for] a bank.|私は銀行で働きたい。
+198|We went to Hawaii on [vacation].|私たちは休暇でハワイに行った。
+199|I'm going to [take] a week [off] in August.|8月に1週間の休みを取るつもりだ。
+200|My father went to Osaka [on business].|父は仕事で大阪に行った。
+201|We have an English [class] today.|今日は英語の授業がある。
+202|I did my [homework] before dinner.|私は夕食の前に宿題をした。
+203|I have to finish this [paper] by Monday.|月曜日までにこのレポートを仕上げなければならない。
+204|I have a job [interview] tomorrow.|明日、就職の面接がある。
+205|My aunt [teach]es math at a high school.|おばは高校で数学を教えている。
+206|I met Ken [on my way to school].|学校へ行く途中でケンに会った。
+207|We visited Nara [on a school trip].|私たちは修学旅行で奈良を訪れた。
+208|I want to visit many [foreign] countries.|多くの外国を訪れたい。
+209|My sister wants to study [abroad].|姉は海外で勉強したがっている。
+210|English is an [international] language.|英語は国際的な言語だ。
+211|Which [country] do you want to visit?|どの国を訪れたいですか。
+212|There is only one hospital in this [town].|この町には病院が1つしかない。
+213|Look both ways before you cross the [street].|通りを渡る前に左右を見なさい。
+214|Let's [begin] the meeting.|会議を始めよう。
+215|I have to [finish] this work by five.|5時までにこの仕事を終えなければならない。
+216|The game will [be over] soon.|試合はもうすぐ終わる。
+217|I'll [be done with] my homework by eight.|8時までには宿題を終えているよ。
+218|She wants to [become] a nurse.|彼女は看護師になりたいと思っている。
+219|The leaves [turn] red in fall.|秋には葉が赤く変わる。
+220|The weather can [change] quickly in the mountains.|山では天気がすぐに変わることがある。
+221|Children [learn to] swim at this school.|この学校で子どもたちは泳げるようになる。
+222|You will [come to] like this town.|あなたはこの町が好きになるだろう。
+223|You will soon [get used to] the cold.|すぐに寒さに慣れるよ。
+224|Milk will [go bad] if you leave it out.|牛乳は外に出しておくと悪くなる。
+225|We have a big [problem].|私たちには大きな問題がある。
+226|Can you [solve] this problem?|この問題を解けますか。
+227|I hope you [do well] on the test.|テストでうまくいくといいね。
+228|We must [decide] the date of the party.|パーティーの日を決めなければならない。
+229|You can [choose] any color you like.|好きな色をどれでも選べます。
+230|Be careful not to [break] the glass.|コップを割らないように気をつけて。
+231|This old car may [break down] at any time.|この古い車はいつ故障してもおかしくない。
+232|Be careful not to [fall] on the ice.|氷の上で転ばないように気をつけて。
+233|Don't [drop] the eggs.|卵を落とさないで。
+234|I am [busy] with club activities.|私は部活動で忙しい。
+235|You are [free] to use this room.|この部屋を自由に使っていいですよ。
+236|Be [careful] when you cross the road.|道路を渡るときは注意しなさい。
+237|It is very [kind] of you to help me.|手伝ってくれるなんて、とても親切ですね。
+238|He was born into a [poor] family.|彼は貧しい家庭に生まれた。
+239|He is too [shy] to speak to her.|彼は恥ずかしがりで、彼女に話しかけられない。
+240|I want to [be good at] cooking.|料理が得意になりたい。
+241|You will [be able to] swim soon.|すぐに泳げるようになるよ。
+242|You must [be tired from] the long walk.|長く歩いて疲れているでしょう。
+243|This question is [easy] to answer.|この質問は答えるのが簡単だ。
+244|It is [difficult] to read this book in one day.|この本を1日で読むのは難しい。
+245|Please be [quiet] in the library.|図書館では静かにしてください。
+246|It is not [safe] to swim in this river.|この川で泳ぐのは安全ではない。
+247|Is it [true] that he is moving to Osaka?|彼が大阪に引っ越すというのは本当ですか。
+248|I got on the [wrong] train.|私は間違った電車に乗ってしまった。
+249|My opinion is [different] from yours.|私の意見はあなたの意見とは異なる。
+250|The mountain will [be covered with] snow in winter.|その山は冬には雪で覆われる。
+251|The bus will [be full of] students in the morning.|そのバスは朝、学生でいっぱいになる。
+252|It is [important] to get enough sleep.|十分な睡眠をとることは重要だ。
+253|A passport is [necessary] for foreign travel.|海外旅行にはパスポートが必要だ。
+254|They live in a [large] house.|彼らは大きな家に住んでいる。
+255|This shirt is too [small] for me.|このシャツは私には小さすぎる。
+256|Tokyo has many [tall] buildings.|東京には高い建物がたくさんある。
+257|She has [short] hair.|彼女は髪が短い。
+258|He is [only] a child.|彼はほんの子どもにすぎない。
+259|[Even] a child can answer the question.|子どもでさえその質問に答えられる。
+260|[Each] student has a locker.|生徒は各自ロッカーを持っている。
+261|I like this one better than the [other]s.|私はほかの物よりこれが好きだ。
+262|Would you like [another] cup of tea?|お茶をもう1杯いかがですか。
+263|We help [each other].|私たちはお互いに助け合っている。
+264|You can have [either] tea [or] coffee.|紅茶かコーヒーのどちらかを飲めます。
+265|I speak [neither] French [nor] German.|私はフランス語もドイツ語も話さない。
+266|I like [both] math [and] science.|私は数学も理科も両方好きだ。
+267|He is [not] a doctor [but] a nurse.|彼は医者ではなくて看護師だ。
+268|She speaks [not only] English [but also] Chinese.|彼女は英語だけでなく中国語も話す。
+269|You should sleep [at least] seven hours a day.|1日に少なくとも7時間は眠るべきだ。
+270|We go to [the same] school.|私たちは同じ学校に通っている。
+271|I like fruit, [especially] apples.|私は果物、特にリンゴが好きだ。
+272|His job seems to [have] a lot [to do with] computers.|彼の仕事はコンピューターと大いに関係があるようだ。
+273|The population of Tokyo is larger than [that of] Osaka.|東京の人口は大阪の人口より多い。
+274|[Some] students walk to school.|歩いて登校する生徒もいる。
+275|Do you have [any] questions?|何か質問はありますか。
+276|I have [many] friends in this class.|このクラスには友達がたくさんいる。
+277|We don't have [much] time.|私たちにはあまり多くの時間がない。
+278|I have [a few] questions.|いくつか質問があります。
+279|Can I have [a little] water?|少し水をもらえますか。
+280|There are [a lot of] books in his room.|彼の部屋には本がたくさんある。
+281|Let me give you [a piece of] advice.|1つ助言をさせてください。
+282|I'll stay here for [a couple of] days.|ここに2日間滞在します。
+283|This temple is about a [thousand] years old.|この寺は建てられて約1000年になる。
+284|[Thousands of] people came to the festival.|何千もの人々がその祭りに来た。
+285|About sixty [percent] of the students have a smartphone.|生徒の約60パーセントがスマートフォンを持っている。
+286|[All] the students passed the test.|全ての生徒がテストに合格した。
+287|I read the [whole] book in one day.|私は1日で本を丸ごと1冊読んだ。
+288|I hope you [have a] good [time] in Kyoto.|京都で楽しい時間を過ごせるといいですね。
+289|I [spend] two hours a day on my homework.|私は宿題に1日2時間を費やす。
+290|Don't [waste] your money on games.|ゲームにお金を浪費してはいけない。
+291|Let's not [put] the meeting [off] again.|会議をまた延期するのはやめよう。
+292|I [am going to] visit my aunt tomorrow.|明日、おばを訪ねるつもりだ。
+293|[Try] this cake. It's delicious.|このケーキを食べてみて。おいしいよ。
+294|Let's [plan] a trip for the summer.|夏の旅行を計画しよう。
+295|We need money to [carry] this plan [out].|この計画を実行するにはお金が必要だ。
+296|The work is two days [behind schedule].|その仕事は予定より2日遅れている。
+297|I'll [wait for] you at the gate.|門のところであなたを待っているよ。
+298|I'm sorry to [keep] you [waiting].|お待たせしてすみません。
+299|We were just [in time] for the last bus.|私たちは最終バスにぎりぎり間に合った。
+300|Our teacher always starts class [on time].|先生はいつも時間どおりに授業を始める。
+301|I was [late] for school today.|今日、学校に遅刻した。
+302|I got up [early] this morning.|今朝は早く起きた。
+303|He ate his lunch [quickly] and went out.|彼は急いで昼食を食べて出かけた。
+304|I'll be back [soon].|すぐに戻ります。
+305|Call an ambulance [right away].|すぐに救急車を呼んで。
+306|Please come here [at once].|すぐにここへ来てください。
+307|Three days [later], he called me again.|3日後、彼はまた電話をかけてきた。
+308|I'll be ready [in] ten minutes.|10分で準備ができます。
+309|[At first], I didn't like him.|最初は、彼のことが好きではなかった。
+310|I ate sushi [for the first time] yesterday.|昨日、初めてすしを食べた。
+311|[In the end], we decided to stay home.|最後には、私たちは家にいることに決めた。
+312|[At last], the rain stopped.|とうとう雨がやんだ。
+313|He didn't come [after all].|結局、彼は来なかった。
+314|Today is the [first] day of school.|今日は学校の最初の日だ。
+315|February is the [second] month of the year.|2月は1年の2番目の月だ。
+316|[Finally], add some salt and mix it well.|最後に、塩を加えてよく混ぜなさい。
+317|I [have been to] Okinawa twice.|私は沖縄へ2回行ったことがある。
+318|Have you [ever] seen a whale?|これまでにクジラを見たことがありますか。
+319|I will [never] forget your kindness.|あなたの親切を決して忘れません。
+320|Working at the shop was a good [experience].|その店で働いたことはよい経験だった。
+321|I have [already] finished my homework.|私はすでに宿題を終えた。
+322|I haven't eaten lunch [yet].|まだ昼食を食べていない。
+323|It is [still] raining.|まだ雨が降っている。
+324|The store opens [at 9 a.m.]|その店は午前9時に開く。
+325|We give chocolates [on February 14th].|2月14日にチョコレートを贈る。
+326|I play tennis [on weekends].|私は週末にテニスをする。
+327|I walk my dog [every day].|私は毎日犬を散歩させる。
+328|[One day], a letter came from Paris.|ある日、パリから手紙が届いた。
+329|[These days], many people work at home.|この頃、多くの人が家で仕事をしている。
+330|I saw your brother [the other day].|先日、あなたのお兄さんを見かけた。
+331|My sister was born [in 2020].|妹は2020年に生まれた。
+332|We moved to this town [last year].|私たちは昨年この町に引っ越してきた。
+333|I don't have [time] to eat breakfast.|朝食を食べる時間がない。
+334|She started playing the piano at the [age] of five.|彼女は5歳の年齢でピアノを始めた。
+335|He is happy with his [present] life.|彼は現在の生活に満足している。
+336|We can learn a lot from the [past].|私たちは過去から多くを学べる。
+337|What do you want to be in the [future]?|将来、何になりたいですか。
+338|Let's meet at [noon] and have lunch.|正午に会って昼食を食べよう。
+339|I stayed in bed [all day].|私は一日中寝ていた。
+340|He walked [all the way] home.|彼は家までずっと歩いて帰った。
+341|Please come home [by] six.|6時までには帰ってきなさい。
+342|I studied [until] midnight.|私は真夜中まで勉強した。
+343|I visited my uncle [during] the summer vacation.|夏休みの間におじを訪ねた。
+344|Someone called [while] you were out.|あなたが外出している間に、だれかから電話があった。
+345|I have lived here [since] 2015.|私は2015年以来ここに住んでいる。
+346|This area was [once] a forest.|この地域はかつて森だった。
+347|There [used to] be a bookstore here.|以前はここに本屋があった。
+348|He does [not] live here [anymore].|彼はもうここに住んでいない。
+349|She is [no longer] a child.|彼女はもはや子どもではない。
+350|Please sign your name [here].|ここに名前を書いてください。
+351|Put your bag over [there].|かばんをあそこに置いて。
+352|Let's go [outside] and play.|外に出て遊ぼう。
+353|I'll be [at home] this evening.|今晩は家にいます。
+354|The bank is [between] the school [and] the park.|銀行は学校と公園の間にある。
+355|A car stopped [in front of] my house.|私の家の前に車が止まった。
+356|The cat is hiding [behind] the curtain.|ネコがカーテンの後ろに隠れている。
+357|She sat [next to] me on the bus.|彼女はバスで私の隣に座った。
+358|My school is [far away from] the station.|私の学校は駅から遠い。
+359|There is a big park [near] my house.|家の近くに大きな公園がある。
+360|The post office is [across from] the bank.|郵便局は銀行の向かい側にある。
+361|This singer is famous [all over] the world.|この歌手は世界中で有名だ。
+362|She took a key [out of] her bag.|彼女はかばんから鍵を取り出した。
+363|Let's have lunch [together].|一緒に昼食を食べよう。
+364|I can't live [without] music.|私は音楽なしでは生きられない。
+365|My grandmother lives [alone].|祖母は一人で暮らしている。
+366|Tell me the [reason] you were late.|遅刻した理由を言いなさい。
+367|I stayed home [because] I was sick.|病気だったので家にいた。
+368|The game was canceled [because of] the rain.|雨のために試合は中止になった。
+369|[Thanks to] you, I passed the exam.|あなたのおかげで試験に合格しました。
+370|This is the best [way] to learn English.|これが英語を学ぶ最もよい方法だ。
+371|I don't know [how to] use this machine.|この機械の使い方がわからない。
+372|I got up early [in order to] catch the first train.|始発電車に乗るために早く起きた。
+373|I go to school [by train].|私は電車で通学している。
+374|Please write your answers [with a pencil].|答えは鉛筆で書いてください。
+375|I watched the video [on YouTube].|その動画をユーチューブで見た。
+376|I bought this book [online].|この本をオンラインで買った。
+377|Please say it [in English].|それを英語で言ってください。
+378|She is [always] kind to everyone.|彼女はいつもみんなに親切だ。
+379|Expensive things are [not always] good.|高価な物が必ずしもよいとは限らない。
+380|I [usually] get up at six.|私は普段6時に起きる。
+381|He is [often] late for class.|彼はしばしば授業に遅れる。
+382|I [sometimes] cook dinner for my family.|私は時々家族のために夕食を作る。
+383|I met my teacher [by chance] at the store.|店で偶然先生に会った。
+384|It is [almost] ten o'clock.|もうほとんど10時だ。
+385|This is the [most] exciting game of the year.|これは今年最もわくわくする試合だ。
+386|This is the [least] expensive shirt in the store.|これは店で最も高くない（安い）シャツだ。
+387|I [really] like this song.|私はこの歌が本当に好きだ。
+388|Do we have [enough] food for everyone?|全員に十分な食べ物がありますか。
+389|My brother is taller [than] my father.|兄は父より背が高い。
+390|I am [as] tall [as] my mother.|私は母と同じくらいの身長だ。
+391|I'll come [as] soon [as I can].|できるだけ早く行きます。
+392|I am [not] tired [at all].|私はまったく疲れていない。
+393|This tea is [too] hot [for] me [to] drink.|このお茶は熱すぎて私には飲めない。
+394|I didn't know you were [so] busy.|あなたがこれほど忙しいとは知らなかった。
+395|I have never seen [such] a beautiful sunset.|そのような美しい夕日は見たことがない。
+396|The test was [quite] difficult.|そのテストはけっこう難しかった。
+397|He [could] be right.|彼が正しいかもしれない。
+398|You [should] see a doctor.|あなたは医者に診てもらうべきだ。
+399|I [have to] get up early tomorrow.|明日は早く起きなければならない。
+400|I will [do my best] on the exam.|試験で全力を尽くすつもりだ。
+401|My parents [make] me clean my room every week.|両親は毎週、私に部屋の掃除をさせる。
+402|I'll [have] my brother carry this bag.|兄にこのかばんを運んでもらおう。
+403|Please [let] me use your phone.|あなたの電話を使わせてください。
+404|Can you [explain] this rule to me?|この規則を私に説明してもらえますか。
+405|Please [describe] the man you saw.|あなたが見た男性について（特徴を）説明してください。
+406|We [communicate] with each other by e-mail.|私たちはメールで意思の疎通をはかっている。
+407|It is hard to [express] my feelings in English.|自分の気持ちを英語で表現するのは難しい。
+408|We [greet] our teacher every morning.|私たちは毎朝先生に挨拶する。
+409|Japanese people often [bow] when they meet.|日本人は会ったときによくおじぎをする。
+410|I [agree] with your idea.|私はあなたの考えに賛成だ。
+411|I'm sorry, but I [disagree] with you.|申し訳ないが、あなたの意見には反対だ。
+412|Are you for or [against] the plan?|その計画に賛成ですか、反対ですか。
+413|Many people seem to [be opposed to] the new law.|多くの人が新しい法律に反対しているようだ。
+414|Some people [argue] that homework is not necessary.|宿題は必要ないと主張する人もいる。
+415|They [claim] that the story is true.|彼らはその話が本当だと主張している。
+416|I want to [emphasize] the importance of sleep.|私は睡眠の大切さを強調したい。
+417|He often [complain]s about the food.|彼はよく食べ物について文句を言う。
+418|Don't [criticize] others without a good reason.|きちんとした理由もなく他人を批判してはいけない。
+419|Let's [discuss] the problem tomorrow.|明日その問題について話し合おう。
+420|We had a [debate] about school uniforms.|私たちは制服について討論をした。
+421|Please read the sentence [aloud].|その文を声に出して読んでください。
+422|I want to [thank] you for your help.|手伝ってくれたことにお礼を言いたいです。
+423|I [owe] my success to my parents.|私の成功は両親のおかげだ。
+424|I am [grateful] for your advice.|あなたの助言に感謝しています。
+425|That is not a good [excuse] for being late.|それは遅刻のよい言い訳にはならない。
+426|Please [forgive] me for my mistake.|私の間違いを許してください。
+427|You should [apologize] to her.|彼女に謝るべきだ。
+428|We [celebrate] his birthday every year.|私たちは毎年彼の誕生日を祝う。
+429|Let me [congratulate] you on your success.|あなたの成功を祝わせてください。
+430|His speech will [impress] many people.|彼のスピーチは多くの人に感銘（印象）を与えるだろう。
+431|I [admire] her courage.|私は彼女の勇気を称賛する。
+432|We should [respect] other people's opinions.|他人の意見を尊重（尊敬）すべきだ。
+433|Teachers should [praise] students for their efforts.|教師は生徒の努力を褒めるべきだ。
+434|The movie won an [award] for best music.|その映画は最優秀音楽賞を受賞した。
+435|She won first [prize] in the speech contest.|彼女はスピーチコンテストで1等賞を取った。
+436|He got a [reward] for finding the lost dog.|彼は迷子の犬を見つけて報酬をもらった。
+437|The restaurant has a good [reputation].|そのレストランは評判がよい。
+438|Let's [cheer] our team.|私たちのチームに声援を送ろう。
+439|I [support] your decision.|私はあなたの決定を支持します。
+440|Can you [recommend] a good book?|よい本を推薦してもらえますか。
+441|I have to [attend] a meeting this afternoon.|今日の午後、会議に出席しなければならない。
+442|She will [represent] Japan at the Olympics.|彼女はオリンピックで日本を代表する。
+443|I [belong] to the tennis club.|私はテニス部に所属している。
+444|She wants to be [independent] of her parents.|彼女は両親から独立したいと思っている。
+445|Think carefully before you [act].|行動する前によく考えなさい。
+446|Don't [pretend] to be asleep.|寝ているふりをするな。
+447|Please [behave] yourself in the museum.|美術館では行儀よく振る舞ってください。
+448|People [tend] to eat more in winter.|人は冬にたくさん食べる傾向にある。
+449|I can't [bear] this heat.|この暑さには耐えられない。
+450|You must [obey] the rules.|規則に従わなければならない。
+451|Children often [imitate] their parents.|子どもはよく親のまねをする。
+452|She has a positive [attitude] toward her studies.|彼女は勉強に対して前向きな態度をとっている。
+453|He spoke to me in a friendly [manner].|彼は親しげな方法で（親しげに）私に話しかけた。
+454|My parents don't [allow] me to go out at night.|両親は私が夜に外出するのを許可しない。
+455|He didn't [admit] his mistake.|彼は自分の間違いを認めなかった。
+456|I'm happy to [accept] your invitation.|喜んであなたの招待を受け入れます。
+457|Don't [take] your health [for granted].|健康を当然のことと思ってはいけない。
+458|It is [natural] for parents to worry about their children.|親が子どもの心配をするのは当然だ。
+459|You [seem] tired today.|今日は疲れているようですね。
+460|Please [consider] my idea.|私の考えをよく検討（考慮）してください。
+461|We [regard] him as a great leader.|私たちは彼を偉大な指導者とみなしている。
+462|How do you [interpret] this poem?|この詩をどう解釈しますか。
+463|Can you [imagine] life without the Internet?|インターネットのない生活を想像できますか。
+464|Can you [guess] my age?|私の年齢を推測できますか。
+465|I [expect] him to arrive soon.|彼はもうすぐ着くだろうと予期している。
+466|No one can [predict] the future.|だれも未来を予測できない。
+467|Experts [estimate] the cost at one million yen.|専門家は費用を100万円と推定している。
+468|I didn't [recognize] her with her new haircut.|髪型が変わっていて、彼女だと分からなかった。
+469|I didn't [realize] that it was so late.|そんなに遅い時間だとは気づいて（理解して）いなかった。
+470|You will [appreciate] the value of friends someday.|いつか友人の価値がよくわかる（理解する）だろう。
+471|He was not [aware] of the danger.|彼はその危険に気づいていなかった。
+472|Many people are [concerned] about the environment.|多くの人が環境に関心を持っている。
+473|I [wonder] why he is absent today.|彼は今日どうして休みなのかなと思う。
+474|I [doubt] his story.|私は彼の話を疑っている。
+475|Don't [judge] people by their clothes.|服装で人を判断してはいけない。
+476|Let's [compare] these two pictures.|この2枚の写真を比較してみよう。
+477|Your choice will [determine] your future.|あなたの選択が将来を決めるだろう。
+478|Pay [attention] to the teacher.|先生に注意を払いなさい。
+479|I can't [concentrate] on my studies here.|ここでは勉強に集中できない。
+480|Let's [focus] on this problem.|この問題に焦点を当てよう。
+481|He was [absorb]ed in the video game.|彼はテレビゲームに没頭していた。
+482|She decided to [devote] her life to helping others.|彼女は人助けに人生をささげると決めた。
+483|We [pray] for peace.|私たちは平和を祈る。
+484|I [wish] I could speak French.|フランス語を話せたらいいのに。
+485|I [hope] that you will like this present.|この贈り物を気に入ってくれるといいなと思う。
+486|I [envy] you your long vacation.|長い休暇があって羨ましい。
+487|Her [ambition] is to become a doctor.|彼女の願望は医者になることだ。
+488|Plants [need] light and water.|植物には光と水が必要だ。
+489|This job will [require] a lot of patience.|この仕事には多くの忍耐が必要になるだろう。
+490|You can [trust] him. He never tells a lie.|彼は信頼できる。決してうそをつかない。
+491|Our plans [depend] on the weather.|私たちの計画は天気次第だ。
+492|You can [rely] on me.|私に頼っていいですよ。
+493|These numbers [indicate] a big change.|これらの数字は大きな変化を示している。
+494|The results [suggest] that sleep is important.|その結果は睡眠が重要であることを示唆している。
+495|Can you [prove] that you are right?|自分が正しいと証明できますか。
+496|They will [publish] her new book next month.|彼らは来月、彼女の新しい本を出版する。
+497|They [advertise] their products on TV.|彼らはテレビで製品を宣伝している。
+498|Dark clouds are a [sign] of rain.|黒い雲は雨の兆候だ。
+499|[Hurry] up, or you'll miss the bus.|急がないとバスに乗り遅れるよ。
+500|I like to [wander] around the old town.|私は古い町を歩き回るのが好きだ。
+501|Please [follow] me. I'll show you the way.|私の後についてきてください。道を案内します。
+502|You will [pass] a post office on your left.|左手に郵便局を通り過ぎるでしょう。
+503|All roads [lead] to Rome.|すべての道はローマに通じる（至る）。
+504|The river may [rise] after heavy rain.|大雨のあとは川の水位が上がるかもしれない。
+505|[Raise] your hand if you know the answer.|答えがわかったら手を上げなさい。
+506|There is a lot of [traffic] on this road.|この道路は交通量が多い。
+507|We were late because of a traffic [jam].|交通渋滞のために私たちは遅れた。
+508|Buses are an important means of [transportation].|バスは重要な交通機関だ。
+509|How much is the bus [fare] to the airport?|空港までのバスの運賃はいくらですか。
+510|I got a package in the [mail] today.|今日、郵便で小包が届いた。
+511|They [deliver] pizza to your house.|家までピザを配達してくれる。
+512|It is hard to [breathe] on high mountains.|高い山では呼吸するのが難しい。
+513|Cover your mouth when you [cough].|咳をするときは口をおおいなさい。
+514|I heard her [sigh] deeply.|彼女が深くため息をつくのが聞こえた。
+515|I want to [lie] on the grass.|芝生の上に横たわりたい。
+516|[Lay] the baby on the bed gently.|赤ちゃんをそっとベッドに寝かせて（横たえて）。
+517|I usually [wake] up before my alarm.|私はたいてい目覚ましが鳴る前に目が覚める。
+518|I was [awake] all night.|私は一晩中目を覚ましていた。
+519|I'm [thirsty]. Can I have some water?|のどが渇いた。水をもらえますか。
+520|There is a [scratch] on my new phone.|新しい電話にひっかき傷がある。
+521|Reading is an important [skill].|読むことは大切な技術だ。
+522|She has the [ability] to learn quickly.|彼女にはすばやく学ぶ能力がある。
+523|He has a [talent] for music.|彼には音楽の才能がある。
+524|Success comes from [effort].|成功は努力から生まれる。
+525|You need more [practice] to play well.|上手に演奏するにはもっと練習が必要だ。
+526|Swimming is good [exercise].|水泳はよい運動だ。
+527|She won the piano [competition].|彼女はピアノのコンテストで優勝した。
+528|We hope to [defeat] the strongest team.|私たちは最強のチームを打ち負かしたい。
+529|Work hard, and you will [succeed].|一生懸命やれば成功するだろう。
+530|Don't be afraid to [fail].|失敗することを恐れるな。
+531|Don't [miss] this chance.|この機会を逃してはいけない。
+532|Everyone makes a [mistake] sometimes.|だれでも時には間違いをする。
+533|She left home to [pursue] her dream.|彼女は夢を追求するために家を出た。
+534|You can [achieve] your goal if you try.|やってみれば目標を達成できる。
+535|I'll [manage] to finish it by tomorrow.|何とかして明日までに終わらせます。
+536|Can you [repair] this bike?|この自転車を修理できますか。
+537|I want to [improve] my English.|私は英語力を改善したい。
+538|Children [develop] through play.|子どもは遊びを通じて発達する。
+539|You have made great [progress] in English.|あなたは英語が大きく進歩した。
+540|There has been a great [advance] in medicine.|医学には大きな進歩があった。
+541|I [collect] old coins as a hobby.|私は趣味で古いコインを集めている。
+542|We need to [gather] more information.|もっと情報を集める必要がある。
+543|You can [gain] a lot from this experience.|この経験から多くを得られるよ。
+544|Where did you [obtain] this information?|この情報をどこで得たのですか。
+545|This book is [available] at any bookstore.|この本はどの書店でも手に入る。
+546|How long will this rain [last]?|この雨はどのくらい続くだろうか。
+547|Please [remain] silent during the test.|テスト中は静かなままでいてください。
+548|Does life [exist] on other planets?|ほかの惑星に生命は存在するのだろうか。
+549|No one can [survive] without water.|だれも水なしでは生き残れない。
+550|We must [maintain] peace in the world.|私たちは世界の平和を維持しなければならない。
+551|May I [borrow] your pen?|ペンを借りてもいいですか。
+552|Can you [lend] me your pen?|ペンを貸してくれる？
+553|We want to [rent] a house near the sea.|海の近くに家を借りたい。
+554|I [share] a room with my sister.|私は姉と部屋を共有している。
+555|The school will [provide] lunch for the students.|学校が生徒に昼食を提供（供給）する。
+556|They [offer] free help to new students.|彼らは新入生に無料の手助けを申し出ている。
+557|I want to [contribute] to society.|私は社会に貢献したい。
+558|Robots may [replace] some workers.|ロボットが一部の労働者に取って代わるかもしれない。
+559|Can I [exchange] this shirt for a larger one?|このシャツをもっと大きいものと交換できますか。
+560|They [produce] cars in this factory.|この工場では車を生産している。
+561|She wants to [create] a new game.|彼女は新しいゲームを作り出したい（創造したい）と思っている。
+562|They plan to [establish] a new school.|彼らは新しい学校を設立（確立）する計画だ。
+563|Problems may [arise] at any time.|問題はいつ生じるかわからない。
+564|Mistakes [occur] when people are tired.|人が疲れていると間違いが生じる。
+565|Don't [throw] stones at the birds.|鳥に石を投げてはいけない。
+566|I have to [pack] my bag for the trip.|旅行のために荷物をかばんに詰めなければならない。
+567|[Pull] the door to open it.|ドアは引っ張って開けなさい。
+568|[Fold] the paper in half.|紙を半分に折りなさい。
+569|You can [hang] your coat here.|ここにコートを掛けていいですよ。
+570|[Shake] the bottle before you drink it.|飲む前にびんを振りなさい。
+571|Can you [draw] a map for me?|地図をかいてくれますか。
+572|They will [install] a new air conditioner.|彼らは新しいエアコンを設置する。
+573|This meal will [satisfy] everyone.|この食事はみんなを満足させるだろう。
+574|My teachers [encourage] me to study abroad.|先生方は私に留学するよう促して（励まして）くれる。
+575|The scholarship will [enable] her to go to college.|その奨学金のおかげで彼女は大学に行けるようになる。
+576|I'll try to [persuade] him to come.|彼を説得して来させてみるよ。
+577|The festival will [attract] many visitors.|その祭りは多くの観光客を引きつけるだろう。
+578|Please [remind] me to call him.|彼に電話するよう私に思い出させてください。
+579|His loud voice will [annoy] the neighbors.|彼の大声は近所の人を苛立たせるだろう。
+580|Don't [bother] your father while he is working.|お父さんが仕事をしている間、面倒をかけてはいけない。
+581|I'm sorry to [disturb] you, but may I ask a question?|お邪魔して（迷惑をかけて）すみませんが、質問してもいいですか。
+582|Too much information will [confuse] people.|情報が多すぎると人を混乱させる。
+583|Loud noises [frighten] my dog.|大きな音は私の犬を怯えさせる。
+584|His questions sometimes [irritate] me.|彼の質問は時々私をいらいらさせる。
+585|Long speeches [bore] me.|長いスピーチにはうんざりする。
+586|I [prefer] tea to coffee.|私はコーヒーより紅茶を好む。
+587|My children seem to [be fond of] animals.|私の子どもたちは動物が好きなようだ。
+588|Can I ask you a [favor]?|お願いがあるのですが。
+589|I [hate] getting up early.|私は早起きするのが嫌いだ。
+590|Don't [hesitate] to ask questions.|ためらわずに質問してください。
+591|I don't [mind] waiting.|待つのは気にしません。
+592|She cried with [joy].|彼女は喜びのあまり泣いた。
+593|There are many kinds of [amusement] in the city.|都会にはいろいろな楽しみがある。
+594|It is a [pity] that you can't come.|あなたが来られないのは残念なことだ。
+595|He has a [fear] of high places.|彼は高い所に恐怖を感じる。
+596|He gave up the search in [despair].|彼は絶望して捜すのをやめた。
+597|She felt [lonely] in the big city.|彼女は大都会で孤独を感じた。
+598|I am [anxious] about the test results.|テストの結果が心配だ。
+599|I feel [uneasy] when I am alone at night.|夜に一人でいると不安になる。
+600|She was [upset] by the bad news.|彼女はその悪い知らせに動揺していた。
+601|You will [regret] it if you don't try.|やってみないと後悔するよ。
+602|Please don't [embarrass] me in front of my friends.|友達の前で私に恥ずかしい思いをさせないで。
+603|He was [ashamed] of his behavior.|彼は自分の振る舞いを恥ずかしく思った。
+604|What a [shame] that the picnic was canceled!|ピクニックが中止になったのは残念だ。
+605|The [government] will build a new hospital.|政府は新しい病院を建てる予定だ。
+606|Japan is an island [nation].|日本は島国（島の国家）だ。
+607|Paris is the [capital] of France.|パリはフランスの首都だ。
+608|Texas is a large [state] in the south.|テキサスは南部にある大きな州だ。
+609|Let's take a [vote] on the plan.|その計画について投票をしよう。
+610|Driving without a license is against the [law].|無免許運転は法律に違反する。
+611|A city [official] explained the plan.|市の役人が計画を説明した。
+612|Is it [legal] to park here?|ここに駐車するのは合法ですか。
+613|He is interested in [political] problems.|彼は政治的な問題に興味がある。
+614|Japan has a lot of [trade] with other countries.|日本は他国と多くの貿易を行っている。
+615|The [economy] of the country is growing.|その国の経済は成長している。
+616|May I take your [order]?|ご注文をうかがってもよろしいですか。
+617|How much does it [cost] to go there?|そこへ行くのにいくらかかりますか。
+618|Large cars [consume] a lot of gas.|大きな車は多くのガソリンを消費する。
+619|I can't [afford] a new computer.|私には新しいコンピューターを買う余裕がない。
+620|These farms [supply] the city with vegetables.|これらの農場は都市に野菜を供給している。
+621|The workers [demand] higher pay.|労働者たちは賃上げを要求している。
+622|This is not an easy [task].|これは簡単な仕事ではない。
+623|My mother works for a food [company].|母は食品会社で働いている。
+624|She works in the sales [department].|彼女は販売部門で働いている。
+625|He works hard to [earn] money for his family.|彼は家族のためにお金を稼ごうと懸命に働く。
+626|The [price] of eggs has gone up.|卵の価格が上がった。
+627|He paid a large [sum] of money for the car.|彼はその車に多額のお金を払った。
+628|The entrance [fee] is 500 yen.|入場料は500円だ。
+629|You can use this service free of [charge].|このサービスは無料で利用できます。
+630|Can I have the [bill], please?|お勘定をお願いします。
+631|We have a small [budget] for the trip.|旅行の予算は少ない。
+632|We enjoyed the [local] food.|私たちはその土地の料理を楽しんだ。
+633|Her [native] language is Spanish.|彼女の母国語はスペイン語だ。
+634|The [population] of this city is growing.|この都市の人口は増えている。
+635|She works for the local [community].|彼女は地域社会のために働いている。
+636|We live in an aging [society].|私たちは高齢化社会に生きている。
+637|The museum is open to the [public].|その博物館は一般の人々（大衆）に公開されている。
+638|Long skirts are in [fashion] this year.|今年は長いスカートが流行している。
+639|He plays an important [role] in the team.|彼はチームで重要な役割を果たしている。
+640|She has a good [relationship] with her mother.|彼女は母親とよい関係にある。
+641|I work as a [volunteer] at the hospital.|私は病院でボランティアとして働いている。
+642|We must fight against racial [discrimination].|私たちは人種差別と闘わなければならない。
+643|Eating too fast is a bad [habit].|早食いは悪い習慣だ。
+644|It is a Japanese [custom] to take off your shoes at home.|家で靴を脱ぐのは日本の習慣だ。
+645|It is a [tradition] to eat this food at New Year.|正月にこの料理を食べるのは伝統だ。
+646|I am interested in Japanese [culture].|私は日本の文化に興味がある。
+647|She studies modern [art] in Paris.|彼女はパリで近代芸術を学んでいる。
+648|He wrote a [novel] about his childhood.|彼は子ども時代についての小説を書いた。
+649|I like to read science [fiction].|私は空想科学小説（SF）を読むのが好きだ。
+650|She teaches English [literature] at a university.|彼女は大学で英文学を教えている。
+651|My grandmother taught me an old [proverb].|祖母は私に古いことわざを教えてくれた。
+652|Can you play a musical [instrument]?|楽器を演奏できますか。
+653|We learned about an ancient [civilization].|私たちは古代文明について学んだ。
+654|This temple is a World [Heritage] site.|この寺は世界遺産だ。
+655|People often forget the [value] of time.|人は時間の価値を忘れがちだ。
+656|Health is more important than [wealth].|健康は富より大切だ。
+657|They found [treasure] on the island.|彼らは島で財宝を見つけた。
+658|Water is an important natural [resource].|水は重要な天然資源だ。
+659|One [benefit] of walking is better health.|歩くことの恩恵の1つは、より健康になることだ。
+660|This movie is [worth] watching.|この映画は見る価値がある。
+661|I need [glasses] to read small letters.|小さな字を読むには眼鏡が必要だ。
+662|We bought some new [furniture] for our room.|部屋に新しい家具を買った。
+663|Put the milk in the [refrigerator].|牛乳を冷蔵庫に入れなさい。
+664|Please take out the [garbage].|ごみを出してください。
+665|She left a [note] on the desk.|彼女は机の上にメモを残した。
+666|This is the most popular [item] in the shop.|これは店で一番人気のある品物だ。
+667|Breakfast is an important [meal].|朝食は大切な食事だ。
+668|A healthy [diet] includes many vegetables.|健康的な食事には多くの野菜が含まれる。
+669|We have lunch in the school [cafeteria].|私たちは学校の食堂で昼食をとる。
+670|They [serve] good coffee at this café.|このカフェではおいしいコーヒーを出す。
+671|Could you [pour] me some tea?|お茶を注いでもらえますか。
+672|Be careful not to [spill] the soup.|スープをこぼさないように気をつけて。
+673|[Fry] the chicken in hot oil.|熱い油で鶏肉を揚げなさい。
+674|The shop has a new [customer].|その店に新しい客が来た。
+675|Every [passenger] must wear a seat belt.|全ての乗客はシートベルトを締めなければならない。
+676|The [audience] clapped for a long time.|聴衆は長い間拍手をした。
+677|There was a large [crowd] in front of the station.|駅前に大勢の群衆がいた。
+678|Who is the [author] of this book?|この本の著者はだれですか。
+679|The hotel [staff] were very kind.|ホテルの職員はとても親切だった。
+680|I asked the [clerk] for a larger size.|私は店員にもっと大きいサイズを頼んだ。
+681|My [ancestor]s came from this village.|私の祖先はこの村の出身だ。
+682|Please give your seat to [elderly] people.|年配の人々に席を譲ってください。
+683|The number of [female] doctors is increasing.|女性の医師の数が増えている。
+684|Every child has the right to receive an [education].|どの子どもにも教育を受ける権利がある。
+685|He has a wide [knowledge] of history.|彼は歴史の幅広い知識を持っている。
+686|My brother is in the sixth [grade].|弟は6年生だ（第6学年にいる）。
+687|What is your favorite [subject]?|好きな科目は何ですか。
+688|My sister is a [senior] in high school.|姉は高校の最上級生だ。
+689|We wear a school [uniform].|私たちは学校の制服を着ている。
+690|He won a [scholarship] to a university.|彼は大学の奨学金を得た。
+691|I will [graduate] from high school next year.|私は来年高校を卒業する。
+692|I read an interesting [article] in the newspaper.|新聞でおもしろい記事を読んだ。
+693|Read the [text] and answer the questions.|本文を読んで質問に答えなさい。
+694|He read a [passage] from the Bible.|彼は聖書の一節を読んだ。
+695|Reading helps you build your [vocabulary].|読書は語彙を増やすのに役立つ。
+696|This is a medical [term].|これは医学用語だ。
+697|How do you [pronounce] this word?|この単語はどう発音しますか。
+698|Please [translate] this letter into Japanese.|この手紙を日本語に翻訳してください。
+699|It is hard to [define] happiness.|幸せを定義するのは難しい。
+700|Don't take his words too [literally].|彼の言葉をあまり文字どおりに受け取らないで。
+701|We caught a big [fish] in the river.|私たちは川で大きな魚を捕まえた。
+702|An ant is a very small [insect].|アリはとても小さな昆虫だ。
+703|This [plant] needs a lot of water.|この植物はたくさんの水を必要とする。
+704|The bird dropped a [seed] in our garden.|鳥がうちの庭に種を落とした。
+705|We had a good rice [harvest] this year.|今年は米の収穫がよかった。
+706|Rice is the main [crop] in this area.|米はこの地域の主な作物だ。
+707|I love walking in [nature].|私は自然の中を歩くのが大好きだ。
+708|We must protect the [environment].|私たちは環境を守らなければならない。
+709|Leaves fell to the [ground].|葉が地面に落ちた。
+710|A big [wave] hit the boat.|大きな波が船を打った。
+711|A strong [earthquake] hit the city last night.|昨夜、強い地震がその都市を襲った。
+712|The flood was a terrible [disaster].|その洪水はひどい災害だった。
+713|The earth is a beautiful [planet].|地球は美しい惑星だ。
+714|This house uses [solar] energy.|この家は太陽エネルギーを使っている。
+715|We should [preserve] these old buildings.|私たちはこれらの古い建物を保護すべきだ。
+716|Air [pollution] is a serious problem.|大気汚染は深刻な問題だ。
+717|These animals may become [extinct].|これらの動物は絶滅するかもしれない。
+718|Water will [freeze] at zero degrees.|水は0度で凍る。
+719|Dry wood will [burn] easily.|乾いた木は簡単に燃える（焼ける）。
+720|Mirrors [reflect] light.|鏡は光を反射する。
+721|The [weather] is nice today.|今日は天候がよい。
+722|This island has a warm [climate].|この島は気候が温暖だ。
+723|The weather [forecast] says it will snow.|天気予報では雪が降るそうだ。
+724|The [temperature] will go up to 35 degrees.|気温（温度）は35度まで上がるだろう。
+725|The temperature went up by one [degree].|気温が1度上がった。
+726|It will [rain] this evening.|今晩は雨が降るだろう。
+727|Summer in Japan is hot and [humid].|日本の夏は暑くて湿気が多い。
+728|She is studying computer [science].|彼女はコンピューター科学を学んでいる。
+729|New [technology] has changed our lives.|新しい技術が私たちの生活を変えた。
+730|He is doing [research] on cancer.|彼はがんの研究をしている。
+731|Einstein is famous for his [theory] of relativity.|アインシュタインは相対性理論で有名だ。
+732|We did an [experiment] in science class.|私たちは理科の授業で実験をした。
+733|Wood is a useful building [material].|木材は役に立つ建築材料だ。
+734|Sugar is the main [ingredient] of this candy.|砂糖はこのあめの主な材料だ。
+735|Many Japanese people eat [raw] fish.|多くの日本人は生の魚を食べる。
+736|These are not real flowers but [artificial] ones.|これらは本物の花ではなく、人工的な花（造花）だ。
+737|She bought an [electric] car.|彼女は電気自動車を買った。
+738|Don't throw away [plastic] bags in the sea.|海にビニール袋を捨ててはいけない。
+739|Who will [invent] a time machine?|だれがタイムマシンを発明するのだろうか。
+740|Scientists hope to [discover] a new planet.|科学者たちは新しい惑星を発見したいと願っている。
+741|We [observe] the stars at night.|私たちは夜に星を観察する。
+742|Doctors are trying to cure the [disease].|医者たちはその病気を治そうとしている。
+743|I have a high [fever].|私は高い熱がある。
+744|The doctor talked to the [patient] kindly.|医者は患者に優しく話しかけた。
+745|Take this [medicine] after meals.|食後にこの薬を飲みなさい。
+746|He needs [medical] care.|彼には医療（の手当て）が必要だ。
+747|I [relax] by listening to music.|私は音楽を聴いてリラックスする。
+748|Let's take a [rest] for ten minutes.|10分間休憩しよう。
+749|Many people [suffer] from headaches.|多くの人が頭痛に苦しんでいる。
+750|Such hard work will [exhaust] you.|そんなきつい仕事をすれば疲れ果ててしまうよ。
+751|Too much work causes [stress].|働きすぎはストレスの原因になる。
+752|This elevator is for [disabled] people.|このエレベーターは障がいのある人のためのものだ。
+753|You need more [physical] exercise.|あなたはもっと身体的な運動が必要だ。
+754|Sleep is important for your [mental] health.|睡眠は精神の健康にとって重要だ。
+755|He doesn't have the [strength] to lift the box.|彼にはその箱を持ち上げる力がない。
+756|I hurt a [muscle] in my leg.|私は脚の筋肉を痛めた。
+757|A [tear] ran down her cheek.|一筋の涙が彼女のほおを流れた。
+758|His shirt was wet with [sweat].|彼のシャツは汗でぬれていた。
+759|Dogs have a good [sense] of smell.|犬は嗅覚（においの感覚）が優れている。
+760|I like the [smell] of fresh bread.|私は焼きたてのパンのにおいが好きだ。
+761|These cookies [taste] sweet.|このクッキーは甘い味がする。
+762|Ice is a [form] of water.|氷は水の1つの形態だ。
+763|The cake was in the [shape] of a star.|そのケーキは星の形をしていた。
+764|The [surface] of the lake was smooth.|湖の表面はなめらかだった。
+765|We should look at every [aspect] of the problem.|私たちは問題のあらゆる側面を見るべきだ。
+766|The country has a good school [system].|その国はよい学校制度を持っている。
+767|She explained the plan in [detail].|彼女は計画を詳細に説明した。
+768|Water molecules [consist] of hydrogen and oxygen.|水の分子は水素と酸素で構成されている。
+769|These five players [compose] the team.|この5人の選手がチームを構成している。
+770|You should [organize] your ideas before you write.|書く前に考えをまとめるべきだ。
+771|Does the price [include] tax?|その価格は税金を含みますか。
+772|Lemons [contain] a lot of vitamin C.|レモンはビタミンCを多く含んでいる。
+773|[Attach] this label to your bag.|このラベルをかばんに付けなさい。
+774|Please [base] your opinion on facts.|意見は事実に基づかせてください（事実に基礎を置いてください）。
+775|We [face] many problems today.|私たちは今日、多くの問題に直面している。
+776|Don't [expose] your skin to strong sunlight.|肌を強い日光にさらしてはいけない。
+777|You should [avoid] eating too much.|食べすぎは避けるべきだ。
+778|He was [involve]d in a car accident.|彼は自動車事故に巻き込まれた。
+779|This book will [deal] with world history.|この本は世界史を扱う。
+780|Don't [treat] me like a child.|私を子ども扱いしないで。
+781|I had [difficulty] finding the house.|その家を見つけるのに困難があった（苦労した）。
+782|Global warming is an important [issue].|地球温暖化は重要な問題だ。
+783|I want to [get rid of] these old clothes.|この古い服を処分したい。
+784|Please [remove] your hat in the classroom.|教室では帽子を取ってください（取り除いてください）。
+785|This medicine will [relieve] the pain.|この薬は痛みを和らげるだろう。
+786|They want to [abolish] the old rule.|彼らはその古い規則を廃止したいと思っている。
+787|Where did you [hide] the present?|プレゼントをどこに隠したの？
+788|My feet [hurt] after the long walk.|長く歩いたあとは足が痛む。
+789|Be careful not to [injure] your back.|背中を痛めないように気をつけて。
+790|The storm may [damage] the crops.|嵐は作物に損害を与えるかもしれない。
+791|A big fire can [destroy] a whole town.|大火事は町全体を破壊することもある。
+792|Rain will [spoil] our picnic.|雨は私たちのピクニックを台無しにするだろう。
+793|One lie can [ruin] a friendship.|1つのうそが友情を台無しにすることもある。
+794|Wear a helmet to [protect] your head.|頭を守るためにヘルメットをかぶりなさい。
+795|My father decided to [quit] smoking.|父はたばこを吸うのをやめると決めた。
+796|My grandfather will [retire] next year.|祖父は来年引退する。
+797|Washing your hands helps [prevent] colds.|手を洗うことは風邪の予防に役立つ（風邪を妨げる）。
+798|You should [limit] your screen time.|画面を見る時間を制限すべきだ。
+799|There is a [ban] on smoking in this park.|この公園では喫煙が禁止されている。
+800|He will probably [refuse] to help us.|彼はおそらく私たちを手伝うのを拒むだろう。
+801|I had to [reject] his offer.|私は彼の申し出を断ら（拒絶し）なければならなかった。
+802|Don't [ignore] the traffic lights.|信号を無視してはいけない。
+803|He didn't [deny] the rumor.|彼はそのうわさを否定しなかった。
+804|Please [check] your answers again.|もう一度答えを調べてください。
+805|They want to [explore] the cave.|彼らはその洞窟を探検したがっている。
+806|We did a [survey] on students' sleeping hours.|私たちは生徒の睡眠時間について調査をした。
+807|This [statistic] shows the birth rate.|この統計は出生率を示している。
+808|There is no [evidence] that he did it.|彼がそれをしたという証拠はない。
+809|The animals are in [danger].|その動物たちは危険な状態にある。
+810|The police are trying to stop [crime].|警察は犯罪を止めようとしている。
+811|The children played a [trick] on their teacher.|子どもたちは先生にいたずらをした。
+812|His parents didn't [punish] him.|両親は彼を罰しなかった。
+813|I felt [guilty] about telling a lie.|うそをついたことを申し訳なく思った。
+814|I believe that he is [innocent].|私は彼が無実だと信じている。
+815|She is [smart] enough to solve the puzzle.|彼女はそのパズルを解けるほど利口だ。
+816|Dolphins are [intelligent] animals.|イルカは知的な動物だ。
+817|Be [polite] to older people.|年上の人には礼儀正しくしなさい。
+818|He takes an [active] part in club activities.|彼は部活動に積極的に参加している。
+819|She always has a [positive] attitude.|彼女はいつも前向きな態度をとる。
+820|The [brave] girl saved the boy.|その勇敢な女の子は男の子を救った。
+821|My grandmother is [energetic] for her age.|祖母は年齢のわりに活発だ。
+822|He is [eager] to learn new things.|彼は新しいことを学ぶのに熱心だ。
+823|To be [honest], I don't like this song.|正直に言うと、この歌は好きではない。
+824|She is always [punctual] for meetings.|彼女はいつも会議の時間を守る。
+825|He has [confidence] in his English.|彼は自分の英語に自信がある。
+826|It takes [courage] to tell the truth.|真実を話すには勇気がいる。
+827|It is [rude] to point at people.|人を指さすのは無礼だ。
+828|I feel [lazy] on hot days.|暑い日は怠けたく（怠惰に）なる。
+829|I don't think this dog is [ugly].|私はこの犬が醜いとは思わない。
+830|Don't ask such a [silly] question.|そんなばかな質問をするな。
+831|I get [nervous] before a speech.|スピーチの前はあがってしまう。
+832|It is [selfish] to think only of yourself.|自分のことだけを考えるのは利己的だ。
+833|The two sisters are different in [character].|その2人の姉妹は性格が違う。
+834|Honesty is her best [characteristic].|正直さが彼女のいちばんの特徴だ。
+835|The main [feature] of this phone is its camera.|この電話の主な特徴はカメラだ。
+836|The [quality] of this cloth is very good.|この布の質はとてもよい。
+837|One [advantage] of living here is the clean air.|ここに住む利点の1つは空気がきれいなことだ。
+838|Everyone has at least one [fault].|だれにでも少なくとも1つは欠点がある。
+839|Choose the [correct] answer.|正しい（正確な）答えを選びなさい。
+840|The teacher is [fair] to all the students.|その先生は全ての生徒に公正だ。
+841|This is an [ideal] place for a picnic.|ここはピクニックに理想的な場所だ。
+842|Jeans are not [appropriate] for the party.|ジーンズはそのパーティーに適切ではない。
+843|You need [proper] shoes for climbing.|登山には適切な靴が必要だ。
+844|Please tell me the [precise] time.|正確な時刻を教えてください。
+845|This clock is very [accurate].|この時計はとても正確だ。
+846|I know [exactly] how you feel.|あなたの気持ちが正確にわかります。
+847|I am taking an [elementary] French course.|私は初歩的なフランス語の講座を受けている。
+848|Tokyo is one of the [major] cities of the world.|東京は世界の主要な都市の1つだ。
+849|There is a [significant] difference between the two.|その2つには重要な違いがある。
+850|Your health and happiness [matter] to us.|あなたの健康と幸せは私たちにとって重要だ。
+851|The moon is very [bright] tonight.|今夜は月がとても明るい。
+852|This sofa is very [comfortable].|このソファはとても快適だ。
+853|We had a [pleasant] evening together.|私たちは一緒に楽しい晩を過ごした。
+854|When is it [convenient] for you?|いつが都合がよいですか。
+855|He gave the police [false] information.|彼は警察に誤った情報を与えた。
+856|The weather was [terrible] yesterday.|昨日はひどい天気だった。
+857|This soup tastes [awful].|このスープはひどい味がする。
+858|Our opinions [differ] on this point.|この点で私たちの意見は異なる。
+859|Prices [vary] from store to store.|値段は店によって様々だ。
+860|People buy it for [various] reasons.|人々は様々な理由でそれを買う。
+861|New York has a [diverse] population.|ニューヨークには多様な人々が住んでいる。
+862|The human brain is very [complex].|人間の脳はとても複雑だ。
+863|The rules of this game are [complicated].|このゲームの規則は複雑だ。
+864|Your bag is [similar] to mine.|あなたのかばんは私のに似ている。
+865|The two brothers look [alike].|その2人の兄弟は似ている。
+866|Cut the cake into six [equal] pieces.|ケーキを6つの等しい大きさに切りなさい。
+867|The view from the top was [amazing].|頂上からの眺めは見事だった。
+868|This dictionary is very [useful].|この辞書はとても役に立つ。
+869|She gave me some [practical] advice.|彼女は私に現実的な助言をくれた。
+870|My working hours are [flexible].|私の勤務時間は柔軟だ。
+871|The ice is too [thin] to walk on.|氷は薄すぎて上を歩けない。
+872|These jeans are too [tight] for me.|このジーンズは私にはきつすぎる。
+873|I like to wear [loose] clothes at home.|家ではゆるい服を着るのが好きだ。
+874|The box was [empty].|箱は空だった。
+875|This town is [famous] for its hot springs.|この町は温泉で有名だ。
+876|His name is [familiar] to everyone here.|彼の名前はここの全員によく知られている。
+877|Smartphones are now [common] among children.|今やスマートフォンは子どもの間に普及している。
+878|Soccer is [popular] all over the world.|サッカーは世界中で人気がある。
+879|I heard a [strange] noise last night.|昨夜、変な音を聞いた。
+880|It is [unusual] for him to be late.|彼が遅刻するのは珍しい。
+881|It was just an [ordinary] day.|ごく平凡な1日だった。
+882|This is a [typical] Japanese breakfast.|これは典型的な日本の朝食だ。
+883|Eat at [regular] times every day.|毎日規則的な時間に食べなさい。
+884|May I ask you a [personal] question?|個人的な質問をしてもいいですか。
+885|This book is for [general] readers.|この本は一般の読者向けだ。
+886|I read the book in the [original] English.|私はその本を元の英語で読んだ。
+887|He didn't say a [single] word.|彼はただの1つの言葉も言わなかった。
+888|Please give me a [specific] example.|特定の例（具体例）を挙げてください。
+889|This custom is [unique] to Japan.|この習慣は日本に特有だ。
+890|[Add] some salt to the soup.|スープに塩を加えなさい。
+891|The number of tourists will [increase] next year.|来年は観光客の数が増えるだろう。
+892|We must [reduce] the amount of garbage.|私たちはごみの量を減らさなければならない。
+893|The population will [decrease] in the future.|将来、人口は減少するだろう。
+894|Look at the [figure]s in this table.|この表の数字を見なさい。
+895|The [average] of these numbers is ten.|これらの数の平均は10だ。
+896|He lost his [balance] and fell.|彼はバランスを失って転んだ。
+897|[Count] the people in the room.|部屋にいる人を数えなさい。
+898|How much do you [weigh]?|あなたの体重はどれくらいですか（どれくらいの重さがありますか）。
+899|Let's [measure] the length of the desk.|机の長さを測ろう。
+900|Let's [divide] the pizza into eight pieces.|ピザを8つに分割しよう。
+901|A large [amount] of water is used every day.|毎日大量の水が使われている。
+902|The birth [rate] in Japan is low.|日本の出生率は低い。
+903|A [quarter] of the students walk to school.|生徒の4分の1は徒歩通学だ。
+904|The plants died from a [lack] of water.|植物は水不足で枯れた。
+905|I have an [extra] ticket for the concert.|コンサートの余分なチケットがある。
+906|Women [account] for 60 percent of the members.|女性が会員の60パーセントを占める。
+907|He always keeps his [promise].|彼はいつも約束を守る。
+908|I have an [appointment] with the dentist at three.|3時に歯医者の予約がある。
+909|I made a [reservation] at the restaurant.|そのレストランに予約をした。
+910|I'd like to [book] a room for two nights.|2泊で部屋を予約したいのですが。
+911|You must [register] your name first.|まず名前を登録しなければならない。
+912|Dinner is [ready].|夕食の用意ができている。
+913|I have to [prepare] dinner for my family.|家族の夕食の準備をしなければならない。
+914|Do you know how to [operate] this machine?|この機械の操作の仕方を知っていますか。
+915|Robots can [perform] difficult tasks.|ロボットは難しい作業を遂行できる。
+916|It takes time to [adjust] to a new school.|新しい学校に慣れるには時間がかかる。
+917|This rule doesn't [apply] to you.|この規則はあなたには当てはまらない。
+918|That dress will [suit] you very well.|そのドレスはあなたによく似合う（適している）だろう。
+919|Does this tie [match] my shirt?|このネクタイはシャツと調和していますか（合いますか）。
+920|These shoes don't [fit] me.|この靴は私（の足）に合わない。
+921|Her room is always [tidy].|彼女の部屋はいつもきちんとしている。
+922|I like learning about Japanese [history].|私は日本の歴史について学ぶのが好きだ。
+923|This temple was built in the Edo [period].|この寺は江戸時代に建てられた。
+924|We live in the 21st [century].|私たちは21世紀に生きている。
+925|Wait a [minute], please.|1分（ちょっと）待ってください。
+926|Today is our school's 50th [anniversary].|今日は私たちの学校の50周年記念日だ。
+927|What do you do in your [leisure] time?|余暇には何をしますか。
+928|The younger [generation] uses the Internet a lot.|若い世代はインターネットをよく使う。
+929|This machine will [save] you a lot of time.|この機械は多くの時間を省いてくれるだろう。
+930|Heavy snow may [delay] the train.|大雪は電車を遅らせるかもしれない。
+931|I have been busy [recently].|私は最近忙しい。
+932|Have you heard the [latest] news?|最新のニュースを聞きましたか。
+933|Cars are necessary in [modern] life.|現代の生活に車は必要だ。
+934|We visited an [ancient] city in Greece.|私たちはギリシャの古代都市を訪れた。
+935|I met her on the [previous] day.|私はその前の日に彼女に会った。
+936|The sunset was a beautiful [sight].|その夕日は美しい光景だった。
+937|The room has a nice [view] of the sea.|その部屋は海の眺めがよい。
+938|She likes to paint the mountain [landscape].|彼女は山の風景を描くのが好きだ。
+939|I like the last [scene] of the movie.|私はその映画の最後の場面が好きだ。
+940|We stopped to enjoy the [scenery].|私たちは景色を楽しむために立ち止まった。
+941|I'd like an [aisle] seat, please.|通路側の席をお願いします。
+942|We followed the bear's [track]s in the snow.|私たちは雪の上のクマの足跡を追った。
+943|People are waiting in [line] for the bus.|人々が列に並んでバスを待っている。
+944|We sat in the front [row].|私たちは最前列に座った。
+945|The street is too [narrow] for cars.|その通りは車には狭すぎる。
+946|There are four people in the [room].|その部屋には4人いる。
+947|The dog is running in the [yard].|犬が庭を走っている。
+948|The bank is one [block] from here.|銀行はここから1区画先にある。
+949|This is the [site] of the new hospital.|ここが新しい病院の用地だ。
+950|This is a new sports [facility].|これは新しいスポーツ施設だ。
+951|The new bridge is under [construction].|新しい橋は建設中だ。
+952|There is a mountain in the [background] of the photo.|写真の背景に山がある。
+953|The ship is at the [bottom] of the sea.|その船は海の底にある。
+954|What is the [height] of this tower?|この塔の高さはどのくらいですか。
+955|The [distance] from here to the station is two kilometers.|ここから駅までの距離は2キロだ。
+956|You are going in the wrong [direction].|あなたは間違った方向に進んでいる。
+957|In this [case], you don't have to pay.|この場合、お金を払う必要はありません。
+958|The festival is a big [event] in our town.|その祭りは私たちの町の大きな行事（出来事）だ。
+959|Give me one more [chance].|もう一度機会をください。
+960|Studying abroad is a great [opportunity].|留学はすばらしい機会だ。
+961|We are in a difficult [situation].|私たちは難しい状況にある。
+962|The car is still in good [condition].|その車はまだよい状態だ。
+963|Use this door in an [emergency].|緊急事態のときはこのドアを使いなさい。
+964|Climate change is a [serious] problem.|気候変動は深刻な問題だ。
+965|Our coach is very [strict] with us.|コーチは私たちにとても厳しい。
+966|It is [risky] to swim here alone.|ここで一人で泳ぐのは危険だ。
+967|The accident was [due] to bad weather.|その事故は悪天候が原因だった。
+968|He was happy with the [result] of the test.|彼はテストの結果に満足した。
+969|Smoking can [cause] many diseases.|喫煙は多くの病気を引き起こすことがある。
+970|Don't [blame] me for your mistake.|自分の間違いを私のせいにしないで。
+971|You are [responsible] for your actions.|あなたは自分の行動に責任がある。
+972|The medicine had a good [effect] on him.|その薬は彼によい効果があった。
+973|Parents have a great [influence] on their children.|親は子どもに大きな影響を与える。
+974|His speech had a strong [impact] on me.|彼のスピーチは私に強い影響を与えた。
+975|Lack of sleep will [affect] your health.|睡眠不足は健康に影響を与えるだろう。
+976|What is the [purpose] of your visit?|訪問の目的は何ですか。
+977|The bus stop is [right] in front of the school.|バス停は学校のちょうど前にある。
+978|It was [partly] my fault.|それはある程度は私の責任だった。
+979|It is [extremely] cold in Alaska.|アラスカは極度に寒い。
+980|He read the [complete] works of Soseki.|彼は漱石の全集（完全な作品集）を読んだ。
+981|[Moderate] exercise is good for you.|適度な運動は体によい。
+982|I agree with you to some [extent].|ある程度はあなたに賛成だ。
+983|It is [likely] to rain tonight.|今夜は雨が降りそうだ。
+984|I am [certain] that he will come.|彼が来るのは確かだと思う。
+985|She will [probably] be late.|彼女はおそらく遅れるだろう。
+986|Could you [possibly] help me?|ひょっとして手伝っていただけませんか。
+987|I can [hardly] hear you.|あなたの声がほとんど聞こえない。
+988|He looks young, but he is [actually] fifty.|彼は若く見えるが、実は50歳だ。
+989|The weather is [gradually] getting warmer.|徐々に暖かくなってきている。
+990|[Suddenly], the lights went out.|突然、明かりが消えた。
+991|He was sick and [therefore] could not come.|彼は病気で、それゆえに来られなかった。
+992|I don't want coffee. I'll have tea [instead].|コーヒーはいらない。代わりに紅茶にする。
+993|The house is cheap. [Moreover], it is near the station.|その家は安い。その上、駅に近い。
+994|Leave now; [otherwise], you will be late.|今出なさい。さもなければ遅刻するよ。
+995|[Besides] English, she speaks French.|英語に加えて、彼女はフランス語も話す。
+996|The shop is open every day [except] Monday.|その店は月曜日を除いて毎日開いている。
+997|[According to] the news, it will snow tomorrow.|ニュースによれば、明日は雪が降る。
+998|[Though] he is young, he has a lot of experience.|彼は若いけれども、経験が豊富だ。
+999|[Although] it was raining, we went out.|雨が降っていたけれども、私たちは出かけた。
+1000|I don't know [whether] he will come.|彼が来るかどうかわからない。
+1001|Please [refer] to page 20 for details.|詳しくは20ページを参照して（に言及して）ください。
+1002|Did he [mention] my name?|彼は私の名前について述べましたか。
+1003|Please [whisper] in the library.|図書館ではささやき声で話してください。
+1004|His [remark] made her angry.|彼の発言は彼女を怒らせた。
+1005|You don't have to [yell]. I can hear you.|叫ばなくてもいいよ。聞こえているから。
+1006|How did she [react] to the news?|彼女はその知らせにどう反応しましたか。
+1007|Please [reply] to this e-mail by Friday.|金曜日までにこのメールに返事をしてください。
+1008|He didn't [respond] to my question.|彼は私の質問に返答しなかった。
+1009|I'd like to [propose] a new plan.|新しい計画を提案したいと思います。
+1010|You must [submit] your report by Monday.|月曜日までに報告書を提出しなければならない。
+1011|The school will [adopt] a new system.|学校は新しい制度を採用する予定だ。
+1012|The two countries agreed to [negotiate].|両国は交渉することに同意した。
+1013|Words cannot [convey] how happy I am.|どんなにうれしいか、言葉では伝えられない。
+1014|They will [broadcast] the game live.|その試合は生放送される（彼らが放送する）。
+1015|You should [consult] a doctor.|あなたは医者に相談すべきだ。
+1016|I want to [participate] in the contest.|私はそのコンテストに参加したい。
+1017|You may [encounter] a bear on this mountain.|この山ではクマに出会うかもしれない。
+1018|We need more [interaction] with foreign students.|私たちには留学生との交流がもっと必要だ。
+1019|Let me give you a [tip] for studying English.|英語の勉強について助言をしましょう。
+1020|Put the letter in this [envelope].|手紙をこの封筒に入れなさい。
+1021|He [insist]s that he is right.|彼は自分が正しいと言い張っている。
+1022|Don't [accuse] him of lying without proof.|証拠もなく、うそをついたと彼を非難してはいけない。
+1023|My mother will [scold] me if I'm late.|遅くなると母が私を叱るだろう。
+1024|Many people [object] to the plan.|多くの人がその計画に反対している。
+1025|I couldn't [resist] eating another piece of cake.|ケーキをもう1つ食べるのを我慢できなかった。
+1026|I cannot [tolerate] his rude behavior.|彼の無礼な振る舞いを大目に見ることはできない。
+1027|They gathered to [protest] against the war.|彼らは戦争に抗議するために集まった。
+1028|I'd like to [confirm] my reservation.|予約を確認したいのですが。
+1029|My parents don't [approve] of my plan.|両親は私の計画を認めてくれない。
+1030|He decided to [confess] to the crime.|彼はその罪を白状することに決めた。
+1031|The school does not [permit] students to use phones in class.|学校は授業中の電話の使用を許可していない。
+1032|He refused to [acknowledge] his mistake.|彼は自分の間違いを認めようとしなかった。
+1033|I [assure] you that everything will be fine.|すべてうまくいくとあなたに保証します。
+1034|Please [ensure] that all the doors are locked.|全てのドアに鍵がかかっていることを確実にしてください。
+1035|This watch has a two-year [guarantee].|この時計には2年間の保証がついている。
+1036|You are [suppose]d to be here by eight.|あなたは8時までにここに来ることになっている。
+1037|Don't [assume] that everyone knows the rule.|みんなが規則を知っていると思い込んではいけない。
+1038|I [suspect] that he is lying.|彼はうそをついているのではないかと思う。
+1039|It is hard to [comprehend] the size of the universe.|宇宙の大きさを理解するのは難しい。
+1040|Did you [notice] anything strange?|何か変なことに気がつきましたか。
+1041|Bees can [perceive] colors that we cannot see.|ハチは私たちに見えない色を認識できる。
+1042|Teachers [evaluate] students in many ways.|教師は様々な方法で生徒を評価する。
+1043|I can't [recall] where I met him.|彼にどこで会ったか思い出せない。
+1044|We don't [anticipate] any problems.|私たちは何の問題も予想していない。
+1045|She is [conscious] of her health.|彼女は健康を意識している。
+1046|The plan is under [review].|その計画は再検討中だ。
+1047|He has a strange [notion] about food.|彼は食べ物について変わった考えを持っている。
+1048|The [concept] of time is hard to explain.|時間の概念は説明するのが難しい。
+1049|The book gives us an [insight] into Japanese culture.|その本は日本文化への洞察を与えてくれる。
+1050|Try to see the problem from a different [perspective].|違う視点から問題を見るようにしなさい。
+1051|What can we [conclude] from these facts?|これらの事実からどのような結論を下せますか。
+1052|Can you [distinguish] real pearls from fake ones?|本物の真珠を偽物と区別できますか。
+1053|We [classify] books by subject.|私たちは本を主題別に分類する。
+1054|You [deserve] a rest after all that work.|あれだけ働いたのだから、休んで当然だ（休みに値する）。
+1055|We have no other [option].|私たちにはほかに選択肢がない。
+1056|Please fill in this [questionnaire].|このアンケートに記入してください。
+1057|I will [commit] myself to this project.|私はこの企画に専念するつもりだ。
+1058|Many people here [engage] in farming.|ここでは多くの人が農業に従事している。
+1059|We can [accomplish] the task together.|力を合わせればその仕事をやり遂げられる。
+1060|He worked hard to [fulfill] his promise.|彼は約束を果たすために懸命に働いた。
+1061|She tried to [overcome] her fear of water.|彼女は水への恐怖を克服しようとした。
+1062|He agreed to [undertake] the difficult job.|彼はその難しい仕事を引き受けることに同意した。
+1063|We will [resume] the meeting at two.|2時に会議を再開します。
+1064|She has to [undergo] an operation next week.|彼女は来週手術を受け（経験し）なければならない。
+1065|Many families [struggle] to pay for food.|多くの家庭が食費を払うのに苦闘している。
+1066|She is [capable] of doing the job alone.|彼女にはその仕事を一人でやる力がある。
+1067|We must think about the [potential] risks.|私たちは潜在的な危険について考えなければならない。
+1068|He has the [capacity] to learn languages quickly.|彼には言語をすばやく習得する能力がある。
+1069|You should [seek] advice from your teacher.|先生に助言を求めるべきだ。
+1070|She has a strong [desire] to study abroad.|彼女には留学したいという強い願望がある。
+1071|I won't [reveal] your secret to anyone.|あなたの秘密をだれにも明かさない。
+1072|Let me [illustrate] my point with an example.|例を挙げて私の言いたいことを説明させてください。
+1073|They will [announce] the winner tomorrow.|明日、優勝者が発表される（彼らが発表する）。
+1074|The two countries may [declare] war.|両国は戦争を宣言するかもしれない。
+1075|We [display] our pictures at the school festival.|私たちは文化祭で絵を展示する。
+1076|The museum will [exhibit] works by Picasso.|その美術館はピカソの作品を展示する。
+1077|Studies [demonstrate] that exercise is good for the brain.|運動が脳によいことを研究が示している。
+1078|His silence may [imply] that he disagrees.|彼の沈黙は反対だとほのめかしているのかもしれない。
+1079|This is an [instance] of good teamwork.|これはよいチームワークの一例だ。
+1080|Let's [head] for the station.|駅へ向かおう。
+1081|I'll [accompany] you to the hospital.|病院まで一緒に行きますよ。
+1082|He decided to [withdraw] his offer.|彼は申し出を引っ込めることにした。
+1083|You need to [transfer] to another train at Shinjuku.|新宿で別の電車に乗り換える必要がある。
+1084|My [commute] takes about an hour.|私の通勤は約1時間かかる。
+1085|The plane began to [descend].|飛行機は降下し始めた。
+1086|My dog likes to [chase] cats.|私の犬はネコを追いかけるのが好きだ。
+1087|The snow delayed our [departure].|雪で私たちの出発が遅れた。
+1088|We reached our [destination] before dark.|私たちは暗くなる前に目的地に着いた。
+1089|A truck is a large [vehicle].|トラックは大きな車両だ。
+1090|The Internet will [transform] our way of life.|インターネットは私たちの生活様式を変えるだろう。
+1091|[Split] the wood with an ax.|おので木を割りなさい。
+1092|Metals [expand] when they are heated.|金属は熱せられると膨張（拡大）する。
+1093|Can I [extend] my stay for two more days?|滞在をあと2日延長できますか。
+1094|This plan will [multiply] our chances of success.|この計画は私たちの成功の可能性を何倍にも増やすだろう。
+1095|Animals [adapt] to their environment.|動物は環境に適応する。
+1096|The colors will [fade] in the sun.|日に当たると色はあせる（薄れる）。
+1097|Please don't [spread] false information.|誤った情報を広げないでください。
+1098|The number of children will [decline].|子どもの数は減るだろう。
+1099|The court may [reverse] its decision.|裁判所は決定を逆転する（覆す）かもしれない。
+1100|We had to [alter] our plans because of the rain.|雨のため、私たちは計画を変えなければならなかった。
+1101|The French [Revolution] began in 1789.|フランス革命は1789年に始まった。
+1102|The country needs educational [reform].|その国には教育の改革が必要だ。
+1103|It is rude to [stare] at people.|人をじっと見つめるのは失礼だ。
+1104|I saw him [glance] at his watch.|彼が腕時計をちらりと見るのが見えた。
+1105|Don't [drag] the chair across the floor.|床の上でいすを引きずらないで。
+1106|[Bend] down and touch your toes.|身をかがめてつま先に触りなさい。
+1107|[Twist] the wire to make a ring.|針金をねじ曲げて輪を作りなさい。
+1108|Don't [lean] against the wall.|壁に寄りかからないで。
+1109|[Stretch] your arms above your head.|腕を頭の上に伸ばしなさい。
+1110|[Press] the red button to stop.|止めるには赤いボタンを押しなさい。
+1111|[Grab] my hand!|私の手をつかんで。
+1112|The police tried to [capture] the lion.|警察はそのライオンを捕らえようとした。
+1113|You should [seize] this chance.|この機会をつかむべきだ。
+1114|Lightning can [strike] tall trees.|雷は高い木を打つ（に落ちる）ことがある。
+1115|He likes to [beat] the drum.|彼は太鼓を打つのが好きだ。
+1116|The fishermen [cast] their nets into the sea.|漁師たちは海に網を投げる。
+1117|Dogs often [bury] bones in the ground.|犬はよく地面に骨を埋める。
+1118|[Stir] the soup with a spoon.|スプーンでスープを混ぜなさい。
+1119|[Wipe] the table with a wet cloth.|ぬれた布でテーブルを拭きなさい。
+1120|Don't [rub] your eyes with dirty hands.|汚れた手で目をこすってはいけない。
+1121|His hands began to [tremble].|彼の手は震え始めた。
+1122|I heard a woman [scream].|女性が悲鳴を上げるのが聞こえた。
+1123|Just [nod] if you understand.|わかったら、うなずいてください。
+1124|They fought to [defend] their country.|彼らは国を守るために戦った。
+1125|This cup can [retain] heat for hours.|このカップは何時間も熱を保持できる。
+1126|It is hard to [sustain] this speed.|この速度を維持するのは難しい。
+1127|Good sleep will [restore] your energy.|よい睡眠は元気を回復してくれる。
+1128|The bird tried to [escape] from the cage.|その鳥はかごから逃れようとした。
+1129|Children [acquire] language quickly.|子どもは言語をすばやく習得する。
+1130|We need to [secure] enough food for everyone.|全員に十分な食料を確保する必要がある。
+1131|They [possess] a lot of land.|彼らは多くの土地を所有している。
+1132|Volunteers [distribute] food to people in need.|ボランティアは困っている人々に食べ物を分配する。
+1133|Never [abandon] your pets.|決してペットを捨ててはいけない。
+1134|We must [eliminate] poverty.|私たちは貧困をなくさ（排除し）なければならない。
+1135|Don't [dismiss] her idea so quickly.|彼女の考えをそんなにすぐに退けないで。
+1136|Wind can [generate] electricity.|風は電気を生み出すことができる。
+1137|He plans to [found] a school in Africa.|彼はアフリカに学校を創立する計画だ。
+1138|They [manufacture] car parts here.|ここでは自動車の部品を製造している。
+1139|These trees [yield] a lot of fruit.|これらの木は多くの実をつける（産出する）。
+1140|The sun will [emerge] from behind the clouds.|雲の後ろから太陽が現れるだろう。
+1141|Many English words [derive] from Latin.|多くの英単語はラテン語に由来する。
+1142|If the pain [persist]s, see a doctor.|痛みが持続するなら、医者に診てもらいなさい。
+1143|Some species may [vanish] from the earth.|地球から消えてしまう種もあるかもしれない。
+1144|No one knows the [origin] of this custom.|この習慣の起源はだれも知らない。
+1145|How can I [convince] you that it is true?|それが本当だと、どうすればあなたを納得（確信）させられるだろう。
+1146|Good teachers [inspire] students to learn.|よい教師は生徒を奮起させて学ばせる。
+1147|This event will [promote] international exchange.|この行事は国際交流を促進するだろう。
+1148|His parents tried to [discourage] him from quitting school.|両親は彼が学校をやめるのをやめさせようとした。
+1149|I must [warn] you about the danger.|その危険についてあなたに警告しなければならない。
+1150|Many countries [prohibit] smoking in public places.|多くの国が公共の場での喫煙を禁じている。
+1151|My parents [forbid] me to go out at night.|両親は私が夜に外出するのを禁じている。
+1152|Don't [force] me to eat it.|それを食べるように私に強いるな。
+1153|We should [restrict] the use of plastic.|私たちはプラスチックの使用を制限すべきだ。
+1154|Please don't [interrupt] me while I am speaking.|私が話している間、中断させ（口をはさま）ないでください。
+1155|The government should [regulate] the price of gas.|政府はガソリンの価格を規制すべきだ。
+1156|The city will [impose] a new tax on hotels.|市はホテルに新しい税を課す予定だ。
+1157|I [urge] you to see a doctor right away.|すぐに医者に診てもらうよう強く勧めます（せき立てます）。
+1158|Puzzles [stimulate] the brain.|パズルは脳を刺激する。
+1159|The noise may [distract] the students.|その騒音は生徒の気をそらすかもしれない。
+1160|That movie will [scare] children.|その映画は子どもをおびえさせるだろう。
+1161|I don't want to [alarm] you, but there is a snake.|ぎょっとさせたくはないけれど、ヘビがいるよ。
+1162|I don't want to [disappoint] my parents.|両親を失望させたくない。
+1163|He sang songs to [entertain] the guests.|彼は客を楽しませるために歌を歌った。
+1164|Her stories always [fascinate] the children.|彼女の話はいつも子どもたちを魅了する。
+1165|Don't [tempt] me with that cake.|そのケーキで私を誘惑しないで。
+1166|I'm sorry. I didn't mean to [offend] you.|ごめんなさい。あなたを怒らせるつもりはなかった。
+1167|Slow computers [frustrate] me.|遅いコンピューターにはいらいら（欲求不満に）させられる。
+1168|Reading will [enhance] your writing skills.|読書は書く力を向上させるだろう。
+1169|It is an [honor] to meet you.|お会いできて名誉です（光栄です）。
+1170|She talked about her work with great [enthusiasm].|彼女は自分の仕事について大変な情熱を込めて話した。
+1171|He has a [passion] for music.|彼は音楽に情熱を持っている。
+1172|She has a deep [affection] for her grandmother.|彼女は祖母に深い愛情を抱いている。
+1173|He felt great [sorrow] at the death of his friend.|彼は友人の死に大きな悲しみを感じた。
+1174|Don't make a [fuss] about such a small thing.|そんな小さなことで大騒ぎするな。
+1175|Love is a strong [emotion].|愛は強い感情だ。
+1176|I feel [sympathy] for the victims.|私は被害者に同情している。
+1177|This gift will [delight] the children.|この贈り物は子どもたちを喜ばせるだろう。
+1178|This old town has its own [charm].|この古い町には独自の魅力がある。
+1179|Patience is a [virtue].|忍耐は美徳だ。
+1180|He was [reluctant] to talk about it.|彼はそれについて話すのに気が進まなかった。
+1181|I am [willing] to help you.|喜んで（嫌がらずに）お手伝いします。
+1182|The government changed its foreign [policy].|政府は外交政策を変えた。
+1183|He writes about world [affair]s.|彼は世界情勢について書いている。
+1184|France is a [republic].|フランスは共和国だ。
+1185|The Roman [Empire] was very large.|ローマ帝国はとても大きかった。
+1186|The city [council] made a new rule.|市議会は新しい規則を作った。
+1187|The prime [minister] gave a speech.|総理大臣が演説をした。
+1188|She is a [candidate] for mayor.|彼女は市長候補だ。
+1189|The country has great [military] power.|その国は大きな軍事力を持っている。
+1190|My grandfather has [conservative] views.|祖父は保守的な考えを持っている。
+1191|We will [elect] a new leader tomorrow.|明日、新しいリーダーを選ぶ。
+1192|He made a [fortune] in business.|彼は事業で財産を築いた。
+1193|Can I pay by [credit] card?|クレジットカードで支払えますか。
+1194|Her family lives on a small [income].|彼女の家族は少ない収入で暮らしている。
+1195|This land is his [property].|この土地は彼の財産だ。
+1196|We started a [fund] to help sick children.|私たちは病気の子どもを助ける資金を集め始めた。
+1197|The company made a big [profit] last year.|その会社は昨年大きな利益を上げた。
+1198|We pay a ten percent [tax] on this item.|この品物には10パーセントの税金を払う。
+1199|We cannot afford the [expense] of a new car.|私たちには新車の費用を払う余裕がない。
+1200|He worked hard to pay off his [debt].|彼は借金を返すために懸命に働いた。
+1201|She has a large [deposit] in the bank.|彼女は銀行に多額の預金がある。
+1202|You should buy travel [insurance].|旅行保険に入るべきだ。
+1203|He was a rich [merchant] in Osaka.|彼は大阪の裕福な商人だった。
+1204|You can [purchase] tickets online.|チケットはオンラインで購入できます。
+1205|He wants to [invest] his money in the company.|彼はその会社にお金を投資したいと思っている。
+1206|We [import] a lot of food from abroad.|私たちは海外から多くの食料を輸入している。
+1207|The company has [financial] problems.|その会社は財政的な問題を抱えている。
+1208|The car [industry] is important to Japan.|自動車工業は日本にとって重要だ。
+1209|Many people in this area work in [agriculture].|この地域では多くの人が農業に携わっている。
+1210|The country enjoyed peace and [prosperity].|その国は平和と繁栄を享受した。
+1211|The company will [hire] ten new workers.|その会社は新しく10人の労働者を雇う。
+1212|The factories [employ] many local people.|その工場は多くの地元の人を雇っている。
+1213|He decided to [resign] from his job.|彼は仕事を辞職することに決めた。
+1214|The teacher will [assign] a task to each group.|先生は各班に課題を割り当てる。
+1215|Building the road took a lot of [labor].|その道路を造るには多くの労働が必要だった。
+1216|The bus [service] in this town is very good.|この町のバス事業（の便）はとてもよい。
+1217|His new [venture] was a success.|彼の新しい事業は成功だった。
+1218|She studied business [administration] at college.|彼女は大学で企業経営を学んだ。
+1219|Please write your name and [occupation].|氏名と職業を書いてください。
+1220|She wants a [career] in medicine.|彼女は医療の職業に就きたいと思っている。
+1221|Teaching is a respected [profession].|教職は尊敬される職業だ。
+1222|[Unemployment] is a big problem in the country.|失業はその国の大きな問題だ。
+1223|She works for a law [firm].|彼女は法律事務所（会社）で働いている。
+1224|He works for a large [corporation].|彼は大企業で働いている。
+1225|The bank has a [branch] in our town.|その銀行は私たちの町に支店がある。
+1226|She works for a travel [agency].|彼女は旅行代理店（旅行の機関）で働いている。
+1227|I met my old friends at the class [reunion].|同窓会で昔の友人に会った。
+1228|I bought some eggs at the [grocery] store.|食料雑貨店で卵を買った。
+1229|The [editor] of the magazine liked my story.|その雑誌の編集長は私の話を気に入った。
+1230|The [secretary] answered the phone.|秘書が電話に出た。
+1231|He went to lunch with a [colleague].|彼は同僚と昼食に行った。
+1232|The lawyer is meeting a [client].|その弁護士は依頼人と会っている。
+1233|She attended an international [conference].|彼女は国際会議に出席した。
+1234|Our school has a dress [code].|私たちの学校には服装規定がある。
+1235|The lion is the king of the animal [kingdom].|ライオンは動物界の王だ。
+1236|He was born a [slave] but later became free.|彼は奴隷として生まれたが、後に自由になった。
+1237|This machine works on a simple [principle].|この機械は単純な原理で動く。
+1238|We should get rid of [prejudice] against others.|私たちは他人への偏見をなくすべきだ。
+1239|They will [conduct] a survey next month.|彼らは来月調査を行う。
+1240|Everyone should be treated equally, regardless of [gender].|性にかかわらず、だれもが平等に扱われるべきだ。
+1241|The teacher has [authority] over the students.|その先生は生徒に対して権威がある。
+1242|There is a [trend] toward smaller families.|家族が小さくなる風潮がある。
+1243|It is your [duty] to vote.|投票するのはあなたの義務だ。
+1244|All students have [access] to the library.|全ての生徒に図書館を利用する権利がある。
+1245|You have no [obligation] to buy anything.|何かを買う責務はありません。
+1246|A university is an educational [institution].|大学は教育機関だ。
+1247|Many children in the world live in [poverty].|世界の多くの子どもが貧困の中で暮らしている。
+1248|His grandfather was an [immigrant] from Italy.|彼の祖父はイタリアからの移民だった。
+1249|They decided to [divorce] after ten years.|2人は10年後に離婚することに決めた。
+1250|[Racial] discrimination is wrong.|人種差別は間違っている。
+1251|Many [ethnic] groups live in this country.|この国には多くの民族集団が暮らしている。
+1252|I [donate] money to the hospital every year.|私は毎年その病院にお金を寄付する。
+1253|They fought for [liberty].|彼らは自由のために戦った。
+1254|People want peace and [justice].|人々は平和と正義を求めている。
+1255|The government spends a lot of money on [welfare].|政府は福祉に多くのお金を使う。
+1256|There are many guards for the [security] of the building.|その建物の安全のために多くの警備員がいる。
+1257|The country needs food [aid].|その国は食糧援助を必要としている。
+1258|Buddhism is a [religion] that began in India.|仏教はインドで始まった宗教だ。
+1259|I like the Greek [myth] about the sun.|私は太陽についてのギリシャ神話が好きだ。
+1260|Many people came to his [funeral].|多くの人が彼の葬式に来た。
+1261|She believes her grandfather is in [heaven].|彼女は祖父が天国にいると信じている。
+1262|His [faith] in God is strong.|彼の神への信仰は厚い。
+1263|This mountain is a [sacred] place.|この山は神聖な場所だ。
+1264|No one can escape their [fate].|だれも自分の運命から逃れられない。
+1265|He believed it was his [destiny] to be king.|彼は王になるのが自分の運命だと信じていた。
+1266|I heard a [rumor] that she is leaving.|彼女が辞めるといううわさを聞いた。
+1267|Guess the meaning of the word from the [context].|文脈から単語の意味を推測しなさい。
+1268|This book explains English [usage].|この本は英語の語法を説明している。
+1269|I read a [biography] of Helen Keller.|私はヘレン・ケラーの伝記を読んだ。
+1270|Romeo and Juliet is a famous [tragedy].|ロミオとジュリエットは有名な悲劇だ。
+1271|It is only a [superstition] that black cats bring bad luck.|黒猫が不運をもたらすというのは迷信にすぎない。
+1272|Please sign this [document].|この書類に署名してください。
+1273|She has a good [command] of English.|彼女は英語を自由に操る力がある。
+1274|He is [fluent] in three languages.|彼は3か国語が流暢だ。
+1275|I drew a [cartoon] for the school newspaper.|私は学校新聞に漫画をかいた。
+1276|There is a [statue] of a dog in front of the station.|駅前に犬の像がある。
+1277|He played a popular [tune] on the piano.|彼はピアノで人気の曲を弾いた。
+1278|I bought this cup as a [souvenir] of Kyoto.|京都の土産としてこのカップを買った。
+1279|She teaches the traditional [craft] of making paper.|彼女は紙すきという伝統工芸を教えている。
+1280|A gorilla is a large [ape].|ゴリラは大きな類人猿だ。
+1281|The farmer keeps fifty [cattle].|その農場主はウシを50頭飼っている。
+1282|She studies the [ecology] of the forest.|彼女は森の生態を研究している。
+1283|This [species] of bird lives only in Okinawa.|この種の鳥は沖縄だけに生息している。
+1284|Birds build nests by [instinct].|鳥は本能で巣を作る。
+1285|Please don't [feed] the pigeons.|ハトに食べ物を与えないでください。
+1286|These birds [breed] in spring.|これらの鳥は春に繁殖する。
+1287|Most fish [reproduce] by laying eggs.|ほとんどの魚は卵を産んで繁殖する。
+1288|Many rare animals [inhabit] this island.|多くの珍しい動物がこの島に生息している。
+1289|Let's sit in the [shade] of that tree.|あの木の日陰に座ろう。
+1290|It hardly rains in the [desert].|砂漠ではほとんど雨が降らない。
+1291|This [path] leads to the lake.|この道は湖に通じている。
+1292|We walked along a mountain [trail].|私たちは山道を歩いた。
+1293|A small [stream] runs through the village.|小さな小川が村を流れている。
+1294|The ship passed through the Suez [Canal].|その船はスエズ運河を通った。
+1295|Mt. Fuji is a [volcano].|富士山は火山だ。
+1296|A thick [layer] of snow covered the ground.|厚い雪の層が地面を覆っていた。
+1297|Gases in the [atmosphere] keep the earth warm.|大気中の気体が地球を暖かく保っている。
+1298|The sun sank below the [horizon].|太陽が水平線の下に沈んだ。
+1299|The moon is a [satellite] of the earth.|月は地球の衛星だ。
+1300|He grew up in a [rural] area.|彼は田舎の地域で育った。
+1301|Rivers [flow] into the sea.|川は海に流れ込む。
+1302|The snow will [melt] in spring.|春になると雪は溶ける。
+1303|Wood can [float] on water.|木は水に浮かぶことができる。
+1304|A stone will [sink] in water.|石は水に沈む。
+1305|This [chemical] is dangerous to humans.|この化学物質は人間にとって危険だ。
+1306|The plane ran out of [fuel].|飛行機は燃料が切れた。
+1307|A [ray] of light came through the window.|一筋の光線が窓から差し込んだ。
+1308|We cannot live without [oxygen].|私たちは酸素なしでは生きられない。
+1309|A [cell] is the basic unit of life.|細胞は生命の基本単位だ。
+1310|Eye color is decided by a [gene].|目の色は遺伝子によって決まる。
+1311|A water [molecule] has two hydrogen atoms.|水の分子には水素原子が2つある。
+1312|Water is a [compound] of hydrogen and oxygen.|水は水素と酸素の化合物だ。
+1313|A rainbow is a natural [phenomenon].|虹は自然現象だ。
+1314|The students are working in the [laboratory].|学生たちは研究室で作業をしている。
+1315|We need a careful [analysis] of the data.|そのデータの注意深い分析が必要だ。
+1316|They will [launch] a rocket next week.|彼らは来週ロケットを打ち上げる。
+1317|They built a [nuclear] power plant.|彼らは原子力発電所を建設した。
+1318|Ice is water in a [solid] state.|氷は固体の状態の水だ。
+1319|A fever is a common [symptom] of the flu.|熱はインフルエンザによくある症状だ。
+1320|This medicine can [cure] the disease.|この薬はその病気を治療できる。
+1321|Heavy bags put a [strain] on your back.|重いかばんは背中に負担をかける。
+1322|He felt a pain in his [chest].|彼は胸に痛みを感じた。
+1323|I burned my [tongue] on the hot soup.|熱いスープで舌をやけどした。
+1324|Smoking can cause lung [cancer].|喫煙は肺がんを引き起こすことがある。
+1325|She had [surgery] on her knee.|彼女はひざの手術を受けた。
+1326|You look [pale]. Are you all right?|顔色が青白いよ。大丈夫？
+1327|I hope you [recover] soon.|早く回復するといいですね。
+1328|Good food will [nourish] your body.|よい食べ物は体に栄養を与える。
+1329|I have a [sore] throat.|のどが痛い。
+1330|I have a [pain] in my stomach.|おなかに痛み（苦痛）がある。
+1331|The nurse cleaned the [wound].|看護師は傷をきれいにした。
+1332|He had an operation on his left [lung].|彼は左の肺の手術を受けた。
+1333|She has good [vision].|彼女は視力がよい。
+1334|I am a [resident] of this city.|私はこの市の住人だ。
+1335|Walking the dog is part of my daily [routine].|犬の散歩は私の日課（毎日の決まりきった仕事）の一部だ。
+1336|I took a short [nap] after lunch.|昼食後に短い昼寝をした。
+1337|Every [household] has a TV.|どの世帯（所帯）にもテレビがある。
+1338|The truck was carrying a heavy [load].|そのトラックは重い荷を運んでいた。
+1339|I am interested in modern [architecture].|私は近代建築に興味がある。
+1340|There is a [pile] of books on the desk.|机の上に本の山（積み重ね）がある。
+1341|We studied the [structure] of the brain.|私たちは脳の構造を学んだ。
+1342|Don't stand near the [edge] of the cliff.|がけの端の近くに立ってはいけない。
+1343|Trust is an important [element] of friendship.|信頼は友情の重要な要素だ。
+1344|The [function] of the heart is to pump blood.|心臓の機能は血液を送り出すことだ。
+1345|The doctor checked his [internal] organs.|医者は彼の内臓（内部の器官）を調べた。
+1346|This bridge will [connect] the two islands.|この橋は2つの島をつなげるだろう。
+1347|Try to [relate] the story to your own life.|その話を自分の生活と関連づけてみなさい。
+1348|Many people [associate] summer with the sea.|多くの人は夏を海と関連づける（連想する）。
+1349|Please [stick] a stamp on the envelope.|封筒に切手を貼り付けてください。
+1350|She wants to [combine] work with travel.|彼女は仕事と旅行を結びつけたいと思っている。
+1351|We must [unite] to protect the earth.|地球を守るために私たちは団結しなければならない。
+1352|There is a [link] between smoking and cancer.|喫煙とがんの間には関連がある。
+1353|There is a strong [bond] between the two sisters.|その2人の姉妹には強いきずながある。
+1354|Old people sometimes suffer from social [isolation].|高齢者は時に社会的孤立に苦しむ。
+1355|I tied the box with [string].|私は箱をひもで縛った。
+1356|Can you [tie] your shoes by yourself?|自分で靴ひもを結べ（縛れ）ますか。
+1357|We need to [fix] the shelf to the wall.|棚を壁に固定する必要がある。
+1358|They will [suspend] a lamp from the ceiling.|彼らは天井からランプを吊るす。
+1359|The farmers [scatter] seeds in the field.|農民たちは畑に種をまき散らす。
+1360|Let's [release] the fish into the river.|その魚を川に放そう（解放しよう）。
+1361|Cars [emit] harmful gases.|車は有害なガスを排出する。
+1362|A [spectator] ran onto the field.|1人の観客がグラウンドに走り込んだ。
+1363|I visited a [relative] in Hokkaido.|北海道の親戚を訪ねた。
+1364|He became an American [citizen].|彼はアメリカ市民になった。
+1365|He is not a friend but an [acquaintance].|彼は友人ではなく知人だ。
+1366|She is a member of the student [committee].|彼女は生徒委員会の一員だ。
+1367|These songs are popular among country [folk].|これらの歌は田舎の人々の間で人気がある。
+1368|The [mayor] opened the new library.|市長が新しい図書館の開館を宣言した。
+1369|War is a crime against [humanity].|戦争は人類に対する罪だ。
+1370|Each [individual] has different needs.|個人にはそれぞれ異なる必要がある。
+1371|The new [semester] starts in April.|新しい学期は4月に始まる。
+1372|We learn about plants and animals in [biology].|私たちは生物学で動植物について学ぶ。
+1373|Plato is a great name in Greek [philosophy].|プラトンはギリシャ哲学の偉大な人物だ。
+1374|We used a world map in [geography] class.|私たちは地理の授業で世界地図を使った。
+1375|She studies child [psychology].|彼女は児童心理学を研究している。
+1376|I can't follow the [logic] of his argument.|彼の議論の論理についていけない。
+1377|Read the [instruction]s carefully.|指示を注意深く読みなさい。
+1378|Children need love and [discipline].|子どもには愛としつけが必要だ。
+1379|We must [address] this problem now.|私たちは今この問題に取り組まなければならない。
+1380|[Handle] this box with care.|この箱は注意して扱いなさい。
+1381|I'll [arrange] a car for you.|あなたのために車を手配します。
+1382|We need to [resolve] this problem peacefully.|私たちはこの問題を平和的に解決する必要がある。
+1383|They tried to [settle] the argument.|彼らはその論争を解決しようとした。
+1384|He learned to [cope] with stress.|彼はストレスに対処できるようになった。
+1385|We need a new [strategy] to win the game.|試合に勝つには新しい戦略が必要だ。
+1386|Let's try a different [approach] to the problem.|その問題に対して別の取り組み方を試そう。
+1387|He passed the test on his first [attempt].|彼は最初の試みで試験に合格した。
+1388|The police found a [clue] to the crime.|警察は犯罪の手がかりを見つけた。
+1389|Climbing the mountain was a big [challenge].|その山に登ることは大きな難問（挑戦）だった。
+1390|Be careful not to [bump] into the wall.|壁にぶつからないように気をつけて。
+1391|I saw the car [crash] into the wall.|私はその車が壁に激突するのを見た。
+1392|The balloon will [burst] if you put in too much air.|空気を入れすぎると風船は破裂する。
+1393|The bomb could [explode] at any time.|その爆弾はいつ爆発してもおかしくない。
+1394|The old bridge may [collapse].|その古い橋は崩壊するかもしれない。
+1395|The country is facing an economic [crisis].|その国は経済危機に直面している。
+1396|Global warming is a [threat] to polar bears.|地球温暖化はホッキョクグマにとって脅威だ。
+1397|Fear is the biggest [obstacle] to success.|恐れは成功への最大の障害だ。
+1398|I don't want to be a [burden] to my family.|私は家族の重荷になりたくない。
+1399|Some mushrooms contain [poison].|毒を含むキノコもある。
+1400|Too much sun can do [harm] to your skin.|日光を浴びすぎると肌に害を及ぼすことがある。
+1401|They planned to [rob] a bank.|彼らは銀行を襲う計画を立てた。
+1402|War can [deprive] children of education.|戦争は子どもから教育を奪うことがある。
+1403|Don't [sacrifice] your health for work.|仕事のために健康を犠牲にしてはいけない。
+1404|You could [drown] in this deep river.|この深い川では溺れ死ぬこともある。
+1405|The scientists will [examine] the rocks.|科学者たちはその岩を調査する。
+1406|The police will [investigate] the accident.|警察はその事故を調査するだろう。
+1407|They had to [search] the house for the key.|彼らは鍵を求めて家の中を捜さなければならなかった。
+1408|Nurses [monitor] the patient's heart rate.|看護師たちは患者の心拍数を監視している。
+1409|Dogs can [detect] smells that we cannot.|犬は私たちにわからないにおいを探知できる。
+1410|The police began an [inquiry] into the fire.|警察はその火事の調査を始めた。
+1411|They are trying to [trace] the missing boy.|彼らは行方不明の男の子を捜し出そうとしている。
+1412|Do you have any [proof] that he took it?|彼がそれを取ったという証拠はありますか。
+1413|Don't [invade] other people's privacy.|他人のプライバシーを侵害するな。
+1414|The police came to [arrest] the man.|警察はその男を逮捕しに来た。
+1415|Never [cheat] on a test.|テストで決してごまかしてはいけない。
+1416|The man was accused of [murder].|その男は殺人の罪で訴えられた。
+1417|She was a [witness] to the accident.|彼女はその事故の目撃者だった。
+1418|He spent ten years in [prison].|彼は刑務所で10年過ごした。
+1419|He took my words as an [insult].|彼は私の言葉を侮辱と受け取った。
+1420|We must protect children from [abuse].|私たちは子どもを虐待から守らなければならない。
+1421|The snake is the frog's natural [enemy].|ヘビはカエルの天敵だ。
+1422|The samurai carried a [sword].|その侍は剣（刀）を持っていた。
+1423|He was a [victim] of the war.|彼はその戦争の犠牲者だった。
+1424|There was a [conflict] between the two groups.|その2つの集団の間には対立があった。
+1425|Winning the final was a great [triumph].|決勝戦に勝ったことは大きな勝利だった。
+1426|The king wanted to [conquer] the whole world.|その王は全世界を征服したかった。
+1427|A few big companies [dominate] the market.|少数の大企業がその市場を支配している。
+1428|Ten teams will [compete] for the prize.|10チームがその賞をかけて競争する。
+1429|Don't [interfere] with my work.|私の仕事を邪魔しないで。
+1430|Nuclear energy is a [controversial] issue.|原子力は論争を招く問題だ。
+1431|It was [generous] of you to pay for us.|私たちの分まで払ってくれるなんて気前がよいですね。
+1432|Children are [curious] about everything.|子どもは何に対しても好奇心が強い。
+1433|This dog becomes [aggressive] when it is scared.|この犬はおびえると攻撃的になる。
+1434|I made a [stupid] mistake.|ばかな間違いをしてしまった。
+1435|She was [jealous] of her sister.|彼女は姉に嫉妬していた。
+1436|He is [modest] about his success.|彼は自分の成功について謙虚だ。
+1437|She was wearing a [brilliant] diamond ring.|彼女は輝くダイヤモンドの指輪をはめていた。
+1438|We had a [lively] discussion.|私たちは生き生きとした議論をした。
+1439|This sweater is made of [pure] wool.|このセーターは純粋な羊毛（純毛）でできている。
+1440|You are making [steady] progress.|あなたは着実な進歩をしている。
+1441|He wants a [stable] job.|彼は安定した仕事を求めている。
+1442|You can wear [casual] clothes to the party.|そのパーティーには気楽な（普段の）服を着てきていい。
+1443|She is very [mature] for her age.|彼女は年齢のわりにとても成熟している。
+1444|We saw a [magnificent] palace.|私たちは壮大な宮殿を見た。
+1445|He told us an [incredible] story.|彼は私たちに信じられない話をした。
+1446|She showed [genuine] interest in my work.|彼女は私の作品に心からの興味を示した。
+1447|This new phone is [superior] to the old one.|この新しい電話は古いものより優れている。
+1448|We stayed at a [luxury] hotel.|私たちは高級ホテルに泊まった。
+1449|She gave me a [negative] answer.|彼女は私に否定的な答えをした。
+1450|He gave only a [vague] answer.|彼は曖昧な答えしかしなかった。
+1451|This paper has a [rough] surface.|この紙は表面が粗い。
+1452|We had a [severe] winter last year.|昨年は冬が厳しかった。
+1453|Don't be so [passive]; say what you want.|そんなに受動的にならず、望みを言いなさい。
+1454|People used [primitive] tools in those days.|当時の人々は原始的な道具を使っていた。
+1455|It is [insane] to drive so fast.|そんなに速く運転するなんて正気でない。
+1456|There is something [odd] about his story.|彼の話にはどこか奇妙なところがある。
+1457|I had a [horrible] dream last night.|昨夜、とてもひどい夢を見た。
+1458|The people lived in [miserable] conditions.|人々は悲惨な状況で暮らしていた。
+1459|Don't be [cruel] to animals.|動物に残酷なことをするな。
+1460|That is a [ridiculous] idea.|それはばかげた考えだ。
+1461|There was a [nasty] smell in the kitchen.|台所で不快なにおいがした。
+1462|Glass is [delicate], so be careful.|ガラスは繊細だから、気をつけて。
+1463|Rice is the [principal] food in Japan.|米は日本の主要な食べ物だ。
+1464|Our [primary] goal is safety.|私たちの主な目標は安全だ。
+1465|Time is more [precious] than money.|時間はお金より貴重だ。
+1466|Water is [essential] for life.|水は生命に不可欠だ。
+1467|We are at a [critical] point in the project.|私たちはその事業の重大な局面にいる。
+1468|This is a [crucial] game for our team.|これは私たちのチームにとって重大な試合だ。
+1469|There is a [fundamental] difference between them.|それらの間には根本的な違いがある。
+1470|Our [ultimate] goal is world peace.|私たちの究極の目標は世界平和だ。
+1471|His question is not [relevant] to this topic.|彼の質問はこの話題と関連がない。
+1472|Safety is our first [priority].|安全が私たちの最優先だ。
+1473|His explanation was clear and [logical].|彼の説明は明快で論理的だった。
+1474|This is an [efficient] way to study.|これは能率的な勉強法だ。
+1475|Your request is quite [reasonable].|あなたの要望は十分に理にかなっている。
+1476|Try to make a [rational] decision.|理性的な決定をするようにしなさい。
+1477|It is [plain] that he is wrong.|彼が間違っているのは明白だ。
+1478|It is [obvious] that she is angry.|彼女が怒っているのは明白だ。
+1479|I have [vivid] memories of that day.|私にはその日の鮮明な記憶がある。
+1480|She has made [remarkable] progress.|彼女は注目すべき進歩を遂げた。
+1481|He is an [outstanding] player.|彼は傑出した選手だ。
+1482|I can't give you a [definite] answer now.|今は明確な答えを出せない。
+1483|There was a [marked] change in his attitude.|彼の態度に際立った変化があった。
+1484|What is all this [stuff] on the floor?|床の上にあるこの物は全部何？
+1485|I found a [fragment] of glass on the floor.|床にガラスの破片を見つけた。
+1486|The house is made of [brick].|その家はれんがでできている。
+1487|The flag is at the top of the [pole].|旗は棒（ポール）の先端にある。
+1488|Salt is a white [substance].|塩は白い物質だ。
+1489|Can you [identify] this bird?|この鳥の種類を特定できますか。
+1490|They sleep in [separate] rooms.|彼らは別々の部屋で寝る。
+1491|The students went back to their [respective] homes.|生徒たちはそれぞれの家に帰った。
+1492|Finish the test within the [given] time.|定められた時間内にテストを終えなさい。
+1493|Is there any [particular] book you want?|欲しい特定の本はありますか。
+1494|Friendship is based on [mutual] trust.|友情は相互の信頼に基づいている。
+1495|A meter is a [unit] of length.|メートルは長さの単位だ。
+1496|The [proportion] of women in the company is high.|その会社では女性の比率が高い。
+1497|We need a large [quantity] of water.|大量の水が必要だ。
+1498|What is the [volume] of this box?|この箱の容積はどのくらいですか。
+1499|Let's [calculate] the total cost.|総費用を計算しよう。
+1500|The store sells a wide [range] of goods.|その店は幅広い範囲の商品を売っている。
+1501|That question is beyond the [scope] of this book.|その問題はこの本の範囲を超えている。
+1502|They began the project on a large [scale].|彼らは大規模にその事業を始めた。
+1503|He spent an [enormous] amount of money.|彼は莫大なお金を使った。
+1504|There are [numerous] stars in the sky.|空には多くの星がある。
+1505|He has a [broad] knowledge of music.|彼は音楽の幅広い知識を持っている。
+1506|The Sahara is a [vast] desert.|サハラは広大な砂漠だ。
+1507|An elephant is a [huge] animal.|ゾウは巨大な動物だ。
+1508|The baby has [tiny] hands.|その赤ちゃんはとても小さな手をしている。
+1509|English is a [global] language.|英語は世界的な言語だ。
+1510|Music is a [universal] language.|音楽は普遍的な言語だ。
+1511|This elevator carries a [maximum] of ten people.|このエレベーターは最大限10人まで運べる。
+1512|What [sort] of music do you like?|どんな種類の音楽が好きですか。
+1513|Show me the [content]s of your bag.|かばんの中身を見せなさい。
+1514|We have no [alternative] but to wait.|待つよりほかに代わりの手段がない。
+1515|The [contrast] between light and shadow is beautiful.|光と影の対比が美しい。
+1516|You [resemble] your mother.|あなたはお母さんに似ている。
+1517|Beauty is an [abstract] idea.|美は抽象的な概念だ。
+1518|The school's [annual] festival is in September.|その学校の年に1度の祭りは9月にある。
+1519|This magazine covers [current] events.|この雑誌は最新の出来事を扱っている。
+1520|I like [contemporary] music.|私は現代の音楽が好きだ。
+1521|This is only a [temporary] solution.|これは一時的な解決策にすぎない。
+1522|He is looking for a [permanent] job.|彼は永久的な（正規の）仕事を探している。
+1523|She gave a [brief] explanation.|彼女は手短な説明をした。
+1524|We were surprised by the [rapid] change.|私たちはその急速な変化に驚いた。
+1525|My [initial] plan was to go by car.|私の最初の計画は車で行くことだった。
+1526|Please call me [immediately].|すぐに私に電話してください。
+1527|I'll cook. [Meanwhile], please set the table.|私が料理をする。その間に食卓の準備をして。
+1528|The [deadline] for the report is Friday.|報告書の締め切りは金曜日だ。
+1529|The training [session] lasts two hours.|その研修の時間（期間）は2時間だ。
+1530|We live in the [era] of the Internet.|私たちはインターネットの時代に生きている。
+1531|The town has changed a lot in the last [decade].|その町はこの10年で大きく変わった。
+1532|Of tea and coffee, I prefer the [former].|紅茶とコーヒーなら、私は前者のほうが好きだ。
+1533|We had to [postpone] the game because of rain.|雨のため試合を延期しなければならなかった。
+1534|This [region] is famous for its wine.|この地域はワインで有名だ。
+1535|He works in the business [district].|彼はビジネス地区で働いている。
+1536|They crossed the [border] into Mexico.|彼らは国境を越えてメキシコに入った。
+1537|We could hear [distant] thunder.|遠い雷の音が聞こえた。
+1538|She lives in a [remote] village.|彼女は遠く離れた村に住んでいる。
+1539|I took a [domestic] flight to Sapporo.|私は札幌まで国内線に乗った。
+1540|The hotel is [locate]d near the beach.|そのホテルは浜辺の近くに位置している。
+1541|Books [occupy] most of the room.|本が部屋の大部分を占めている。
+1542|High mountains [surround] the village.|高い山々がその村を取り囲んでいる。
+1543|I wear this dress only on a special [occasion].|このドレスは特別な場合にだけ着る。
+1544|The police are looking into the [incident].|警察はその出来事を調べている。
+1545|I will never give up under any [circumstance]s.|どんな状況でも私は決してあきらめない。
+1546|No one could predict the [outcome] of the game.|だれも試合の結果を予測できなかった。
+1547|It is [rare] to see snow in this area.|この地域で雪を見るのは珍しい。
+1548|I have an [urgent] message for you.|あなたに緊急の伝言があります。
+1549|Death is [inevitable].|死は避けられない。
+1550|Our meeting was purely [accidental].|私たちの出会いは全くの偶然だった。
+1551|The players looked [tense] before the game.|試合前、選手たちは張り詰めた様子だった。
+1552|Stay [calm] and walk to the exit.|落ち着いて出口まで歩きなさい。
+1553|The movie was so [dull] that I fell asleep.|その映画は退屈で、寝てしまった。
+1554|There was an [awkward] silence.|ぎこちない沈黙があった。
+1555|We climbed a [steep] hill.|私たちは険しい丘を登った。
+1556|The river is [shallow] here, so we can walk across.|ここは川が浅いので、歩いて渡れる。
+1557|I have a [spare] key at home.|家に余分な（予備の）鍵がある。
+1558|Your room is a [mess]!|あなたの部屋は散らかっている（乱雑だ）。
+1559|There is a [shortage] of doctors in this area.|この地域では医師が不足している。
+1560|This is a new [method] of teaching.|これは新しい教育方法だ。
+1561|Television is a powerful [medium].|テレビは強力な（情報伝達の）手段だ。
+1562|You must think about the [consequence]s of your actions.|自分の行動の結果について考えなければならない。
+1563|Learning a language is a long [process].|言語の習得は長い過程だ。
+1564|This room is used for food [storage].|この部屋は食料の貯蔵に使われている。
+1565|The hospital has modern [equipment].|その病院には最新の設備がある。
+1566|This [device] can measure your heart rate.|この装置は心拍数を測定できる。
+1567|The train is the fastest [means] of transportation here.|ここでは電車が最も速い交通手段だ。
+1568|I [intend] to study law at university.|私は大学で法律を学ぶつもりだ。
+1569|You should [aim] for the top.|頂点を狙うべきだ。
+1570|We need an [objective] opinion.|私たちには客観的な意見が必要だ。
+1571|What was the [motive] for the crime?|その犯罪の動機は何だったのか。
+1572|He [deliberately] broke the window.|彼は故意に窓を割った。
+1573|I [nearly] missed the train.|もう少しで（ほとんど）電車に乗り遅れるところだった。
+1574|The success was [largely] due to her efforts.|その成功は大部分は彼女の努力のおかげだった。
+1575|He spent the [entire] day in bed.|彼は丸1日（1日の全て）をベッドで過ごした。
+1576|I have [absolute] trust in you.|私はあなたに絶対的な信頼を置いている。
+1577|I heard a [faint] sound from the next room.|隣の部屋からかすかな音が聞こえた。
+1578|There is a [subtle] difference between the two colors.|その2つの色にはかすかな違いがある。
+1579|The country has [abundant] natural resources.|その国には豊富な天然資源がある。
+1580|There was a [tremendous] noise outside.|外ですさまじい音がした。
+1581|She has an [extraordinary] memory.|彼女は並外れた記憶力を持っている。
+1582|We need [adequate] food and water.|私たちには十分な食料と水が必要だ。
+1583|Do we have [sufficient] time to finish it?|それを終えるのに十分な時間がありますか。
+1584|I could [barely] hear his voice.|彼の声がかろうじて聞こえた。
+1585|He [eventually] found his lost key.|彼は最終的になくした鍵を見つけた。
+1586|The trip takes [approximately] three hours.|その移動にはおおよそ3時間かかる。
+1587|Buses run [frequently] in this city.|この都市ではバスが頻繁に走っている。
+1588|He [seldom] eats meat.|彼はめったに肉を食べない。
+1589|[Apparently], they are moving to Tokyo.|見たところ、彼らは東京に引っ越すようだ。
+1590|A friend in need is a friend [indeed].|困ったときの友こそ実際に（本当の）友だ。
+1591|It was [merely] a joke.|それは冗談にすぎなかった。
+1592|The rain stopped [altogether] in the evening.|晩には雨は完全にやんだ。
+1593|It was raining. [Nevertheless], we went out.|雨が降っていた。それにもかかわらず私たちは出かけた。
+1594|We must finish this [somehow].|何らかの方法でこれを終えなければならない。
+1595|He didn't study and [thus] failed the exam.|彼は勉強せず、それゆえ試験に落ちた。
+1596|The test was [pretty] easy.|そのテストはまあまあ簡単だった。
+1597|Anyone can join, [regardless] of age.|年齢とは無関係に、だれでも参加できる。
+1598|[Despite] the rain, the game continued.|雨にもかかわらず、試合は続いた。
+1599|We flew to London [via] Paris.|私たちはパリ経由でロンドンに飛んだ。
+1600|You will be late [unless] you hurry.|急ぐ場合を除いて（急がないと）遅れるよ。
