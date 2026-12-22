@@ -33,13 +33,14 @@ export function weakness(sid: string){
   return wrong/QUESTIONS[sid].data.length*100+100-stageMastery(sid).pct;
 }
 /* ---------- 教材ごとの迷宮 ---------- */
-export interface HallInfo { id: string; title: string; subject: string; range: string; href: string; sids: string[]; kind: 'test' | 'main' | 'past'; test: ReturnType<typeof testPrepCategories>[number] | null; base: number }
+export interface HallInfo { id: string; title: string; subject: string; range: string; href: string; sids: string[]; world: 'study' | 'test'; kind: 'test' | 'main' | 'past'; test: ReturnType<typeof testPrepCategories>[number] | null; base: number }
 /* 教科の内容に合わせて、最初の景色（石の回廊・青い洞窟・森の遺跡・炎の炉・星の塔）を変える。 */
 export function hallBase(subject: string){
   const looks: [RegExp,number][]=[[/歴史|国語/,2],[/生物/,1],[/化学|工業/,3],[/電気/,4],[/数学/,0],[/LEAP/,1],[/英語/,4]];
   return looks.find(([pattern])=>pattern.test(subject))?.[1] ?? 0;
 }
-/* 教材の一覧。教科ごとに1つ。範囲の決まったテスト対策は、教科から分けて専用の迷宮にする。 */
+/* 教材の一覧。ふだんの学習（study）は教科ごとに1つ。
+   範囲の決まったテスト対策は、教科から分けて「テスト対策の世界」（test）の迷宮にする。 */
 export function hallList(today=todayStr()): HallInfo[] {
   const categories=testPrepCategories(today), hidden=new Set(categories.filter(item=>item.hidden).map(item=>item.subject));
   const claimed=new Set<string>(), out: HallInfo[]=[];
@@ -49,13 +50,14 @@ export function hallList(today=todayStr()): HallInfo[] {
     if(!unit)return;
     // 終わったテストの単元は、教科の迷宮からも進めるように戻す。
     if(!item.past)unit.sids.forEach(sid=>claimed.add(sid));
-    add({id:unit.id,title:item.title,subject:unit.subject,range:item.range,href:item.href,sids:unit.sids,test:item,kind:item.evergreen?'main':item.past?'past':'test'});
+    add({id:unit.id,title:item.title,subject:unit.subject,range:item.range,href:item.href,sids:unit.sids,test:item,world:'test',kind:item.evergreen?'main':item.past?'past':'test'});
   });
   subjectList().filter(subject=>!hidden.has(subject)).forEach(subject=>{
     const item=categories.find(entry=>entry.subject===subject && !entry.unitId) || null, soon=!!item && !item.evergreen && !item.past;
-    const named=!!item && (soon || !item.keepSubject);
+    // keepSubject＝教科そのものがテスト範囲。名前も世界も、ふだんの教科のままにする。
+    const named=!!item && !item.keepSubject;
     add({id:'subject:'+subject,title:named?item.title:subject,subject,range:named?item.range:'',href:item?.href || subjectHash(subject),
-      sids:stagesOfSubject(subject).filter(sid=>!claimed.has(sid)),test:item,kind:soon?'test':item?.past && !item.keepSubject?'past':'main'});
+      sids:stagesOfSubject(subject).filter(sid=>!claimed.has(sid)),test:item,world:named?'test':'study',kind:!named?'main':soon?'test':item.past?'past':'main'});
   });
   return out;
 }

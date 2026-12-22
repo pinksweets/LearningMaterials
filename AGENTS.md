@@ -39,7 +39,7 @@ node tools/verify-data-append-only.mjs <ベースgit ref>   # 省略時は origi
 
 ### 画面遷移（2階層ナビゲーション）
 
-`renderHome()`（`js/views/home.ts`）＝ホーム（最上部＝いまの教材の迷宮の続きへ1タップ／「迷宮をえらぶ」＝教材ごとの迷宮のカード／学習ログ・今日の復習・図鑑・設定。おすすめの選び方は `js/views/start.ts` の `startCandidates` と `dungeon-study.ts` の `suggestedHall`。**学習する単元を先に指定させない**こと。「学習中にする／完了にする」は任意の整理機能で、開いたときだけ描画する）→ `renderSubjectHome(subject)`（`js/views/subject.ts`）＝教科ホーム（その教科のステージのみ、`group` 変化点に `.groupHead`）→ `renderQuestion()`（`js/views/quiz.ts`）→ `renderResult()`（`js/views/results.ts`）。戻り先の教科は専用のモジュール変数では保持せず、その場で `QUESTIONS[c.sid].subject`（`c` は現在のプレイセッション `state.cur`）から都度導出する：stage/boss の結果・中断は直前の教科ホームへ、review・図鑑はホームへ戻る。stage の結果画面には「次のステージへ」（`nextStageAfter`）を出す。
+`renderHome()`（`js/views/home.ts`）＝ホーム（最上部＝いまの教材の迷宮の続きへ1タップ／「迷宮をえらぶ」＝教材ごとの迷宮のカード。「ふだんの学習の世界」と「テスト対策の世界」に分ける／学習ログ・今日の復習・図鑑・設定。おすすめの選び方は `js/views/start.ts` の `startCandidates` と `dungeon-study.ts` の `suggestedHall`。**学習する単元を先に指定させない**こと。「学習中にする／完了にする」は任意の整理機能で、開いたときだけ描画する）→ `renderSubjectHome(subject)`（`js/views/subject.ts`）＝教科ホーム（その教科のステージのみ、`group` 変化点に `.groupHead`）→ `renderQuestion()`（`js/views/quiz.ts`）→ `renderResult()`（`js/views/results.ts`）。戻り先の教科は専用のモジュール変数では保持せず、その場で `QUESTIONS[c.sid].subject`（`c` は現在のプレイセッション `state.cur`）から都度導出する：stage/boss の結果・中断は直前の教科ホームへ、review・図鑑はホームへ戻る。stage の結果画面には「次のステージへ」（`nextStageAfter`）を出す。
 
 ### 問題タイプ（8種）と採点
 
@@ -64,7 +64,7 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 `js/dungeon.ts`（ルール。DOM・state・問題データに依存せず、乱数は引数）／`js/views/dungeon-study.ts`（出題の選択・テスト7日前の範囲切り替え）／`js/views/dungeon.ts`（画面）。場面は `state.dungeon.run.phase` だけで決まり、`renderDungeon()` が振り分ける。問題の描画・採点は `quiz.ts` を `mode:'dungeon'` の1問セッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。採点時に結果と次の `phase` を確定して保存する（表示中に閉じても進行が失われない）。補助（賢者の書庫）は理解するまで続き、ダメージと時間制限を入れない。試験日は単元の `exam:{title,date,endDate,range}` で登録する。
 
-教材1つが迷宮1つ（`hallList()`）。id は教科が `subject:教科名`、専用のテスト対策が単元 id。`state.dungeon` は `at`（いまの迷宮）と `run`（その途中の冒険）を持ち、ほかの迷宮の途中・最高記録・出発点は `halls[id]` に預ける。移動は必ず `moveToHall()` を通す（途中の冒険を消さないため）。かけら・強化・宝箱は `meta` で全迷宮共通。出題・復習・リベンジは選んだ教材の範囲だけにする。前の版の途中データは `dungeonSave()` で引き継ぐので、保存形式を変えたら古いデータでも開いて続けられることを確かめる。
+教材1つが迷宮1つ（`hallList()`）。id は教科が `subject:教科名`、専用のテスト対策が単元 id。`world` で「ふだんの学習」（study）と「テスト対策」（test）を分ける（`unitId` 付き、または `keepSubject` でないテスト対策が test）。`state.dungeon` は `at`（いまの迷宮）と `run`（その途中の冒険）を持ち、ほかの迷宮の途中・最高記録・出発点は `halls[id]` に預ける。移動は必ず `moveToHall()` を通す（途中の冒険を消さないため）。かけら・強化・宝箱は `meta` で全迷宮共通。出題・復習・リベンジは選んだ教材の範囲だけにする。前の版の途中データは `dungeonSave()` で引き継ぐので、保存形式を変えたら古いデータでも開いて続けられることを確かめる。
 
 描画は canvas：`js/dungeon-art.ts`（素材の座標表）／`dungeon-terrain.ts`（地形の焼き込みと水面・溶岩）／`dungeon-scene.ts`（地図・灯り・カメラ）／`dungeon-stage.ts`（戦闘・拠点・書庫などの場面）。拡大は整数倍だけにし、影と光はディザで段階をつける（半透明のぼかしを混ぜるとドット絵が崩れる）。結果は採点時に確定済みで、演出は後追いなので、演出の途中で閉じても進行は失われない。`prefers-reduced-motion` では揺れ・点滅・画面の開閉を止める。
 

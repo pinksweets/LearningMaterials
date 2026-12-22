@@ -6,7 +6,7 @@ import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
 import { QUESTIONS } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
-import { dungeonSave } from '../_site/js/views/dungeon.js';
+import { dungeonSave, hallShelfHtml } from '../_site/js/views/dungeon.js';
 import { testPrepCategories, examUnitCategories } from '../_site/js/views/home.js';
 import { activeExams, pickTheme, hallList, hallById, hallOf, hallProgress, currentStage, suggestedHall, scopeSids, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
 import { createLocalStorage } from './helpers/env.js';
@@ -319,4 +319,19 @@ test('教材ごとに景色が変わり、敵と番人もそれに合う',()=>{
   assert.equal(run.base,2);assert.equal(D.biomeIndex(5,run.base),2);
   assert.equal(run.map.mobs.find(mob=>mob.role==='boss').sprite,newRun(1,15).map.mobs.find(mob=>mob.role==='boss').sprite);
   D.enterFloor(run,6,theme(),random(1));assert.equal(D.biomeIndex(run.floor,run.base),3);
+});
+
+test('テスト対策は「テスト対策の世界」に、教科は「ふだんの学習の世界」に分かれる',()=>{
+  const halls=hallList(TODAY), test=halls.filter(hall=>hall.world==='test'), study=halls.filter(hall=>hall.world==='study');
+  assert.ok(study.length && study.every(hall=>hall.id.startsWith('subject:') && !/テスト/.test(hall.title)));
+  assert.ok(test.length && test.every(hall=>/テスト/.test(hall.title)));
+  const ids=html=>[...html.matchAll(/data-hall="([^"]+)"/g)].map(match=>match[1]), split=today=>{
+    const html=hallShelfHtml(today), a=html.indexOf('id="world-study"'), b=html.indexOf('id="world-test"');
+    return {first:a<b?'study':'test',study:ids(a<b?html.slice(a,b):html.slice(a)),test:ids(a<b?html.slice(b):html.slice(b,a))};
+  };
+  const now=split(TODAY);
+  assert.equal(now.first,'study');
+  assert.deepEqual(now.study.sort(),study.map(hall=>hall.id).sort());assert.deepEqual(now.test.sort(),test.map(hall=>hall.id).sort());
+  state.testDates={'group:mafs1':addDays(TODAY,7)};
+  assert.equal(split(TODAY).first,'test','テストが近いときは先に出す');
 });

@@ -89,6 +89,9 @@ export function examNoticeHtml(today=todayStr()){
 /* ---------- ホームの入口 ---------- */
 /* 「期末テスト対策｜歴史」は、迷宮の名前として読めるように「歴史（期末テスト対策）」にする。 */
 export function hallTitle(hall: HallInfo){return plainSubject(hall.title).replace(/^([^｜]*テスト対策)｜(.+)$/,'$2（$1）');}
+/* 迷宮は、ふだんの学習とテスト対策の2つの世界に分ける。 */
+export function worldTitle(world: HallInfo['world']){return world==='test'?'テスト対策の世界':'ふだんの学習の世界';}
+export function worldTagHtml(world: HallInfo['world']){return `<span class="worldTag ${world}">${icon(world==='test'?'target':'book')}${worldTitle(world)}</span>`;}
 /* いま攻略している単元。攻略した直後は、次の階で進む単元を指す。 */
 export function hallStage(hall: HallInfo){
   const sid=hallRun(hall.id)?.map.theme.sid;
@@ -109,7 +112,7 @@ export function dungeonBannerHtml(today=todayStr()){
   const detail=exam?`${exam.title}（${exam.days?'あと'+exam.days+'日':'期間中'}）の特訓中`:sid?'つぎは「'+QUESTIONS[sid].title+'」':'全単元を踏破！ 苦手を見直そう';
   return `<section class="dgBanner" aria-label="いまの迷宮">
     <button class="dgEnter" id="dungeonEnter" type="button" data-hall="${escapeAttr(hall.id)}"><canvas id="dgStage" aria-hidden="true"></canvas>
-      <span class="dgEnterText"><small>${escapeHtml(hallTitle(hall))}の迷宮</small><strong>${hallStepLabel(hall.id) || '冒険に出る'}</strong><span>${exam?icon('target'):''}${escapeHtml(detail)}</span><span class="dgEnterBar">攻略 ${cleared}/${total}単元<i><em style="transform:scaleX(${cleared/total})"></em></i></span></span></button>
+      <span class="dgEnterText">${worldTagHtml(hall.world)}<small>${escapeHtml(hallTitle(hall))}の迷宮</small><strong>${hallStepLabel(hall.id) || '冒険に出る'}</strong><span>${exam?icon('target'):''}${escapeHtml(detail)}</span><span class="dgEnterBar">攻略 ${cleared}/${total}単元<i><em style="transform:scaleX(${cleared/total})"></em></i></span></span></button>
     <a class="dgCampLink" href="#/dungeon/camp">${icon('camp',2)}<b>拠点</b><small>かけら ${meta.shards}${chestReady()?'<br>宝箱あり':''}</small></a>
   </section>`;
 }
@@ -126,20 +129,34 @@ export function hallCardHtml(hall: HallInfo,today=todayStr()){
         <span class="hallSum">攻略 ${cleared}/${total}単元${last?'　｜　前回 '+daysAgoLabel(last,today):''}</span><b>${step_ || '迷宮に入る'}</b></span></button>
     <a class="hallList" href="${escapeAttr(hall.href)}" aria-label="${escapeAttr(hallTitle(hall)+'の問題一覧')}">問題一覧・まなぶ・模試</a></article>`;
 }
+/* 世界ごとの棚。テストが7日以内にあるときだけ、テスト対策の世界を先に出す。 */
 export function hallShelfHtml(today=todayStr()){
   const recent=(hall: HallInfo)=>hall.sids.reduce((last,sid)=>Math.max(last,stageLastStudied(sid)),0);
   // テストが近い教材、最近取り組んだ教材の順。どちらでもなければ登録順。
   const halls=hallList(today).filter(hall=>!hallIsClosed(hall)).map((hall,index)=>({hall,index,exam:hallExam(hall,today)?.days ?? 99,last:recent(hall),test:hall.kind==='test'?0:1}))
     .sort((a,b)=>a.exam-b.exam || a.test-b.test || b.last-a.last || a.index-b.index).map(item=>item.hall);
   const cards=(list: HallInfo[])=>list.map(hall=>hallCardHtml(hall,today)).join(''), past=halls.filter(hall=>hall.kind==='past');
+  const now=halls.filter(hall=>hall.kind!=='past'), near=now.some(hall=>hall.world==='test' && hallExam(hall,today));
+  const about={study:'教科ごとの迷宮。学校の授業に合わせて、こつこつ進めよう。',test:'テストの範囲だけを集めた迷宮。テスト前はここで仕上げよう。'};
+  const worlds=(near?['test','study']:['study','test']) as HallInfo['world'][];
+  const worldHtml=(world: HallInfo['world'])=>{
+    const list=now.filter(hall=>hall.world===world), old=world==='test'?past:[];
+    if(!list.length && !old.length)return '';
+    return `<section class="hallWorld ${world}" id="world-${world}" aria-labelledby="worldTitle-${world}">
+      <header><h3 id="worldTitle-${world}">${icon(world==='test'?'target':'book',1.5)}${worldTitle(world)}</h3><p>${about[world]}</p></header>
+      <div class="hallGrid">${cards(list)}</div>
+      ${old.length?`<details class="hallPast"><summary>過去のテスト対策の迷宮<span>${old.length}件</span></summary><div class="hallGrid">${cards(old)}</div></details>`:''}
+    </section>`;
+  };
   return `<section class="hallShelf" id="hallShelf" aria-label="教材の迷宮をえらぶ">
     <h2>迷宮をえらぶ</h2><p>教材ごとに1つの迷宮になっているよ。どれも途中から続けられる。</p>
-    <div class="hallGrid">${cards(halls.filter(hall=>hall.kind!=='past'))}</div>
-    ${past.length?`<details class="hallPast"><summary>過去のテスト対策の迷宮<span>${past.length}件</span></summary><div class="hallGrid">${cards(past)}</div></details>`:''}
+    <div class="worldJump">${worlds.map(world=>`<button type="button" class="${world}" data-world="${world}">${icon(world==='test'?'target':'book')}${worldTitle(world)}<small>${now.filter(hall=>hall.world===world).length}</small></button>`).join('')}</div>
+    ${worlds.map(worldHtml).join('')}
   </section>`;
 }
 export function bindDungeonBanner(){
   document.querySelectorAll<HTMLElement>('[data-hall]').forEach(button=>button.addEventListener('click',()=>leaveStage(()=>enterHall(button.dataset.hall))));
+  document.querySelectorAll<HTMLElement>('[data-world]').forEach(button=>button.addEventListener('click',()=>document.getElementById('world-'+button.dataset.world)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));
   showStage({kind:'gate',biome:0,quiet:true});
 }
 /* 教材のページから、その教材の迷宮へ入るボタン。 */
@@ -231,7 +248,7 @@ export function renderMap(run: Run){
     <canvas id="dgMap" tabindex="0" role="application" aria-label="迷宮の地図。行きたい場所をタップ、または矢印キーで移動。スペースキーでおまかせ"></canvas>
     <header class="dgTop"><div class="dgVitals dgPanel" id="dgMeters">${metersHtml(run)}</div>
       <div class="dgPlace dgPanel"><h1>${floorName(run.floor)}<small>${BIOMES[biomeIndex(run.floor,run.base)]}${map.boss?'・ボスの間':''}</small></h1>
-        <p class="${theme.exam?'isExam':''}">${theme.exam?`${icon('target')}<b>${escapeHtml(theme.exam.title)}　${theme.exam.days?'あと'+theme.exam.days+'日':'期間中'}</b><br>`:''}${icon('book')}${escapeHtml(theme.title)}</p><p class="dgRouteNow">${escapeHtml(hallTitle(hall))}の迷宮　攻略 ${progress.cleared}/${progress.total}</p></div>
+        <p class="${theme.exam?'isExam':''}">${theme.exam?`${icon('target')}<b>${escapeHtml(theme.exam.title)}　${theme.exam.days?'あと'+theme.exam.days+'日':'期間中'}</b><br>`:''}${icon('book')}${escapeHtml(theme.title)}</p><p class="dgRouteNow ${hall.world}">${hall.world==='test'?icon('target'):''}${escapeHtml(hallTitle(hall))}の迷宮　攻略 ${progress.cleared}/${progress.total}</p></div>
       <div class="dgCorner"><button class="dgKey square" id="dgMenuOpen" type="button" aria-label="手帳をひらく">${icon('menu')}</button><canvas id="dgMini" width="${map.w*4}" height="${map.h*4}" aria-hidden="true"></canvas><div id="dgSealBox">${sealHtml(run)}</div></div></header>
     <footer class="dgBottom"><p class="dgLog dgPanel" id="dgLog" role="status">${escapeHtml(run.log)}</p><div class="dgActions" id="dgActions">${mapActionsHtml(run)}</div></footer>
     ${menuHtml(run)}</div>`);
@@ -653,7 +670,7 @@ export function chestReward(){return 10+Math.min(10,state.streak)*2;}
 export function helpHtml(){
   return `<ul><li>行きたい場所をタップすると歩くよ。敵にふれると戦闘だ。</li><li>迷ったら「おまかせで進む」。次に行く場所まで歩いてくれるよ。</li><li><b>正解がこうげき</b>。3問続けて正解するとダメージアップ。</li>
     <li>歩くと灯りがへる。<b>正解すると灯りがともる</b>よ。0になると体力がへる。</li><li>敵をたおして封印をとくと、次の階へ進める。</li>
-    <li>わからない時は賢者へ。ダメージなしで教わって、理解できたら先へ進めるよ。</li><li>教材ごとに1つの迷宮。単元の問題を全部正解すると、次の単元の階へ進めるよ。</li><li>5階ごとのボスをたおすと、次からその先を出発点にできる。</li></ul>`;
+    <li>わからない時は賢者へ。ダメージなしで教わって、理解できたら先へ進めるよ。</li><li>教材ごとに1つの迷宮。教科の「ふだんの学習の世界」と、範囲をしぼった「テスト対策の世界」に分かれているよ。単元の問題を全部正解すると、次の単元の階へ進めるよ。</li><li>5階ごとのボスをたおすと、次からその先を出発点にできる。</li></ul>`;
 }
 export function renderDungeonCamp(){
   const save_=dungeonSave(), {meta,run}=save_, today=todayStr(), live=run && run.phase!=='dead';
@@ -663,7 +680,7 @@ export function renderDungeonCamp(){
   const next=place.checkpoint+1, nextBoss=(Math.floor(place.checkpoint/5)+1)*5;
   openScreen(`<div class="dungeonScreen dgCamp">
     <nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>› 拠点</span></nav>
-    ${stageHtml('camp',`<header class="dgCampHead"><h1>${escapeHtml(hallTitle(hall))}の迷宮</h1><p>${icon('trophy')}最高記録 ${place.best?floorName(place.best)+'突破':'これから'}<br>${icon('skull')}次のボス ${floorName(nextBoss)}</p></header><p class="dgPurse dgPanel">${icon('gem')}<b>${meta.shards}</b><small>かけら</small></p>`)}
+    ${stageHtml('camp',`<header class="dgCampHead">${worldTagHtml(hall.world)}<h1>${escapeHtml(hallTitle(hall))}の迷宮</h1><p>${icon('trophy')}最高記録 ${place.best?floorName(place.best)+'突破':'これから'}<br>${icon('skull')}次のボス ${floorName(nextBoss)}</p></header><p class="dgPurse dgPanel">${icon('gem')}<b>${meta.shards}</b><small>かけら</small></p>`)}
     ${examNoticeHtml(today)}
     <button class="btn dgGo" id="campGo" type="button">${live?floorName(run.floor)+'のつづきへ':floorName(next)+'から冒険に出る'}</button>
     <div class="dgCampSub">${!live&&place.checkpoint?'<button class="fallbackLink" id="campFirst" type="button">地下1階から始める</button>':''}<a class="fallbackLink" href="#home">ほかの教材の迷宮をえらぶ</a></div>
