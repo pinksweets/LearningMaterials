@@ -81,9 +81,11 @@ export interface Unit {
   lesson?: LessonCard[];
   lessonMath?: boolean;
   focus?: boolean;
+  /* 試験日。書いておくと、テスト対策とホームの候補に自動で載り、7日前から迷宮がこの範囲に切り替わる。 */
+  exam?: { title: string; date: string; endDate?: string; range?: string };
 }
 
-export type SessionMode = 'stage' | 'review' | 'boss' | 'practice' | 'leap-speed';
+export type SessionMode = 'stage' | 'review' | 'boss' | 'practice' | 'leap-speed' | 'dungeon';
 export type SessionResult = 'normal' | 'victory' | 'defeat';
 export interface Answer {
   correct: boolean;
@@ -129,6 +131,7 @@ export interface Session {
   shuffledCorrect?: number;
   leapSession?: import('./leap-study.js').LeapSession;
   leapRecorded?: boolean;
+  dungeonMessage?: string;
 }
 
 export interface QuestionStats {
@@ -150,4 +153,18 @@ export type MaterialStatus = 'available' | 'studying' | 'completed';
 export interface MaterialSubjectPanel extends HTMLDetailsElement {
   _materialSearchActive?: boolean;
   _materialWasOpen?: boolean;
+}
+
+export interface TestPrepItem {
+  subject: string;
+  title: string;
+  range: string;
+  added: number;
+  evergreen?: boolean;
+  date?: string;
+  endDate?: string;
+  keepSubject?: boolean;
+  unitId?: string;
+  href?: string;
+  hidden?: boolean;
 }

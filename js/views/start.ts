@@ -74,7 +74,7 @@ export function startCandidates(today=todayStr(),limit=4){
   categories.filter(item=>!item.hidden && !item.evergreen && !item.past)
     .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:b.added-a.added)
     .forEach(item=>{
-      const units=catalog.filter(unit=>unit.subject===item.subject && unit.open);
+      const units=catalog.filter(unit=>unit.subject===item.subject && (!item.unitId || unit.id===item.unitId) && unit.open);
       const started=units.filter(unit=>unit.lastAt>0).sort(byRecent)[0];
       add(started || units.find(unit=>/テスト/.test(unit.group+unit.title)) || units[0],'test',item);
     });

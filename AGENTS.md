@@ -60,6 +60,10 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 設定不要・初期状態でON。端末ごとの学習者コードは `autoLearnerCode()` が自動で決めて `learning-quest-report-config-v1`（`v:2`）に保存する。利用者に設定を要求する変更は入れない（設定が必要だと使われなかった経緯がある）。OFFにできるのはホーム末尾の設定欄だけ。
 
+### 探究の迷宮（ローグライク）
+
+`js/dungeon.ts`（ルール。DOM・state・問題データに依存せず、乱数は引数）／`js/views/dungeon-study.ts`（出題の選択・テスト7日前の範囲切り替え）／`js/views/dungeon.ts`（画面）。場面は `state.dungeon.run.phase` だけで決まり、`renderDungeon()` が振り分ける。問題の描画・採点は `quiz.ts` を `mode:'dungeon'` の1問セッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。採点時に結果と次の `phase` を確定して保存する（表示中に閉じても進行が失われない）。補助（賢者の書庫）は理解するまで続き、ダメージと時間制限を入れない。試験日は単元の `exam:{title,date,endDate,range}` で登録する。
+
 ## PWA 運用
 
 ### 任意の学習実績収集
