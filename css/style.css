@@ -761,7 +761,7 @@ body:has(.dungeonScreen){background:#0f0c18;}
 .dgAidHead b{font:1.15rem/1.4 var(--dot);color:var(--gold);}
 .dgAidHead small{font-size:.94rem;}
 .dgAidHead small+small{color:var(--jade);}
-.dungeonScreen .tag{font-size:.9rem;border-radius:0;border-color:#4c4354;background:#2a2438;}
+.dungeonScreen .tag{padding:3px 2px;border:0;background:none;font-size:.9rem;cursor:default;}
 .dungeonScreen .swipeHint{font-size:.9rem;color:var(--dim);}
 .dungeonScreen .mxwrap .opt{min-height:88px;font-size:1.9rem;}
 .dungeonScreen .qtext{font-size:1.25rem;line-height:1.75;}
@@ -782,9 +782,11 @@ body:has(.dungeonScreen){background:#0f0c18;}
 .dungeonScreen #nextWrap{display:grid;gap:14px;margin:16px 3px 6px;}
 .dungeonScreen .quizTools{margin:14px 3px;}
 .dungeonScreen .quizTools .btn{min-height:44px;font-size:.84rem;padding:6px 14px 10px;}
-@media(min-width:900px) and (orientation:landscape){
+/* 答えたあとの「次へ」は、窓が低くても必ず見える位置に留める。 */
+.dungeonScreen #nextWrap:not(:empty){position:sticky;bottom:0;z-index:4;padding:10px 0;background:#1e1a2b;}
+@media(min-width:720px) and (orientation:landscape){
   .wrap:has(.dgQuiz){padding-top:12px;padding-bottom:12px;}
-  .dgQuiz{grid-template-columns:minmax(330px,40%) minmax(0,1fr);gap:22px;}
+  .dgQuiz{grid-template-columns:minmax(270px,38%) minmax(0,1fr);gap:22px;}
   /* 問題の札は場面と同じ高さまでのばし、下に空きを残さない。 */
   .dgAsk{display:flex;flex-direction:column;min-height:calc(100dvh - 24px);}
   .dgAsk>.card{flex:1;display:flex;flex-direction:column;}
@@ -793,13 +795,20 @@ body:has(.dungeonScreen){background:#0f0c18;}
   .dgQuiz>.dgStageBox{position:sticky;top:21px;height:calc(100dvh - 48px);max-height:900px;margin:9px;}
   .dgQuiz .dgMeters{grid-template-columns:1fr 1fr;}
 }
-@media(max-width:899px),(orientation:portrait){
+@media(max-width:719px),(orientation:portrait){
   .dgQuiz>.dgStageBox{position:sticky;top:0;z-index:5;height:clamp(200px,27dvh,330px);margin:0 9px 14px;}
   .dgStageBox.battle canvas{bottom:56px;height:calc(100% - 56px);}
   .dgStageBox .dgBattleFoot{left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,46%);align-items:center;height:56px;background:#14111f;}
   .dgFoe small .dgPips{display:none;}
   .dgStageBox .dgHint{margin:0;padding:4px 14px;background:none;line-height:1.4;}
   .dgStageBox.battle .dgMeters{padding:4px 14px;border:0;}
+}
+/* パソコンの低い窓では、選択肢の間をつめて4つとも見えるようにする。 */
+@media(max-height:720px){
+  .dungeonScreen .opt{margin:6px 0;padding:9px 16px 12px;}
+  .dgAsk .opt:not(.mxwrap .opt){min-height:48px;}
+  .dungeonScreen .qtext{margin:4px 0 10px;font-size:1.12rem;line-height:1.5;}
+  .dungeonScreen #nextWrap{margin:10px 3px 0;gap:8px;}
 }
 @media(max-width:560px){
   .dgQuiz>.dgStageBox{height:clamp(190px,27dvh,240px);}

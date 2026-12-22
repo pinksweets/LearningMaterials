@@ -408,6 +408,12 @@ export function bindDungeonNext(wrap: HTMLElement,q: ActiveQuestion){
       save();leaveStage(renderDungeon);
     });
   }
+  // 解説が画面の下に隠れたままだと、押しても反応がないように見える。見える位置まで送る。
+  const explain=document.getElementById('fb'), over=explain?.getBoundingClientRect?.();
+  if(over){
+    const room=window.innerHeight-wrap.getBoundingClientRect().height-12, shift=Math.min(over.bottom-room,over.top-(innerWidth<720||innerHeight>innerWidth?(document.querySelector('.dgStageBox')?.getBoundingClientRect().bottom||0):0)-12);
+    if(shift>0)window.scrollBy?.({top:shift,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
   // 正誤の集計（updateQStat）が済んだあとなので、ここでクリアと称号を判定できる。
   const sid=q._key.split('-')[0];
   if(state.cur.answer.correct && syncStageClear(sid))toast('「'+QUESTIONS[sid].title+'」の問題を全部突破！ ステージクリア！');
