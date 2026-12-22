@@ -6,9 +6,11 @@ import { QUESTIONS, studyUnitById } from '../_site/js/content.js';
 import { studyUnitHash, subjectHash, addDays } from '../_site/js/utils.js';
 import { testPrepCategories } from '../_site/js/views/home.js';
 import {
-  startCandidates, startPanelHtml, subjectShelf, subjectShelfHtml, unitNextStage, stageStartHash,
+  startCandidates, startPanelHtml, unitNextStage, stageStartHash,
   nextStageAfter, daysAgoLabel, resumableSession
 } from '../_site/js/views/start.js';
+import { dungeonBannerHtml, hallShelfHtml } from '../_site/js/views/dungeon.js';
+import { hallList } from '../_site/js/views/dungeon-study.js';
 import { createLocalStorage } from './helpers/env.js';
 
 const TODAY='2026-11-11';
@@ -34,11 +36,10 @@ test('何も指定していない初回でも、最初の候補と教材一覧�
   assert.equal(candidates[0].sid,'m1s1');
   assert.equal(candidates[0].href,'#/stage/m1s1/1');
   assert.equal(new Set(candidates.map(item=>item.subjectTitle)).size,candidates.length,'初回は教科を重ねずに並べる');
-  const html=startPanelHtml(AFTER_TESTS,0);
-  assert.match(html,/<a class="startMain" data-start="next" href="#\/stage\/m1s1\/1"/);
-  assert.doesNotMatch(html,/id="reviewBtn"/);
-  assert.match(startPanelHtml(AFTER_TESTS,7),/id="reviewBtn"[^>]*>🔁 今日の復習（7問）/);
-  const shelf=subjectShelfHtml(AFTER_TESTS);
+  assert.match(dungeonBannerHtml(AFTER_TESTS),/id="dungeonEnter" type="button" data-hall="subject:📐 数学Ⅰ"/);
+  assert.equal(startPanelHtml(0),'','途中の問題も復習もなければ何も出さない');
+  assert.match(startPanelHtml(7),/id="reviewBtn"[^>]*>🔁 今日の復習（7問）/);
+  const shelf=hallShelfHtml(AFTER_TESTS);
   assert.ok(shelf.includes(`href="${subjectHash('📐 数学Ⅰ')}"`));
   assert.ok(shelf.includes(`href="${subjectHash('📘 LEAP Basic 必携英単語')}"`));
 });
@@ -56,7 +57,7 @@ test('最近取り組んだ単元の続きが先頭に来て、クリア済み�
   // 途中のステージ（未クリア）が最新なら、そのステージをもう一度。
   markStageStudied('tr5',at('2026-11-11',9));
   assert.equal(unitNextStage(studyUnitById('math1:trigonometry')),'tr5');
-  assert.match(startPanelHtml(AFTER_TESTS,0),/data-start="next" href="#\/(?:stage\/tr5\/1|lesson\/tr5)"/);
+  assert.ok(dungeonBannerHtml(AFTER_TESTS).includes(QUESTIONS.tr5.title),'迷宮も同じ単元の続きから');
 });
 
 test('レッスン未読のステージは「まなぶ」から、既読なら問題から始まる',()=>{
@@ -95,15 +96,15 @@ test('これから・期間中のテスト対策は最優先で、終わった�
   assert.equal(startCandidates('2026-11-24')[0].reason,'test','11/24当日も対象');
   assert.equal(startCandidates('2026-11-24')[0].subjectTitle,'11/24 英語小テスト対策');
   assert.equal(startCandidates(AFTER_TESTS)[0].id,'math1:trigonometry');
-  const during=subjectShelf('2026-11-09'), after=subjectShelf(AFTER_TESTS);
+  const kinds=today=>Object.groupBy(hallList(today),hall=>hall.kind), during=kinds('2026-11-09'), after=kinds(AFTER_TESTS);
   const expected=['11/10 英語小テスト対策','11/17 英語小テスト対策','11/24 英語小テスト対策'];
-  assert.deepEqual(during.tests.filter(entry=>expected.includes(entry.title)).map(entry=>entry.title),expected);
-  assert.equal(after.tests.length,0);
+  assert.deepEqual(during.test.filter(entry=>expected.includes(entry.title)).map(entry=>entry.title).sort(),expected);
+  assert.equal(after.test,undefined);
   assert.ok(after.past.some(entry=>entry.title==='11/10 英語小テスト対策'));
   assert.ok(after.past.some(entry=>entry.title==='11/17 英語小テスト対策'));
   assert.ok(after.past.some(entry=>entry.title==='11/24 英語小テスト対策'));
   assert.ok(after.past.every(entry=>!entry.test.hidden),'非表示にした9月の対策は一覧にも出さない');
-  assert.match(subjectShelfHtml(AFTER_TESTS),/<details class="shelfPast">/);
+  assert.match(hallShelfHtml(AFTER_TESTS),/<details class="hallPast">/);
 });
 
 test('「学習中にする」で指定した単元は候補に入り、途中のステージがあれば「続きから」が最優先',()=>{
@@ -114,13 +115,13 @@ test('「学習中にする」で指定した単元は候補に入り、途中�
   assert.equal(ids[0],'math1:trigonometry','新しく取り組んだ単元が先');
   state.cur=session('njz1',2);
   assert.equal(resumableSession().sid,'njz1');
-  const html=startPanelHtml(AFTER_TESTS,0);
+  const html=startPanelHtml(0);
   assert.match(html,/<a class="startMain" data-start="resume" href="#\/stage\/njz1\/3"/);
   assert.match(html,/3問目から再開/);
   // 完了にした単元の途中経過はホームに出さない。
   setStudyMaterialStatus('math1:quadratics','completed');
   assert.equal(resumableSession(),null);
-  assert.match(startPanelHtml(AFTER_TESTS,0),/data-start="next"/);
+  assert.equal(startPanelHtml(0),'');
 });
 
 test('結果画面の「次へ」は同じ単元の未クリア、なければ次のおすすめを返す',()=>{
@@ -134,14 +135,12 @@ test('結果画面の「次へ」は同じ単元の未クリア、なければ�
   assert.ok(!unit.sids.includes(other.sid));
 });
 
-test('教材一覧は全ステージを終えた教科を隠し、取り組んだ教科に「前回」を出す',()=>{
+test('迷宮の一覧は、終えた教材に「踏破」を付けて残し、取り組んだ教材に「前回」を出す',()=>{
   markStageStudied('s1',at('2026-11-10'));
-  const html=subjectShelfHtml(TODAY);
-  assert.match(html,/📜 歴史総合[\s\S]*?前回 きのう/);
-  const before=subjectShelf(TODAY).main.map(entry=>entry.subject);
-  assert.ok(before.includes('📜 歴史総合'));
-  Object.keys(QUESTIONS).filter(sid=>QUESTIONS[sid].subject==='📜 歴史総合').forEach(sid=>{state.stageCleared[sid]=true;});
-  assert.ok(!subjectShelf(TODAY).main.map(entry=>entry.subject).includes('📜 歴史総合'));
+  const card=()=>hallShelfHtml(TODAY).split('<article').find(html=>html.includes('data-hall="subject:📜 歴史総合"'));
+  assert.match(card(),/前回 きのう/);assert.doesNotMatch(card(),/踏破/);
+  hallList(TODAY).find(hall=>hall.id==='subject:📜 歴史総合').sids.forEach(sid=>{state.stageCleared[sid]=true;});
+  assert.match(card(),/踏破/);
 });
 
 test('旧セーブ（stageLastAtなし）は回答履歴から最後に学習した日を推定し、保存後はそのまま復元する',()=>{

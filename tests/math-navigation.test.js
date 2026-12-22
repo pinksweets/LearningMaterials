@@ -60,17 +60,16 @@ beforeEach(()=>{
 });
 
 test('単元未指定のホームは選ばなくてもすぐ始められ、指定後は学習中メニューをログ・設定より先に置く（DOMスタブ）',()=>{
-  const first=startCandidates(todayStr())[0];
-  assert.ok(first,'未指定でも開始候補がある');
+  assert.ok(startCandidates(todayStr())[0],'未指定でも開始候補がある');
   renderHome();
-  // 何も指定していなくても、1タップで始めるボタンと教材一覧が出る。単元の整理欄は閉じたまま。
-  assert.ok(screen.innerHTML.includes(`<a class="startMain" data-start="next" href="${first.href}"`));
-  assert.match(screen.innerHTML,/class="shelfCard"/);
+  // 何も指定していなくても、1タップで迷宮に入るボタンと、教材ごとの迷宮の一覧が出る。単元の整理欄は閉じたまま。
+  assert.match(screen.innerHTML,/id="dungeonEnter" type="button" data-hall="[^"]+"/);
+  assert.match(screen.innerHTML,/class="hallEnter"/);
   assert.doesNotMatch(/<details\b[^>]*id="materialManager"[^>]*>/.exec(screen.innerHTML)[0],/\bopen\b/);
   assert.doesNotMatch(screen.innerHTML,/class="studyMaterials"/);
   assert.doesNotMatch(screen.innerHTML,/class="studyMaterialLink"/);
-  assert.ok(screen.innerHTML.indexOf('class="startPanel"')<screen.innerHTML.indexOf('class="shelf"'));
-  assert.ok(screen.innerHTML.indexOf('class="shelf"')<screen.innerHTML.indexOf('class="studyPanel"'));
+  assert.ok(screen.innerHTML.indexOf('id="dungeonEnter"')<screen.innerHTML.indexOf('class="hallShelf"'));
+  assert.ok(screen.innerHTML.indexOf('class="hallShelf"')<screen.innerHTML.indexOf('class="studyPanel"'));
   setStudyMaterialStatus('math1:quadratics','studying');
   setStudyMaterialStatus('stage:lbp1c1w1','studying');
   renderHome();
@@ -173,7 +172,7 @@ test('単元URLは指定Week・Courseだけを開き、グループ・数学章�
   assert.match(screen.innerHTML,/data-math-stage="qi10"/);
   assert.doesNotMatch(screen.innerHTML,/data-math-stage="m1s1"|data-math-stage="tr2"/);
   window.location.hash=studyUnitHash('stage:missing');renderUrlScreen(true);
-  assert.equal(window.location.hash,'#home');assert.match(screen.innerHTML,/class="startPanel"/);
+  assert.equal(window.location.hash,'#home');assert.match(screen.innerHTML,/class="dgBanner"/);
 });
 
 test('選択中グループの結果からは単元へ戻り、最終ステージのクリア後はホームでその単元を隠す（DOMスタブ）',()=>{

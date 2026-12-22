@@ -13,6 +13,8 @@ import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from "./results.js";
 import { reportCompletion } from './reporting.js';
+import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels } from './dungeon.js';
+import { icon } from '../dungeon-art.js';
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
 import { syncScreenHash, subjectHash, mathChapterHash } from '../utils.js';
@@ -85,24 +87,25 @@ export function renderQuestion(){
   const q=c.list[c.i];
   const renderMath = !q.plainText && (isVisualMath(q._key) || q.strictNumeric);
   const text = value => q.plainText ? escapeHtml(value) : renderMath ? mathText(value) : value;
-  const sourceSid = c.mode==='review' && q._key ? q._key.split('-')[0] : c.sid;
+  const sourceSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   const leapEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const preAnswerLeapEntry = leapEntry && shouldShowLeapWordBeforeAnswer(q) ? leapEntry : null;
   const num=c.i+1, total=c.list.length;
   const pct=Math.round((c.i)/total*100);
   const isBoss = c.mode==='boss';
+  const dungeon = c.mode==='dungeon';
   const mock = isMockExam(c);
   initRewardProgress(c);
   syncBossTension(isBoss);
-  const timeAttackOn = isBoss ? true : !q.examPractice && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
+  const timeAttackOn = isBoss ? true : !dungeon && !q.examPractice && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
 
-  const hud=`<div class="hud">
+  const hud=dungeon?dungeonHudHtml(c):`<div class="hud">
     <span class="chip">${c.title}</span>
     <span class="chip">Q <span class="em">${num}</span>/${total}</span>
     ${mock?`<span class="chip">${examTotal(c)}点満点・採点は最後</span><span class="chip">この問題 ${q.points}点</span>`:`<span class="chip">スコア <span class="em" id="quizScore">${c.score}</span></span><span class="chip combo" id="quizCombo">🔥 ${c.combo}</span>`}
   </div>
   <div class="progress"><div class="bar" style="width:${pct}%"></div></div>`;
-  const rewardHud = mock?'':rewardHudHtml(c,isBoss);
+  const rewardHud = mock||dungeon?'':rewardHudHtml(c,isBoss);
 
   const bossHud = isBoss ? `<div class="bossHud">
       <div class="bossRow">
@@ -212,7 +215,7 @@ export function renderQuestion(){
   }
 
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
-  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">💡 ヒント</button>
+  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
   body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${text(q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
@@ -221,21 +224,23 @@ export function renderQuestion(){
   // まなぶ→とく：レッスン付き単元では問題の途中でもカードを読み返せる（減点なし・遷移なし）
   const stageInfo=QUESTIONS[sourceSid];
   const lessonPeek = hasLesson(stageInfo) && c.mode!=='boss' && !mock
-    ? `<details class="lessonPeek"><summary>📖 もう一度みる（レッスンカード）</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
-  const nav=subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
-  const backLabel=c.mode==='review'?'ホームへ':chapter?chapter.title+'の単元一覧へ':subject===MATH1_PREP_SUBJECT?'テスト対策の単元一覧へ':'単元一覧へ';
+    ? `<details class="lessonPeek"><summary>${dungeon?icon('book'):'📖 '}もう一度みる（レッスンカード）</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
+  const nav=dungeon?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><span>探究の迷宮</span><span>› ${escapeHtml(QUESTIONS[sourceSid].title)}</span></nav>`:subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
+  const backLabel=dungeon?dungeonQuestionLabels().back:c.mode==='review'?'ホームへ':chapter?chapter.title+'の単元一覧へ':subject===MATH1_PREP_SUBJECT?'テスト対策の単元一覧へ':'単元一覧へ';
   app().innerHTML="";
-  app().appendChild(el(`<div>${nav}<div class="card">${hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
+  // 迷宮では、場面（敵や賢者）を問題の横に並べる。
+  app().appendChild(el(`<div${dungeon?' class="dungeonScreen dgQuiz"':''}>${dungeon?hud+'<div class="dgAsk">':''}${nav}<div class="card">${dungeon?'':hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
     ${q.speech?`<button class="btn secondary" id="examSpeak" type="button">🔊 英語を聞く</button>${q.reading?`<details class="sepReading"><summary>読み方のヒント</summary>${escapeHtml(q.reading)}<p class="muted">カタカナは目安。音声をまねしてみよう。</p></details>`:''}`:''}
     ${hintHtml}
     ${lessonPeek}
-    ${q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
+    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
     <div class="fb" id="fb"></div>
     <div id="nextWrap"></div>
   </div>
-  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}（途中保存）</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button></div>
+  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${dungeon?'':'（途中保存）'}</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button></div>
   <div id="shareFallback" hidden><label>問題のリンク<input id="shareUrl" readonly></label></div>
-  </div>`));
+  ${dungeon?'</div>':''}</div>`));
+  if(dungeon)bindDungeonStage();
 
   if(lessonPeek && stageInfo.lesson.some(card=>card.guidedExample||card.explorer))mountLessonActivities(app(),stageInfo.lesson);
   const examSpeak=(document.getElementById('examSpeak') as HTMLButtonElement | null);
@@ -250,8 +255,11 @@ export function renderQuestion(){
     finishQuestion(false,q,{correctText:choice || (Array.isArray(q.a)?q.a.join(' / '):String(q.a))});
   });
 
+  document.getElementById('sageBtn')?.addEventListener('click',()=>{if(!c._locked)askDungeonSage(q);});
+
   document.getElementById('quitBtn').addEventListener('click',()=>{
     {
+      if(dungeon){stopSpeech();retreatDungeon();return;}
       saveQuestionDraft();
       stopTimer();
       stopBossTension();
@@ -274,7 +282,7 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    ht.textContent='💡 '+q.hint;
+    ht.textContent=(dungeon?'':'💡 ')+q.hint;
     ht.style.display='block';
     hintBtn.disabled=true;
   });
@@ -591,7 +599,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   stopTimer(); // 採点確定時点で必ずタイマー停止（時間切れ経路も含め二重に保証）
   const mock=isMockExam(c);
   if(!mock)playAnswerSound(isCorrect);
-  const sourceSid = c.mode==='review' && q._key ? q._key.split('-')[0] : c.sid;
+  const sourceSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   const leapFeedbackEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const leapSpeechFeedback = leapFeedbackEntry && leapFeedbackEntry.headword
     ? `<div class="quizSpeechPrompt" aria-live="polite">🔊 声に出して読もう：<strong lang="en">${escapeHtml(leapFeedbackEntry.headword)}</strong></div>` : "";
@@ -607,7 +615,9 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     speedBonus = Math.round(c._timeLeft/c._timeLimit*10);
   }
 
-  if(mock){
+  if(c.mode==='dungeon'){
+    c.dungeonMessage=answerDungeon(isCorrect,q);
+  }else if(mock){
     c.score+=examAward(q,isCorrect);
     if(isCorrect)c.correct++;
     else c.wrongThisRun.push(q);
@@ -656,7 +666,8 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
 
   // 1問ごとの成績＋間隔反復スケジュールを更新（復習・ボス戦でも共通）
   if(q._key)updateQStat(q._key,isCorrect);
-  const logSid = c.mode==='review' && q._key ? q._key.split('-')[0] : c.sid;
+  const logSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
+  if(c.mode==='dungeon')markStageStudied(logSid);
   recordStudyAnswer(isCorrect, QUESTIONS[logSid]&&QUESTIONS[logSid].subject, c.mode);
   // ホームの「つづき」に出す順番のため、通常・ボス戦で取り組んだステージの時刻を残す。
   if(c.mode==='stage'||c.mode==='boss')markStageStudied(c.sid);
@@ -673,8 +684,8 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   }
 
   // Queue the completed set immediately, even before the learner presses 結果を見る.
-  if(c.mode!=='boss' && c.i===c.list.length-1)reportCompletion(c);
-  renderSavedAnswer(q,true);
+  if(!['boss','dungeon'].includes(c.mode) && c.i===c.list.length-1)reportCompletion(c);
+  renderSavedAnswer(q,c.mode!=='dungeon');
 }
 
 export function saveQuestionDraft(){
@@ -705,12 +716,13 @@ export function renderSavedAnswer(q,keepFeedback=false){
   // 回答後・途中保存からの復元の両方で図を表示。模擬中には答えを出さない。
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);
   if(!isMockExam(c) && q.supportGraph && !fb.innerHTML.includes('data-quadratic-feedback'))fb.innerHTML+=`<section data-quadratic-feedback><h3>答えた後に、グラフで確かめよう</h3>${q.supportGraph.label?`<p>${escapeHtml(q.supportGraph.label)}</p>`:''}${graphSvg(q.supportGraph)}</section>`;
+  if(c.mode==='dungeon')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace('⭕ ','');
   const score=document.getElementById('quizScore'),combo=document.getElementById('quizCombo');
   if(score)score.textContent=String(c.score);
   if(combo)combo.textContent='🔥 '+c.combo;
   const reward=document.querySelector?.('.rewardHud');
   if(reward)reward.outerHTML=rewardHudHtml(c,c.mode==='boss');
-  document.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>('.opt,#inputAns,.fillInput,select[data-sel],#inputCheck,#sujiCheck,#fillCheck,#kumiCheck,#nenpyoCheck,#junbanCheck,#examUnknown,#fallbackToChoice,.arrows button').forEach(node=>node.disabled=true);
+  document.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>('.opt,#inputAns,.fillInput,select[data-sel],#inputCheck,#sujiCheck,#fillCheck,#kumiCheck,#nenpyoCheck,#junbanCheck,#examUnknown,#sageBtn,#fallbackToChoice,.arrows button').forEach(node=>node.disabled=true);
   if(isMockExam(c)){
     fb.className='fb show';
     fb.innerHTML='<div class="head">回答を受け付けたよ</div><div class="exp">正解と解説は、最後の結果画面で確認しよう。</div>';
@@ -724,6 +736,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
   }));
   const nw=document.getElementById('nextWrap');
   nw.innerHTML='';                       // 二重生成防止
+  if(c.mode==='dungeon'){bindDungeonNext(nw,q);return;}
   const last = c.i>=c.list.length-1;
   const nextBtn=el(`<button class="btn" id="nextBtn">${last?'結果を見る 🏁':'次の問題へ →'}</button>`);
   nw.appendChild(nextBtn);

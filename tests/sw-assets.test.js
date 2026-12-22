@@ -44,7 +44,7 @@ test("sw.js の ASSETS が、キャッシュすべき全アセットと過不足
   assert.ok(assetsMatch, "sw.js に `const ASSETS = [...];` が見つからない");
   const assets = new Set([...assetsMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]));
 
-  const expected = new Set(["./", "./index.html", "./manifest.webmanifest", "./css/style.css"]);
+  const expected = new Set(["./", "./index.html", "./manifest.webmanifest", "./css/style.css", "./css/dungeon-dot.woff2"]);
 
   const iconsDir = path.join(ROOT, "icons");
   if (existsSync(iconsDir)) {

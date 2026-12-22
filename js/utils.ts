@@ -38,6 +38,8 @@ export function parseRoute(hash: string){
     if(parts.length===3 && parts[1]==='lesson')return {type:'lesson',sid:decodeURIComponent(parts[2])};
     if(parts.length===4 && ['question','stage'].includes(parts[1]) && /^[1-9]\d*$/.test(parts[3]))return {type:parts[1],sid:decodeURIComponent(parts[2]),index:Number(parts[3])-1};
     if(parts.length===5 && parts[1]==='learn' && ['2026-09-11','2026-09-15'].includes(parts[2]) && /^[0-3]$/.test(parts[3]) && /^[0-4]$/.test(parts[4]))return {type:'learn',date:parts[2],group:Number(parts[3]),index:Number(parts[4])};
+    if(hash==='#/dungeon')return {type:'dungeon'};
+    if(hash==='#/dungeon/camp')return {type:'dungeon-camp'};
     if(['#/collection','#/session','#/result','#/practice-result'].includes(hash))return {type:hash.slice(2)};
   }catch{/* Malformed percent encoding is an invalid link. */}
   return {type:'invalid'};

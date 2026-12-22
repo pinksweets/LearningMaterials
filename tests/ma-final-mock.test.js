@@ -10,7 +10,7 @@ import {state} from '../_site/js/state.js';
 import {finishQuestion, renderSavedAnswer} from '../_site/js/views/quiz.js';
 import {examResultHtml} from '../_site/js/views/results.js';
 import {testPrepCategories, renderTestPrepPanel} from '../_site/js/views/home.js';
-import {subjectShelfHtml} from '../_site/js/views/start.js';
+import {hallShelfHtml} from '../_site/js/views/dungeon.js';
 import {createLocalStorage} from './helpers/env.js';
 
 const practice=[...triangles,...circles];
@@ -57,11 +57,11 @@ test('期末専用入口は未指定の日付を作らず、8ステージだけ�
   assert.ok(html.includes(`href="${item.href}"`));
   assert.match(html,/期末テスト対策｜数学A/);
   assert.match(html,/クリア 0\/8/);
-  assert.match(subjectShelfHtml('2026-11-23'),/期末テスト対策｜数学A/);
-  assert.ok(subjectShelfHtml('2026-11-23').includes(`href="${item.href}"`));
+  assert.match(hallShelfHtml('2026-11-23'),/数学A（期末テスト対策）/);
+  assert.ok(hallShelfHtml('2026-11-23').includes(`href="${item.href}"`));
   state.studyMaterials[item.unitId]='completed';
   assert.ok(!renderTestPrepPanel('2026-11-23').includes(item.title));
-  assert.ok(!subjectShelfHtml('2026-11-23').includes(item.title));
+  assert.ok(!hallShelfHtml('2026-11-23').includes('数学A（期末テスト対策）'));
   assert.match(renderTestPrepPanel('2026-11-23'),/10\/13〜19 中間テスト対策｜数学A/);
   state.studyMaterials={};
 });

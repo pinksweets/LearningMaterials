@@ -1,4 +1,4 @@
-import type { MaterialSubjectPanel } from "../types.js";
+import type { MaterialSubjectPanel, TestPrepItem } from "../types.js";
 import { el, app, toast, escapeAttr, escapeHtml, todayStr, addDays, syncScreenHash, subjectHash, studyUnitHash } from "../utils.js";
 import { stopTimer } from "../timer.js";
 import { appendReportingSettings } from './reporting.js';
@@ -20,18 +20,30 @@ import {
   stagesOfSubject,
   stageLastStudied
 } from "../state.js";
-import { CARDS, totalQuestionCount, MATH1_PREP_SUBJECT, studyUnitList } from "../content.js";
+import { CARDS, QUESTIONS, STAGE_ORDER, totalQuestionCount, MATH1_PREP_SUBJECT, studyUnitList } from "../content.js";
 import { LEAP_DAILY_TARGET, LEAP_BASIC_SUBJECT } from "../leap-study.js";
 import { activeStudyMaterials, studyMaterialsHtml, materialManagerHtml, materialManagerClosedHtml, bindMaterialActions } from './materials.js';
 import { renderCollection } from "./collection.js";
 import { startReview } from "./quiz.js";
-import { startPanelHtml, subjectShelfHtml } from './start.js';
+import { startPanelHtml } from './start.js';
+import { dungeonBannerHtml, hallShelfHtml, bindDungeonBanner } from './dungeon.js';
 import { septemberSubject } from "./september.js";
 import { september15Subject } from "./september15.js";
 
+/* 単元データの exam（試験日）から、テスト対策の項目を自動で作る。画面側の一覧に書き足さなくてよい。 */
+export function examUnitCategories(registered: { subject: string; unitId?: string }[]): TestPrepItem[] {
+  if(!STAGE_ORDER.some(sid=>QUESTIONS[sid].exam))return [];
+  return studyUnitList().flatMap((unit,index)=>{
+    const exam=unit.sids.map(sid=>QUESTIONS[sid].exam).find(Boolean);
+    if(!exam || registered.some(item=>item.unitId===unit.id || (!item.unitId && item.subject===unit.subject)))return [];
+    return [{subject:unit.subject,title:exam.title,date:exam.date,endDate:exam.endDate,added:1000+index,keepSubject:true,unitId:unit.id,href:studyUnitHash(unit.id),range:exam.range||unit.title}];
+  });
+}
+/* あとから入れた試験日（任意）を、日付のないテスト対策に当てはめる。試験が終わったら元の扱いに戻す。 */
+export function testDateId(item: { subject: string; unitId?: string }){return item.unitId || item.subject;}
 export function testPrepCategories(today=todayStr()){
   // 追加順を明示し、新しく追加した対策から表示する。日付は年も固定する。
-  return [
+  const registered: TestPrepItem[]=[
     {subject:'🧬 生物基礎 visual',title:'期末テスト対策｜生物基礎',evergreen:true,added:21,keepSubject:true,unitId:'group:bfs1',href:studyUnitHash('group:bfs1'),range:'対策プリント2枚｜自律神経・ホルモン・血糖調節・免疫｜要点レッスン＋練習60問＋復習模試34問・100点'},
     {subject:'🛠️ 工業技術基礎',title:'期末テスト対策｜工業技術基礎',evergreen:true,added:20,href:studyUnitHash('group:itfs1'),range:'対策プリント7枚｜床センサー・電子部品・GPIO・MicroPython・カラーコード｜要点レッスン＋練習80問＋模試34問・100点'},
     {subject:'🇬🇧 英語 期末テスト対策',title:'期末テスト対策｜英語',evergreen:true,added:19,href:studyUnitHash('group:efs1'),range:'Lesson 6〜10（写真p.20〜29）｜完了形・助動詞｜要点レッスン＋練習50問＋復習模試35問・100点'},
@@ -53,7 +65,11 @@ export function testPrepCategories(today=todayStr()){
     {subject:'📅 9/16 実力テスト対策',title:'9/16 実力テスト対策',date:'2026-09-16',added:3,hidden:true,range:'国語・数学・英語｜各50問・写真の範囲を練習'},
     {subject:'📜 歴史総合',title:'10/13〜19 中間テスト対策｜歴史',date:'2026-10-13',endDate:'2026-10-19',added:5,keepSubject:true,href:subjectHash('📜 歴史総合'),range:'項目36〜39｜世界恐慌〜日中戦争｜練習60問＋模擬34問・100点'},
     {subject:'🧪 化学基礎',title:'10/13〜19 中間テスト対策｜化学',date:'2026-10-13',endDate:'2026-10-19',added:4,keepSubject:true,href:subjectHash('🧪 化学基礎'),range:'ニューサポート 新編化学基礎｜第7・8・9・11節｜練習80問＋模擬34問・100点'}
-  ].sort((a,b)=>b.added-a.added).map(item=>({...item,past:!item.evergreen&&(item.endDate||item.date)<today,status:item.evergreen?'基礎から確認':(item.endDate||item.date)<today?'過去のテスト':item.endDate&&item.date<=today?'テスト期間中':item.date===today?'今日のテスト':'これからのテスト'}));
+  ];
+  return [...registered,...examUnitCategories(registered)].map(item=>{
+    const date=item.evergreen?state.testDates?.[testDateId(item)]:'';
+    return date && date>=today?{...item,evergreen:false,date}:item;
+  }).sort((a,b)=>b.added-a.added).map(item=>({...item,past:!item.evergreen&&(item.endDate||item.date)<today,status:item.evergreen?'基礎から確認':(item.endDate||item.date)<today?'過去のテスト':item.endDate&&item.date<=today?'テスト期間中':item.date===today?'今日のテスト':'これからのテスト'}));
 }
 export function renderTestPrepPanel(today=todayStr()){
   // 既定は閉じた状態（<details>）。クリックで開く。開閉状態は保存しない（毎回閉じて始まる）。
@@ -150,7 +166,7 @@ export function renderStudyPanel(){
 
 /* ============================================================
    ホーム：開いてすぐ1タップで始められる画面
-   上から「すぐ始める（続き・おすすめ）」→ 教材一覧 → 学習ログ・設定。
+   上から「いまの迷宮の続き」→ 途中の問題・復習 → 教材ごとの迷宮 → 学習ログ・設定。
    単元の「学習中にする／完了にする」は任意の整理機能として下に置く。
 ============================================================ */
 export function renderHome(options: { manageMaterials?: boolean; completedMaterials?: boolean; search?: string; openSubjects?: string[] }={}){
@@ -215,9 +231,10 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
         <span class="chip">今日 <span class="em">${todayLog.answered}</span>/${goal}問</span>
       </div>
     </header>
-    ${startPanelHtml(today,dueN)}
+    ${dungeonBannerHtml(today)}
+    ${startPanelHtml(dueN)}
     ${activeMaterials.length?studyMaterialsHtml(today):''}
-    ${subjectShelfHtml(today)}
+    ${hallShelfHtml(today)}
     <div class="card homeStats">
       <div class="hud">
         <span class="chip">合計スコア <span class="em">${state.totalScore}</span></span>
@@ -238,6 +255,7 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
   if(closedManager)closedManager.addEventListener('toggle',()=>{if(closedManager.open)renderHome({manageMaterials:true});});
 
   appendReportingSettings();
+  bindDungeonBanner();
   bindMaterialActions(({id,status})=>{
     const completedMaterials=!!(document.getElementById('completedMaterials') as HTMLDetailsElement | null)?.open;
     const search=(document.getElementById('materialSearch') as HTMLInputElement | null)?.value || '';

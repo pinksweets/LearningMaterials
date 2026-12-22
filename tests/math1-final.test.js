@@ -6,7 +6,7 @@ import { MATH1_SUBJECT, MATH1_PREP_SUBJECT, displayStagesOfSubject, studyUnitByI
 import { examAnswer, examBreakdown, examTotal, isMockExam } from '../_site/js/mock-exam.js';
 import { renderTestPrepPanel, testPrepCategories } from '../_site/js/views/home.js';
 import { examResultHtml } from '../_site/js/views/results.js';
-import { subjectShelf } from '../_site/js/views/start.js';
+import { hallList } from '../_site/js/views/dungeon-study.js';
 import { studyUnitHash } from '../_site/js/utils.js';
 
 test('数学Ⅰの期末対策は独立した入口から8つの練習と模試に進める', () => {
@@ -15,7 +15,7 @@ test('数学Ⅰの期末対策は独立した入口から8つの練習と模試�
   const entry = testPrepCategories(date).find(item => item.href === href);
   assert.equal(entry.evergreen, true);
   assert.ok(renderTestPrepPanel(date).includes(`href="${href}"`));
-  assert.equal(subjectShelf(date).main.filter(item => item.href === href).length, 1);
+  assert.equal(hallList(date).filter(item => item.kind === 'main' && item.href === href).length, 1);
 
   const ids = [...practice, ...papers].map(unit => unit.id);
   assert.deepEqual(studyUnitById('group:mifs1').sids, ids);

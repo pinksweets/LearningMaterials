@@ -13,6 +13,7 @@ import { QUESTIONS, MATH1_CHAPTERS, MATH1_SUBJECT, MATH1_PREP_SUBJECT, displaySu
 import { sessionHash, restoreSession } from './session.js';
 import { startStage, renderQuestion, saveQuestionDraft } from './views/quiz.js';
 import { renderResult, renderBossVictory, renderBossDefeat } from './views/results.js';
+import { renderDungeon, renderDungeonCamp, leaveDungeonQuestion } from './views/dungeon.js';
 import { renderCollection } from './views/collection.js';
 import { stopLeapClock } from './views/leap.js';
 import { stopTimer } from './timer.js';
@@ -32,6 +33,7 @@ export function renderUrlScreen(initial=false){
   if(initial && (route.type==='practice-result' || (route.type==='question' && isReload()))){
     try{const practice=restoreSession(JSON.parse(sessionStorage.getItem('learning-quest-shared-practice')));if(practice && sessionHash(practice)===hash)state.cur=practice;}catch{/* A broken draft must not prevent opening a link. */}
   }
+  if(!route.type.startsWith('dungeon'))leaveDungeonQuestion();
   let invalid=false;
   try{
     if(route.type==='september16')renderSubjectHome('📅 9/16 実力テスト対策');
@@ -47,6 +49,8 @@ export function renderUrlScreen(initial=false){
       if(MATH1_CHAPTERS.some(chapter=>chapter.id===route.chapter))renderMathHome(route.chapter);
       else {invalid=true;renderMathHome();}
     }
+    else if(route.type==='dungeon')renderDungeon();
+    else if(route.type==='dungeon-camp')renderDungeonCamp();
     else if(route.type==='collection')renderCollection();
     else if(route.type==='lesson'){ if(QUESTIONS[route.sid]?.lesson)renderLesson(route.sid); else {invalid=true;renderHome();} }
     else if(route.type==='learn'){

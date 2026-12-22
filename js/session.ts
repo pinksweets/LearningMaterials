@@ -57,6 +57,7 @@ export function restoreSession(raw: SessionSnapshot | null): Session | null {
 }
 
 export function sessionHash(c: Session){
+  if(c.mode==='dungeon')return '#/dungeon';
   if(c.result)return c.mode==='practice'?'#/practice-result':'#/result';
   if(c.mode==='stage')return `#/stage/${encodeURIComponent(c.sid)}/${c.i+1}`;
   if(c.mode==='practice')return `#/question/${encodeURIComponent(c.sid)}/${Number(c.list[c.i]._key.split('-')[1])+1}`;

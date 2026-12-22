@@ -28,6 +28,8 @@ export const state = {
   studyMaterials:{} as Record<string, Exclude<MaterialStatus, 'available'>>,
   lessonSeen:{} as Record<string, boolean>, // レッスンを最後まで読んだ単元（まなぶ→とく）
   stageLastAt:{} as Record<string, number>, // 最後に回答した時刻（ホームの「つづき」の並び順）
+  dungeon:null as unknown, // 探究の迷宮（ローグライク）。形の検証は js/dungeon.ts の normalizeDungeon
+  testDates:{} as Record<string, string>, // 日付のないテスト対策に、あとから入れた試験日（任意）
   // 現在のプレイ
   cur:null as Session | null,
   resumeSession:null as SessionSnapshot | null
@@ -52,6 +54,8 @@ export function save(){
   try{
     if(state.cur?.mode==='practice'){
       try{if(typeof sessionStorage!=='undefined')sessionStorage.setItem('learning-quest-shared-practice',JSON.stringify(snapshotSession(state.cur)));}catch{/* Keep saving long-term learning progress when tab storage is full. */}
+    }else if(state.cur?.mode==='dungeon'){
+      // 迷宮の1問は state.dungeon 側で管理し、通常学習の途中経過を上書きしない。
     }else if(!state.cur || Array.isArray(state.cur.list))state.resumeSession=snapshotSession(state.cur);
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       totalScore:state.totalScore,
@@ -71,6 +75,8 @@ export function save(){
       studyMaterials:state.studyMaterials,
       lessonSeen:state.lessonSeen,
       stageLastAt:state.stageLastAt,
+      dungeon:state.dungeon,
+      testDates:state.testDates,
       currentSession:state.resumeSession
     }));
   }catch(e){/* 保存できなくても学習は続けられるので握りつぶす */}
@@ -101,10 +107,19 @@ export function load(){
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
     state.studyMaterials=normalizeStudyMaterials(d.studyMaterials);
     state.lessonSeen=(d.lessonSeen&&typeof d.lessonSeen==='object')?d.lessonSeen:{}; // 旧データ（フィールド欠落）は未読扱い
+    state.dungeon=d.dungeon||null;
+    state.testDates=normalizeTestDates(d.testDates);
     // 旧データ（フィールド欠落）は、回答履歴の復習日から「最後に学習した日」を推定して引き継ぐ。
     state.stageLastAt=d.stageLastAt===undefined?deriveStageLastAt(state.qStats):normalizeStageLastAt(d.stageLastAt);
   }catch(e){/* 壊れたデータ・別バージョンは初期stateで開始 */}
   cleanupStaleQStats();  // 追加機能（数学カテゴリ細分化）：存在しない単元IDのqStatsキーが習熟度/称号を汚染しないよう掃除
+}
+
+export function normalizeTestDates(raw: unknown){
+  const out: Record<string, string>={};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  Object.entries(raw).forEach(([id,date])=>{if(typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date))out[id]=date;});
+  return out;
 }
 
 /* ---------- ステージごとの最終学習時刻（ホームの「すぐ始める」「つづき」の並び順） ---------- */

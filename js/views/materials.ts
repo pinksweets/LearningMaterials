@@ -38,7 +38,7 @@ export function studyMaterialsHtml(today=todayStr()){
       return `<a class="studyMaterialLink" href="${escapeAttr(item.href)}"><small>${escapeHtml(materialContext(item))}</small>
         <strong>${escapeHtml(item.title)}${item.focus?'<span class="focusBadge">重点</span>':''}</strong>
         <span>クリア ${cleared}/${total}ステージ</span><b>この単元を開く →</b></a>`;
-    }).join('')}</nav>`:'<p class="materialEmpty">指定はなくても大丈夫。上の「すぐ始める」や教材一覧から、いつでも始められるよ。</p>'}
+    }).join('')}</nav>`:'<p class="materialEmpty">指定はなくても大丈夫。上の迷宮から、いつでも始められるよ。</p>'}
   </section>`;
 }
 
@@ -79,7 +79,7 @@ export function materialManagerHtml(today=todayStr(),open=false,completedOpen=fa
   const query=options.search || '';
   return `<details class="materialManager" id="materialManager"${open?' open':''}>
     <summary>${materialManagerLabel()}<span>${available.length}単元</span></summary>
-    <p class="muted">選ばなくても、上の「すぐ始める」と教材一覧からそのまま学習できるよ。よく使う単元を「学習中にする」と、ホームの上に固定できる。単元内の全ステージをクリアするか「学習完了にする」を押すと、メニューから隠れるよ。</p>
+    <p class="muted">選ばなくても、上の迷宮からそのまま学習できるよ。よく使う単元を「学習中にする」と、ホームの上に固定できる。単元内の全ステージをクリアするか「学習完了にする」を押すと、メニューから隠れるよ。</p>
     ${available.length?`<label class="materialSearchLabel" for="materialSearch">単元を検索</label>
       <input class="materialSearch" id="materialSearch" type="search" value="${escapeAttr(query)}" placeholder="二次関数、Week 1 など" autocomplete="off">
       <p class="materialEmpty" id="materialSearchEmpty" role="status" hidden>一致する単元がないよ。教科名や短い言葉でも探してみてね。</p>

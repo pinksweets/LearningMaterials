@@ -15,7 +15,7 @@
      （バンプを忘れると古いキャッシュがいつまでも残り続ける）。
 ============================================================ */
 
-const CACHE_NAME = 'gakushu-quest-v46';
+const CACHE_NAME = 'gakushu-quest-v47';
 const worker = self as unknown as ServiceWorkerGlobalScope;
 let cacheFallbackUntil = 0;
 
@@ -40,6 +40,11 @@ const ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './css/style.css',
+  './css/dungeon-dot.woff2',
+  './icons/dungeon-art.png',
+  './icons/dungeon-frame-dark.png',
+  './icons/dungeon-frame-gold.png',
+  './icons/dungeon-frame-stone.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
@@ -103,6 +108,13 @@ const ASSETS = [
   './data/ec26_textbook.js',
   './data/ec26_textbook_mock.js',
   './js/mock-exam.js',
+  './js/dungeon-art.js',
+  './js/dungeon-scene.js',
+  './js/dungeon-stage.js',
+  './js/dungeon-terrain.js',
+  './js/dungeon.js',
+  './js/views/dungeon.js',
+  './js/views/dungeon-study.js',
   './data/sep16_japanese.js',
   './data/sep16_math.js',
   './data/sep16_english.js',

@@ -25,6 +25,7 @@ import { LEAP_BASIC_SUBJECT, LEAP_DAILY_TARGET } from "../leap-study.js";
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
 import { subjectHash, studyUnitHash } from '../utils.js';
+import { hallLinkHtml, bindHallLink } from './dungeon.js';
 
 /* ============================================================
    教科ホーム（新設）：指定した教科のステージ一覧のみ表示
@@ -122,6 +123,7 @@ export function renderSubjectHome(subject,unitId=''){
     ${unit?`<div class="sub">${escapeHtml(subject)}${unit.group && unit.group!==unit.title?'　｜　'+escapeHtml(unit.group):''}</div>`:''}
     ${resumePanel(subject,unit?.id)}
     <button class="btn secondary small" id="subjectBackBtn" style="margin-bottom:10px">← ホームへ</button>
+    ${hallLinkHtml(sids)}
     ${subject==='📅 11/24 英語小テスト対策'?`<section class="sepPlan">
       <strong>11/24に向けて｜英語を読んで、日本語の意味をつかもう</strong>
       <p>範囲は写真3枚のp.84〜89、No.245〜265の21項目。単語・熟語の意味21問と、短い英文の理解42問を練習しよう。日本語の選択肢から答える形式で、練習は時間制限なしだよ。</p>
@@ -277,6 +279,7 @@ export function renderSubjectHome(subject,unitId=''){
     </div>
   </div>`));
 
+  bindHallLink();
   document.getElementById('subjectBackBtn').addEventListener('click',()=>{
     renderHome();
   });
