@@ -7,7 +7,7 @@ import type { Look } from './dungeon-terrain.js';
 import type { Particle, Scene } from './dungeon-scene.js';
 
 export type StageKind = 'battle' | 'aid' | 'tablet' | 'camp' | 'gate' | 'boon' | 'fallen';
-export interface StageOptions { kind: StageKind; biome: number; foe?: { sprite: string; role: string; pack?: number } | null; combo?: number; chest?: 'closed' | 'ready' | 'open'; quiet?: boolean; sage?: boolean }
+export interface StageOptions { kind: StageKind; biome: number; foe?: { sprite: string; role: string; pack?: number } | null; combo?: number; chest?: 'closed' | 'ready' | 'open'; headroom?: number; quiet?: boolean; sage?: boolean }
 export interface StrikeResult { correct: boolean; damage: number; taken: number; killed: boolean; guarded: boolean; combo: number; shards: number; down: boolean; pack: number }
 interface Lamp { x: number; y: number; r: number; color: string; power: number; flicker: number }
 interface Floater { text: string; x: number; y: number; at: number; color: string; big: boolean }
@@ -222,6 +222,7 @@ export class StageScene implements Scene {
     // 当たった瞬間だけ時間を止め、手ごたえを出す。
     if(this.freeze>0){this.freeze-=step;step=0;}else this.now+=step;
     const now=this.now;
+    this.top=Math.min(this.ground-18,Math.ceil((options.headroom||0)*dpr/z)+13);
     // 実行中に次の予約が入ることがあるので、先に取り出してから動かす。
     const due=this.jobs.filter(job=>job.at<=now);
     this.jobs=this.jobs.filter(job=>job.at>now);
@@ -408,12 +409,14 @@ export class StageScene implements Scene {
       context.fillStyle='#16324a';context.fillRect(x-2,y-2,5,5);context.fillStyle='#5698cc';context.fillRect(x-1,y-1,3,3);context.fillStyle='#cae6f5';context.fillRect(x-1,y-1,2,1);
     }
   }
+  // 敵の名前の枠に数字が隠れないように、いちばん上の高さを決める。
+  private top=16;
   private paintFloaters(context: CanvasRenderingContext2D,now: number){
     this.floaters=this.floaters.filter(item=>now-item.at<.8);
     for(const item of this.floaters){
       const age=now-item.at, y=item.y-(this.calm?4:ease.out(clamp01(age/.3))*9), hop=this.calm?0:Math.round(Math.sin(clamp01(age/.22)*Math.PI)*5);
       context.save();context.globalAlpha=clamp01((.8-age)*5);
-      context.translate(Math.round(item.x),Math.round(Math.max(this.h<100?24:16,y)));context.translate(0,-hop);
+      context.translate(Math.round(item.x),Math.round(Math.max(this.top,this.h<100?24:16,y)));context.translate(0,-hop);
       if(item.big)drawDigits(context,item.text,item.color);
       else{context.font=`8px "DungeonDot", sans-serif`;context.textAlign='center';context.textBaseline='alphabetic';
       context.fillStyle='#120d1a';for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1],[1,-1],[-1,-1]])context.fillText(item.text,dx,dy);

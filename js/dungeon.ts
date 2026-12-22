@@ -12,6 +12,8 @@ export interface FloorMap { w: number; h: number; tiles: string; seen: string; m
 export interface Aid { key: string; step: 'read' | 'easy' | 'retry'; easyKey: string | null; misses: number; reads: number; revive: boolean }
 export interface Run {
   base?: number;
+  given?: number;
+  feat?: { sid: string; shards: number; whole: boolean } | null;
   floor: number; x: number; y: number; hp: number; maxHp: number; atk: number; def: number; light: number; maxLight: number;
   combo: number; missStreak: number; phase: Phase; map: FloorMap; mobId: number | null; aid: Aid | null;
   boons: Record<string, number>; boonChoices: string[]; boonQueue: number; items: Record<string, number>;
@@ -30,8 +32,9 @@ export const MAP_W=25, MAP_H=20;
 export const SIGHT=7;
 export const BOSS_EVERY=5;
 export const LIGHT_PER_CORRECT=12;
+export const BOON_PICKS=3;
 // 画面側で使う一時的な値（歩行タイマーなど）。セーブには含めない。
-export const DUNGEON_UI={walk:[] as { x: number; y: number }[],save:null as unknown,iris:false,scene:null as unknown};
+export const DUNGEON_UI={walk:[] as { x: number; y: number }[],save:null as unknown,iris:false,scene:null as unknown,keys:false};
 
 export const BOONS: Record<string, { name: string; icon: string; desc: string }>={
   sword:{name:'するどい筆',icon:'pen',desc:'こうげき力 +3'},
@@ -227,7 +230,7 @@ export function mobStats(floor: number,role: MobRole){
   if(role==='elite')return {hp:Math.round(hp*1.7),dmg:dmg+1};
   return {hp,dmg};
 }
-export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean; base?: number }={}){
+export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean | number; base?: number }={}){
   const boss=isBossFloor(floor), biome=biomeIndex(floor,options.base), arena=boss?pick([0,1,2,6,7,8],rng):-1;
   const {tiles,rooms}=carveMap(rng,arena);
   const order=shuffled(rooms.map((_,i)=>i).filter(i=>!rooms[i].hall),rng), startIndex=order.find(i=>i!==arena);
@@ -253,7 +256,7 @@ export function createFloor(floor: number,theme: Theme,rng: Rng,options: { reven
   const roles: [MobRole,string?][]=(options.revenge||[]).slice(0,2).map(key=>['revenge',key]);
   const total=boss?2:4+(floor>6?1:0);
   if(!boss && floor>=3 && rng()<.55)roles.push(['elite']);
-  if(options.review && roles.length<total)roles.push(['review']);
+  for(let n=Math.min(2,Number(options.review||0));n>0 && roles.length<total;n--)roles.push(['review']);
   while(roles.length<total)roles.push(['theme']);
   roles.slice(0,total).forEach(([role,key],i)=>addMob(rooms[rest[i%rest.length]],role,key));
   if(boss)addMob(end,'boss');
@@ -293,8 +296,12 @@ export function createRun(meta: Meta,from: number,streak: number,theme: Theme,rn
     stats:{answered:0,correct:0,understood:0,shards:0,kills:0},floorStats:{answered:0,correct:0,shards:0}} as Run;
   run.base=options.base||0;
   enterFloor(run,from,theme,rng,options);
-  // 途中の階から始めるときは、そこまでに得られたはずの強化を先に選べる。
-  if(from>1)offerBoons(run,from-1,rng);
+  // 途中の階から始めるときは、そこまでの分の強化を受け取る。選ぶのは最後の3つだけにして、すぐ出発できるようにする。
+  if(from>1){
+    run.given=Math.max(0,from-1-BOON_PICKS);
+    for(let i=0;i<run.given;i++){offerBoons(run,1,rng);takeBoon(run,run.boonChoices[0],rng);}
+    offerBoons(run,Math.min(BOON_PICKS,from-1),rng);
+  }
   return run;
 }
 
@@ -530,6 +537,13 @@ export function clearFloor(run: Run,meta: Meta,rng: Rng,hall: Pick<Hall,'best' |
   run.hp=Math.min(run.maxHp,run.hp+Math.ceil(run.maxHp*.1));
   offerBoons(run,run.map.boss?2:1,rng);
   return checkpoint;
+}
+/* 単元の攻略。かけらを受け取り、階を抜けたところで祝う。whole＝その教材を全部攻略した。 */
+export function honorStage(run: Run,sid: string,whole: boolean){
+  const shards=whole?50:10;
+  run.floorStats.shards+=shards;run.stats.shards+=shards;
+  run.feat={sid,shards,whole:whole || !!run.feat?.whole};
+  return shards;
 }
 /* 強化を1つ受け取る。残りがあれば次の3択を出し、なければ true（次へ進める）。 */
 export function takeBoon(run: Run,id: string,rng: Rng){

@@ -6,9 +6,9 @@ import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
 import { QUESTIONS } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
-import { dungeonSave, hallShelfHtml } from '../_site/js/views/dungeon.js';
+import { dungeonSave, dungeonBannerHtml, hallShelfHtml, hallCardHtml, featHtml, routeLineHtml } from '../_site/js/views/dungeon.js';
 import { testPrepCategories, examUnitCategories } from '../_site/js/views/home.js';
-import { activeExams, pickTheme, hallList, hallById, hallOf, hallProgress, currentStage, suggestedHall, scopeSids, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
+import { activeExams, pickTheme, hallList, hallById, hallOf, hallProgress, currentStage, suggestedHall, scopeSids, stageProgress, reviewFoes, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
 import { createLocalStorage } from './helpers/env.js';
 
 const TODAY='2026-12-22';
@@ -334,4 +334,51 @@ test('テスト対策は「テスト対策の世界」に、教科は「ふだ�
   assert.deepEqual(now.study.sort(),study.map(hall=>hall.id).sort());assert.deepEqual(now.test.sort(),test.map(hall=>hall.id).sort());
   state.testDates={'group:mafs1':addDays(TODAY,7)};
   assert.equal(split(TODAY).first,'test','テストが近いときは先に出す');
+});
+
+test('深い階から始めても、強化を選ぶのは3回まで。残りの分は先に受け取ってある',()=>{
+  for(const from of [2,6,21]){
+    const run=newRun(from,from);
+    assert.equal(run.phase,'boon');assert.equal(run.boonQueue,Math.min(3,from-1));
+    let picks=0;while(!D.takeBoon(run,run.boonChoices[0],random(picks+1)))picks++;
+    assert.equal(Object.values(run.boons).reduce((sum,n)=>sum+n,0),from-1,'もらえる数は、1階から進んだときと同じ');
+  }
+});
+
+test('単元の攻略で、かけらのごほうびと、次の強化の画面のお祝いが出る',()=>{
+  const run=newRun(1), before=run.floorStats.shards;
+  assert.equal(featHtml(run),'');
+  D.honorStage(run,'m1s1',false);
+  assert.equal(run.floorStats.shards,before+10);
+  assert.match(featHtml(run),/単元を攻略！[\s\S]*整式の基本[\s\S]*\+10/);
+  state.dungeon={run:JSON.parse(JSON.stringify(run)),at:MATH};
+  assert.equal(dungeonSave().run.feat.sid,'m1s1','途中で閉じても、お祝いは残る');
+});
+
+test('単元の中での進み具合が、ホームと強化の画面に出る',()=>{
+  const hall=hallById('group:hfs1',TODAY);
+  state.qStats={'hfs1-0':{seen:1,correct:1,box:1,due:'2099-01-01'},'hfs1-1':{seen:2,correct:0,box:0,due:'2099-01-01'}};
+  assert.deepEqual(stageProgress('hfs1'),{right:1,total:10});
+  state.dungeon=null;const save_=dungeonSave();D.moveToHall(save_,hall.id);
+  assert.match(dungeonBannerHtml(TODAY),/いまの単元 1\/10問/);
+  save_.run=newRun(1);
+  assert.match(routeLineHtml(save_.run),/正解 1\/10問/);
+});
+
+test('復習の日が来た問題は、その教材のカードに数が出て、たまると「わすれんぼう」が増える',()=>{
+  const hall=hallById('group:hfs1',TODAY);
+  assert.doesNotMatch(hallCardHtml(hall,TODAY),/復習の日が来た問題/);
+  for(let i=0;i<5;i++)state.qStats['hfs1-'+i]={seen:1,correct:1,box:1,due:'2026-01-01'};
+  assert.match(hallCardHtml(hall,TODAY),/復習の日が来た問題 5問/);
+  assert.deepEqual([0,1,3,4,9].map(reviewFoes),[0,1,1,2,2]);
+  assert.equal(newRun(3,1,{review:2}).map.mobs.filter(mob=>mob.role==='review').length,2);
+});
+
+test('試験日の欄は、テスト対策のカードにだけ出る',()=>{
+  const card=id=>hallCardHtml(hallById(id,TODAY),TODAY);
+  assert.match(card('group:mafs1'),/data-test-date="group:mafs1" value=""/);
+  assert.doesNotMatch(card(MATH),/data-test-date/);
+  state.testDates={'group:mafs1':addDays(TODAY,20)};
+  assert.match(card('group:mafs1'),new RegExp('value="'+addDays(TODAY,20)+'"'),'入れた日付は、あとから直せる');
+  assert.equal(testPrepCategories(TODAY).filter(item=>item.past).some(item=>hallShelfHtml(TODAY).includes('data-test-date="'+item.subject)),false);
 });
