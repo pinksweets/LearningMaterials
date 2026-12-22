@@ -17,6 +17,7 @@ import {
   studyVolumeLevel,
   weeklyStudySummary,
   leapSessionsOn,
+  refreshWordTests,
   stagesOfSubject,
   stageLastStudied
 } from "../state.js";
@@ -174,6 +175,7 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
   stopTimer(); // ホームに戻る全経路でタイマーを確実に止める（防御的）
   stopBossTension();
   stopSpeech();
+  refreshWordTests();
   if(!state.title)evalTitle();   // 初回は現在の称号を確定
   const settingsOpen=!!document.querySelector<HTMLDetailsElement>('.homeSettings')?.open;
   const activeMaterials=activeStudyMaterials();

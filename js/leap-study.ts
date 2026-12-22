@@ -24,6 +24,8 @@ export interface LeapSession {
 }
 
 export const LEAP_BASIC_SUBJECT = "📘 LEAP Basic 必携英単語";
+/* 小テストの範囲だけを集めた単元（js/word-tests.ts）。問題の形は LEAP と同じ。 */
+export const WORD_TEST_SUBJECT = "📝 英単語の小テスト";
 export const LEAP_SESSION_SECONDS = 180;
 export const LEAP_DAILY_TARGET = 3;
 
@@ -58,7 +60,7 @@ function nuanceText(exp: string, headword: string, meaning: string) {
     const answerPrefix=`答えは「${headword}」。`;
     if(text.startsWith(answerPrefix))return text.slice(answerPrefix.length).trim();
   }
-  const completedPrefix=text.match(/^完成例：.*?。/);
+  const completedPrefix=text.match(/^完成例：.*?」の意味で使っています。/);
   if(completedPrefix)return text.slice(completedPrefix[0].length).trim();
   return text;
 }
@@ -109,7 +111,7 @@ export function extractLeapEntry(question: LeapQuestion) {
 }
 
 export function isLeapSubject(subject: string) {
-  return String(subject || "") === LEAP_BASIC_SUBJECT;
+  return [LEAP_BASIC_SUBJECT, WORD_TEST_SUBJECT].includes(String(subject || ""));
 }
 
 export function isLeapCourseOneQuestion(question: LeapQuestion) {

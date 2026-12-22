@@ -22,6 +22,8 @@ interface QuestionFields {
   examSection?: string;
   points?: number;
   sourceStage?: string;
+  /* 小テスト対策の写しが指す、元の問題のキー（js/word-tests.ts）。 */
+  sourceKey?: string;
   learn?: { no: number; word: string; reading: string; meaning: string };
   diagram?: Parameters<typeof import('./bio-display.js').bioDiagram>[0];
   studyDiagram?: Question['diagram'];

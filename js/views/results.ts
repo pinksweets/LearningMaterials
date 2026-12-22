@@ -2,7 +2,7 @@ import { el, app, toast, escapeHtml, escapeAttr } from "../utils.js";
 import { stopTimer } from "../timer.js";
 import { stopBossTension, stopSpeech, playBossResultSound } from "../audio.js";
 import { state, save, evalTitle, masteredCount, studyMaterialStatus } from "../state.js";
-import { QUESTIONS, STAGE_ORDER, CARDS, MATH1_PREP_SUBJECT, displaySubjectForStage, studyUnitForStage } from "../content.js";
+import { QUESTIONS, STAGE_ORDER, isWordTestStage, CARDS, MATH1_PREP_SUBJECT, displaySubjectForStage, studyUnitForStage } from "../content.js";
 import { renderHome } from "./home.js";
 import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
@@ -130,7 +130,7 @@ export function renderResult(){
   if(c.maxCombo>=5)addBadge('5コンボ達成');
   if(c.maxCombo>=10)addBadge('10コンボ達成');
   if(newlyCleared)addBadge(c.title+' クリア');
-  if(STAGE_ORDER.every(sid=>state.stageCleared[sid]))addBadge('全ステージ制覇');
+  if(STAGE_ORDER.every(sid=>isWordTestStage(sid) || state.stageCleared[sid]))addBadge('全ステージ制覇');
   // 継続・習熟・収集のバッジ
   if(state.streak>=7)addBadge('7日連続学習');
   if(state.streak>=30)addBadge('30日連続学習');

@@ -1,7 +1,9 @@
 import { migrateMergedSave } from './stage-merge.js';
-import { STAGE_ORDER, QUESTIONS, totalQuestionCount, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
+import { STAGE_ORDER, QUESTIONS, totalQuestionCount, isWordTestStage, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
 import { todayStr, addDays, toast } from "./utils.js";
 import { snapshotSession, restoreSession } from './session.js';
+import { normalizeWordTests, syncWordTests, wordTestSources } from './word-tests.js';
+import type { WordTest } from './word-tests.js';
 import type { ActiveQuestion, MaterialStatus, QuestionStats, Session, StudyDay } from './types.js';
 import type { SessionSnapshot } from './session.js';
 
@@ -31,10 +33,12 @@ export const state = {
   stageLastAt:{} as Record<string, number>, // 最後に回答した時刻（ホームの「つづき」の並び順）
   dungeon:null as unknown, // 探究の迷宮（ローグライク）。形の検証は js/dungeon.ts の normalizeDungeon
   testDates:{} as Record<string, string>, // 日付のないテスト対策に、あとから入れた試験日（任意）
+  wordTests:[] as WordTest[], // この端末で入れた、英単語の小テストの範囲と日付（任意）
   // 現在のプレイ
   cur:null as Session | null,
   resumeSession:null as SessionSnapshot | null
 };
+syncWordTests([]);
 STAGE_ORDER.forEach(sid=>{ state.stageCleared[sid]=false; state.stageBest[sid]=0; });
 export const DAILY_GOAL_OPTIONS=[5,10,20];
 export const DEFAULT_SETTINGS={timeAttack:true, inputMode:false, sound:true, englishSpeech:true, bgmUrl:"", dailyGoal:10};
@@ -80,6 +84,7 @@ export function save(){
       stageLastAt:state.stageLastAt,
       dungeon:state.dungeon,
       testDates:state.testDates,
+      wordTests:state.wordTests,
       contentRev:CONTENT_REV,
       currentSession:state.resumeSession
     }));
@@ -91,6 +96,9 @@ export function load(){
     if(!raw)return;                 // 旧データ無し＝初期stateのまま
     const d=migrateMergedSave(JSON.parse(raw));
     if(!d||typeof d!=='object')return;
+    // 途中の問題や記録を読む前に、小テストの範囲を単元として用意する。
+    state.wordTests=normalizeWordTests(d.wordTests);
+    syncWordTests(state.wordTests);
     state.cur=restoreSession(d.currentSession);
     state.resumeSession=snapshotSession(state.cur);
     if(typeof d.totalScore==='number')state.totalScore=d.totalScore;
@@ -118,7 +126,27 @@ export function load(){
     // 旧データ（フィールド欠落）は、回答履歴の復習日から「最後に学習した日」を推定して引き継ぐ。
     state.stageLastAt=d.stageLastAt===undefined?deriveStageLastAt(state.qStats):normalizeStageLastAt(d.stageLastAt);
   }catch(e){/* 壊れたデータ・別バージョンは初期stateで開始 */}
+  dropEndedWordTests();
   cleanupStaleQStats();  // 追加機能（数学カテゴリ細分化）：存在しない単元IDのqStatsキーが習熟度/称号を汚染しないよう掃除
+}
+
+/* 終わった（取り消した）小テストの単元の記録を消す。正誤は updateQStat が元の LEAP の問題にも残している。 */
+function dropEndedWordTests(){
+  const ended=(sid: string)=>isWordTestStage(sid) && !QUESTIONS[sid];
+  [state.stageCleared,state.stageBest,state.stageLastAt,state.bossCleared].forEach(map=>Object.keys(map).filter(ended).forEach(sid=>{delete map[sid];}));
+  if(state.cur?.list?.some(q=>ended(q._key.split('-')[0])))state.cur=null;
+  if(state.resumeSession && !restoreSession(state.resumeSession))state.resumeSession=null;
+}
+export function setWordTests(tests: WordTest[]){
+  state.wordTests=normalizeWordTests(tests);
+  syncWordTests(state.wordTests);
+  dropEndedWordTests();
+  cleanupStaleQStats();
+  save();
+}
+/* アプリを開いたまま日付が変わったとき、終わった小テストを片づける。 */
+export function refreshWordTests(today=todayStr()){
+  if(STAGE_ORDER.some(sid=>isWordTestStage(sid) && QUESTIONS[sid].exam.date<today))setWordTests(state.wordTests);
 }
 
 export function normalizeTestDates(raw: unknown){
@@ -337,6 +365,12 @@ export function getQStat(key){
   return state.qStats[key];
 }
 export function updateQStat(key,isCorrect){
+  recordQStat(key,isCorrect);
+  // 小テスト対策で解いた語は、元の LEAP の記録にも残す。テストが終わっても復習が続く。
+  const [sid,index]=key.split('-'), sourceKey=QUESTIONS[sid]?.data[Number(index)]?.sourceKey;
+  if(sourceKey)recordQStat(sourceKey,isCorrect);
+}
+function recordQStat(key: string,isCorrect: boolean){
   const st=getQStat(key);
   st.seen++;
   if(isCorrect){
@@ -349,15 +383,15 @@ export function updateQStat(key,isCorrect){
   }
 }
 export function isMastered(key){const st=state.qStats[key];return !!(st&&st.box>=3);}
-export function masteredCount(){return Object.keys(state.qStats).filter(isMastered).length;}
+export function masteredCount(){return Object.keys(state.qStats).filter(key=>!isWordTestStage(key) && isMastered(key)).length;}
 
 /* 全ステージ横断で、今日が復習日（due<=today）の問題を集める */
 export function dueList(){
-  const t=todayStr(), out: ActiveQuestion[]=[];
+  const t=todayStr(), out: ActiveQuestion[]=[], sources=wordTestSources();
   STAGE_ORDER.forEach(sid=>{
     QUESTIONS[sid].data.forEach((q,idx)=>{
       const key=sid+'-'+idx, st=state.qStats[key];
-      if(st && st.due<=t)out.push({...q,_key:key,_page:QUESTIONS[sid].page});
+      if(st && st.due<=t && !sources.has(key))out.push({...q,_key:key,_page:QUESTIONS[sid].page});
     });
   });
   return out;

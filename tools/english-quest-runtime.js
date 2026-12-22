@@ -103,7 +103,7 @@ function makeCourse1Question(word, pool) {
     a: answer,
     time: 30,
     exp: `「${escapeHtml(word.w)}」は「${escapeHtml(word.m)}」を表します。${detailsFor(word, 1)}`,
-    hint: `単語を見て、中心の意味「${word.m}」とイメージを思い出そう。`
+    hint: `例文の中で意味を考えてみよう。${word.ex}`
   };
 }
 

@@ -10,10 +10,11 @@ import { MapScene, mountScene } from '../dungeon-scene.js';
 import { StageScene } from '../dungeon-stage.js';
 import { pickTheme, themeIsStale, floorOptions, pickQuestionKey, easierKey, relatedKeys, syncStageClear, activeExams, hallList, hallById, hallOf, hallExam, hallProgress, hallIsClosed, dueBySid, stageProgress, currentStage, suggestedHall } from './dungeon-study.js';
 import { daysAgoLabel } from './start.js';
-import { state, save, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle } from '../state.js';
+import { state, save, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle, setWordTests } from '../state.js';
 import { QUESTIONS } from '../content.js';
 import { questionFromKey, restoreSession } from '../session.js';
 import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayStr, addDays } from '../utils.js';
+import { WORD_NUMBER_MAX, wordTestError } from '../word-tests.js';
 import { stopTimer } from '../timer.js';
 import { stopSpeech, stopBossTension, playBossResultSound, playDungeonSound } from '../audio.js';
 import { hasLesson, lessonCardsHtml } from '../lesson.js';
@@ -156,6 +157,37 @@ export function bindHallDates(){
     });
   });
 }
+/* 英単語の小テスト。番号と日付を入れるだけで、その範囲だけの迷宮をつくる。 */
+export function wordTestFormHtml(today=todayStr()){
+  const day=(date: string)=>date.slice(5).split('-').map(Number).join('/');
+  return `<details class="wordTest"><summary>${icon('calendar')}英単語の小テストの番号を入れる</summary>
+    <form id="wordTestForm" novalidate><p>LEAP Basicの番号とテストの日を入れると、その範囲だけの迷宮ができるよ。</p>
+      <div class="wordTestFields"><label>最初の番号<input type="number" name="from" inputmode="numeric" min="1" max="${WORD_NUMBER_MAX}" placeholder="例 266"></label>
+        <label>最後の番号<input type="number" name="to" inputmode="numeric" min="1" max="${WORD_NUMBER_MAX}" placeholder="例 286"></label>
+        <label>テストの日<input type="date" name="date" min="${today}" max="${addDays(today,366)}"></label></div>
+      <p class="wordTestError" id="wordTestError" role="alert"></p><button class="dgKey gold" type="submit">迷宮をつくる</button></form>
+    ${state.wordTests.length?`<ul>${state.wordTests.map((test,index)=>`<li>${day(test.date)}　No.${test.from}〜${test.to}<button type="button" class="dgKey plain" data-word-test-remove="${index}" aria-label="${day(test.date)} No.${test.from}〜${test.to}を取り消す">取り消す</button></li>`).join('')}</ul>`:''}</details>`;
+}
+export function bindWordTestForm(){
+  const form=document.getElementById('wordTestForm') as HTMLFormElement | null;
+  const apply=(tests: typeof state.wordTests,message: string)=>{
+    setWordTests(tests);
+    // 取り消した範囲の冒険が残らないように、迷宮の保存データを確かめ直す。
+    DUNGEON_UI.save=null;
+    renderHome();toast(message);
+  };
+  form?.addEventListener('submit',event=>{
+    event.preventDefault();
+    const value=(name: string)=>(form.elements.namedItem(name) as HTMLInputElement).value.trim();
+    const number=(name: string)=>value(name)?Number(value(name)):NaN;
+    const test={from:number('from'),to:number('to'),date:value('date')}, error=wordTestError(test);
+    if(error){document.getElementById('wordTestError').textContent=error;return;}
+    apply([...state.wordTests,test],`No.${test.from}〜${test.to}の迷宮ができたよ。`);
+    document.getElementById('world-test')?.scrollIntoView?.();
+  });
+  document.querySelectorAll<HTMLElement>('[data-word-test-remove]').forEach(button=>button.addEventListener('click',()=>
+    apply(state.wordTests.filter((_,index)=>index!==Number(button.dataset.wordTestRemove)),'小テストの範囲を取り消したよ。')));
+}
 /* 世界ごとの棚。テストが7日以内にあるときだけ、テスト対策の世界を先に出す。 */
 export function hallShelfHtml(today=todayStr()){
   const recent=(hall: HallInfo)=>hall.sids.reduce((last,sid)=>Math.max(last,stageLastStudied(sid)),0);
@@ -168,10 +200,10 @@ export function hallShelfHtml(today=todayStr()){
   const worlds=(near?['test','study']:['study','test']) as HallInfo['world'][];
   const worldHtml=(world: HallInfo['world'])=>{
     const list=now.filter(hall=>hall.world===world), old=world==='test'?past:[];
-    if(!list.length && !old.length)return '';
+    if(!list.length && !old.length && world==='study')return '';
     return `<section class="hallWorld ${world}" id="world-${world}" aria-labelledby="worldTitle-${world}">
       <header><h3 id="worldTitle-${world}">${icon(world==='test'?'target':'book',1.5)}${worldTitle(world)}</h3><p>${about[world]}</p></header>
-      <div class="hallGrid">${cards(list)}</div>
+      ${world==='test'?wordTestFormHtml(today):''}<div class="hallGrid">${cards(list)}</div>
       ${old.length?`<details class="hallPast"><summary>過去のテスト対策の迷宮<span>${old.length}件</span></summary><div class="hallGrid">${cards(old)}</div></details>`:''}
     </section>`;
   };
@@ -184,6 +216,7 @@ export function hallShelfHtml(today=todayStr()){
 export function bindDungeonBanner(){
   document.querySelectorAll<HTMLElement>('[data-hall]').forEach(button=>button.addEventListener('click',()=>leaveStage(()=>enterHall(button.dataset.hall))));
   bindHallDates();
+  bindWordTestForm();
   document.querySelectorAll<HTMLElement>('[data-world]').forEach(button=>button.addEventListener('click',()=>document.getElementById('world-'+button.dataset.world)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})));
   showStage({kind:'gate',biome:0,quiet:true});
 }
