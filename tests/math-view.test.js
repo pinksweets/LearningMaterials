@@ -14,14 +14,15 @@ beforeEach(()=>{
   state.lessonSeen={};
 });
 
-test('数学Ⅰの4章カードには通常44ステージ440問だけを表示する',()=>{
+test('数学Ⅰの5章カードには通常61ステージ610問だけを表示する',()=>{
   const html=mathChapterCardsHtml();
-  assert.equal((html.match(/class="mathChapterCard"/g)||[]).length,4);
+  assert.equal((html.match(/class="mathChapterCard"/g)||[]).length,5);
   for(const [id,title,stages,questions] of [
-    ['expressions','数と式',6,60],
-    ['logic','集合と命題',4,40],
-    ['quadratics','二次関数',25,250],
-    ['trigonometry','図形と計量',9,90]
+    ['expressions','数と式',14,140],
+    ['logic','集合と命題',5,50],
+    ['quadratics','二次関数',28,280],
+    ['trigonometry','図形と計量',9,90],
+    ['data','データの分析',5,50]
   ]){
     assert.ok(html.includes(`href="#/math1/${id}"`));
     assert.ok(html.includes(`<strong>${title}</strong>`));
@@ -30,20 +31,22 @@ test('数学Ⅰの4章カードには通常44ステージ440問だけを表示�
   assert.doesNotMatch(html,/mqs\d|mqmock|100点|124問/);
 });
 
-test('章内の練習ボタンは通常の全44単元を一度ずつ示し、補習・模擬を混ぜない',()=>{
+test('章内の練習ボタンは通常の全61単元を一度ずつ示し、補習・模擬を混ぜない',()=>{
   const expected=[
     ...Array.from({length:6},(_,i)=>`m1s${i+1}`),
     ...Array.from({length:4},(_,i)=>`m2s${i+1}`),
     ...Array.from({length:5},(_,i)=>`m3s${i+1}`),
     ...Array.from({length:10},(_,i)=>`njz${i+1}`),
     ...Array.from({length:10},(_,i)=>`qi${i+1}`),
-    ...Array.from({length:9},(_,i)=>`tr${i+1}`)
+    ...Array.from({length:9},(_,i)=>`tr${i+1}`),
+    ...Array.from({length:12},(_,i)=>`mr${i+1}`),
+    ...Array.from({length:5},(_,i)=>`md${i+1}`)
   ];
   const sids=MATH1_CHAPTERS.flatMap(chapter=>chapter.sections.flatMap(section=>section.sids));
   const html=sids.map((sid,index)=>mathStageHtml(sid,index+1)).join('');
   const buttons=[...html.matchAll(/data-math-stage="([^"]+)"/g)].map(match=>match[1]);
-  assert.equal(buttons.length,44);
-  assert.equal(new Set(buttons).size,44);
+  assert.equal(buttons.length,61);
+  assert.equal(new Set(buttons).size,61);
   assert.deepEqual(buttons.slice().sort(),expected.slice().sort());
   assert.doesNotMatch(html,/data-math-(?:stage|lesson|boss)="(?:mqs\d+|mqmock1)"/);
   for(const sid of expected)assert.ok(mathChapterForStage(sid),`${sid}の所属章`);
@@ -66,7 +69,7 @@ test('ゼロからの3枚レッスンと未読・既読の開始案内を保つ'
     assert.match(seen,new RegExp(`data-math-lesson="${sid}"`));
   }
   assert.match(mathStageHtml('njz10',15),/章の確認/);
-  assert.doesNotMatch(mathStageHtml('m3s2',1),/data-math-lesson=/);
+  assert.match(mathStageHtml('m3s2',1),/data-math-lesson="m3s2"/,'基礎の単元にも「まなぶ」がある');
 });
 
 test('時間制限のない基本学習はボス無し、章確認と通常練習はクリア後にボスを解放する',()=>{
@@ -90,18 +93,18 @@ test('章別進捗はその章の旧問題キーだけを集計し、補習の�
   }
   state.qStats['njz1-1']={box:2}; // まだマスターではない問題
   for(const [id,questions,mastered,pct,cleared] of [
-    ['expressions',60,5,8,2],['logic',40,2,5,1],['quadratics',250,3,1,2]
+    ['expressions',140,5,4,2],['logic',50,2,4,1],['quadratics',280,3,1,2]
   ]){
     const progress=mathChapterProgress(MATH1_CHAPTERS.find(chapter=>chapter.id===id));
     assert.deepEqual({questions:progress.questions,mastered:progress.mastered,pct:progress.pct,cleared:progress.cleared},
       {questions,mastered,pct,cleared});
   }
   const html=mathChapterCardsHtml();
-  assert.match(html,/クリア 2\/6/);
-  assert.match(html,/クリア 1\/4/);
-  assert.match(html,/クリア 2\/25/);
-  assert.match(html,/width:8%/);
-  assert.match(html,/width:5%/);
+  assert.match(html,/クリア 2\/14/);
+  assert.match(html,/クリア 1\/5/);
+  assert.match(html,/クリア 2\/28/);
+  assert.match(html,/width:4%/);
+  
   assert.match(html,/width:1%/);
   state.stageBest.njz1=70;
   assert.match(mathStageHtml('njz1',1),/クリア済み/);

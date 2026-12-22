@@ -64,9 +64,15 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 `js/dungeon.ts`（ルール。DOM・state・問題データに依存せず、乱数は引数）／`js/views/dungeon-study.ts`（出題の選択・テスト7日前の範囲切り替え）／`js/views/dungeon.ts`（画面）。場面は `state.dungeon.run.phase` だけで決まり、`renderDungeon()` が振り分ける。問題の描画・採点は `quiz.ts` を `mode:'dungeon'` の1問セッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。採点時に結果と次の `phase` を確定して保存する（表示中に閉じても進行が失われない）。補助（賢者の書庫）は理解するまで続き、ダメージと時間制限を入れない。試験日は単元の `exam:{title,date,endDate,range}` で登録する。
 
-教材1つが迷宮1つ（`hallList()`）。id は教科が `subject:教科名`、専用のテスト対策が単元 id。`world` で「ふだんの学習」（study）と「テスト対策」（test）を分ける（`unitId` 付き、または `keepSubject` でないテスト対策が test）。`state.dungeon` は `at`（いまの迷宮）と `run`（その途中の冒険）を持ち、ほかの迷宮の途中・最高記録・出発点は `halls[id]` に預ける。移動は必ず `moveToHall()` を通す（途中の冒険を消さないため）。かけら・強化・宝箱は `meta` で全迷宮共通。出題・復習・リベンジは選んだ教材の範囲だけにする。前の版の途中データは `dungeonSave()` で引き継ぐので、保存形式を変えたら古いデータでも開いて続けられることを確かめる。
+教材1つが迷宮1つ（`hallList()`）。id は教科が `subject:教科名`、専用のテスト対策が単元 id。`world` で「ふだんの学習」（study）と「テスト対策」（test）を分ける（`unitId` 付き、または `keepSubject` でないテスト対策が test）。`state.dungeon` は `at`（いまの迷宮）と `run`（その途中の冒険）を持ち、ほかの迷宮の途中・最高記録・出発点は `halls[id]` に預ける。移動は必ず `moveToHall()` を通す（途中の冒険を消さないため）。かけら・強化・宝箱は `meta` で全迷宮共通。出題・復習・リベンジは選んだ教材の範囲だけにする。前の版の途中データは `dungeonSave()` で引き継ぐので、保存形式を変えたら古いデータでも開いて続けられることを確かめる。単元の攻略は `honorStage()` で `run.feat` に残し、次の強化の画面（`featHtml()`）で祝う。単元の進み具合は `stageProgress()` を使い、画面ごとに数え直さない。
 
 描画は canvas：`js/dungeon-art.ts`（素材の座標表）／`dungeon-terrain.ts`（地形の焼き込みと水面・溶岩）／`dungeon-scene.ts`（地図・灯り・カメラ）／`dungeon-stage.ts`（戦闘・拠点・書庫などの場面）。拡大は整数倍だけにし、影と光はディザで段階をつける（半透明のぼかしを混ぜるとドット絵が崩れる）。結果は採点時に確定済みで、演出は後追いなので、演出の途中で閉じても進行は失われない。`prefers-reduced-motion` では揺れ・点滅・画面の開閉を止める。
+
+### 教材の合流（js/stage-merge.ts）
+
+内容が重なる教材は `STAGE_MERGES`（単元の合体）と `STAGE_MOVES`（単元の移動）で1本にする。合体は合流先の末尾に問題をつなぐだけで、`data/` の元データ・単元ID・並びは変えない。`js/content.ts` が表示用に組み立て、`load()` が `migrateMergedSave()` で成績・途中の冒険・学習ログのキーを新しい場所へ移す（何度通しても同じ結果になること）。合流先の `data/` に後から問題を足すと位置がずれるので、対象の単元には足さず新しい単元を作る。
+
+単元を大きく増やした章は、「学習完了」のままだと新しい単元が出ない。`js/state.ts` の `GROWN_UNITS` に加え `CONTENT_REV` を上げると、一度だけ学習中に戻る。
 
 ## PWA 運用
 

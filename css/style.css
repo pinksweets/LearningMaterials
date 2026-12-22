@@ -933,3 +933,36 @@ p.dgRouteLine{display:grid;gap:5px;max-width:560px;margin:10px auto 0;text-align
 .dgRoute .now>small{color:var(--gold);}
 .dgRoute .done{color:var(--dim);}
 @media(max-width:560px){.hallWorld{padding:0 8px 12px;}.hallWorld>header{margin:0 -8px 12px;padding:10px 14px;}.worldJump button{flex:1 1 100%;}.dgCampHead h1{max-width:calc(100vw - 170px);}.hallRange{display:none;}.hallEnter{min-height:104px;padding:12px;}.hallGuard{width:76px;height:76px;}.dgRoute button{flex-wrap:wrap;}.dgRoute button>small{width:100%;padding-left:30px;}}
+
+/* ---------- 進み具合と攻略のお祝い ---------- */
+.dgUnitNow{margin-left:.7em;color:var(--jade);font-weight:400;}
+.dgResult .dgUnit{display:grid;gap:4px;margin-top:8px;color:var(--dim);font-size:.86rem;}
+.dgResult .dgUnit.won{color:var(--gold);font-size:1rem;}
+.dgUnit>i{display:block;height:10px;padding:2px;background:#0c0a14;}
+.dgUnit em{display:block;height:100%;background:var(--jade);transform-origin:0 50%;}
+.dgFeat{display:flex;align-items:center;justify-content:center;gap:18px;max-width:640px;margin:14px auto 20px;padding:14px 18px;background:#3a2c1c;box-shadow:inset 0 0 0 3px var(--gold);}
+.dgFeat>div{display:grid;gap:2px;min-width:0;}
+.dgFeat small{color:var(--gold);font:400 1rem var(--dot);}
+.dgFeat b{font:400 1.25rem/1.45 var(--dot);overflow-wrap:anywhere;}
+.dgFeat span{color:var(--dim);font-size:.9rem;}
+@media(prefers-reduced-motion:no-preference){.dgFeat{animation:dgFeat .5s steps(6) both;}}
+@media(max-height:640px){.dgStageBox.boon{height:104px;margin-bottom:16px;}.dgBoonHead{margin-bottom:12px;}.dgBoons button{padding-block:4px;}.dgFeat{margin:4px auto 10px;padding:8px 18px;}}
+@keyframes dgFeat{from{opacity:0;transform:translateY(-18px);}}
+.hallDue{color:#9fdcea;font-size:.84rem;}
+.hallDate{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 16px 8px;background:#1d1928;color:#cbc0d2;font-size:.84rem;}
+.hallWorld.test .hallDate{background:#2b1520;}
+.hallDate input{flex:1;min-width:0;min-height:36px;padding:2px 6px;border:0;border-radius:0;background:#120f1d;color:#f6efe2;font-size:16px;color-scheme:dark;}
+@media(hover:hover) and (pointer:fine){
+  .dgAsk{counter-reset:choice;}
+  .dgAsk .opt:not(.mxwrap .opt){counter-increment:choice;}
+  .dgAsk .opt:not(.mxwrap .opt)::before{content:counter(choice);display:inline-block;min-width:1.3em;margin-right:.6em;color:var(--gold);font-family:var(--dot);}
+}
+/* ---------- 読解問題の英文 ---------- */
+.qpassage{display:block;margin:0 0 14px;padding:12px 14px;border-left:4px solid #7fe3d0;background:#0f0d18;color:#f6efe2;font-size:1.02rem;font-weight:400;line-height:1.75;}
+/* ---------- 並べかえ：語句を押して文を作る ---------- */
+.orderChips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px;}
+.orderChips button{min-height:48px;padding:8px 16px;border:0;border-radius:4px;background:#2a2440;color:#f6efe2;box-shadow:inset 0 0 0 3px #6a5c8a;font:inherit;font-size:1.05rem;cursor:pointer;}
+.orderChips button:disabled{opacity:.3;}
+.orderChips button:focus-visible,.orderBack:focus-visible{outline:3px solid #7fe3d0;outline-offset:3px;}
+.orderBack{min-height:44px;padding:6px 10px;border:0;background:none;color:#a9d8ec;font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer;}
+.orderBack:disabled{opacity:.35;}

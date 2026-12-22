@@ -122,10 +122,23 @@ export function dueKeys(theme: Theme,today=todayStr()){
   const scope=scopeSids(theme,today);
   return dueList().filter(q=>!q.points && (!scope || scope.has(q._key.split('-')[0]))).map(q=>q._key);
 }
+/* 復習がたまっているときは、「わすれんぼう」を2体にする。 */
+export function reviewFoes(due: number){return due>=4?2:due?1:0;}
+/* 迷宮ごとの、復習の日が来ている問題の数。 */
+export function dueBySid(){
+  const out: Record<string, number>={};
+  dueList().forEach(q=>{if(!q.points){const sid=q._key.split('-')[0];out[sid]=(out[sid]||0)+1;}});
+  return out;
+}
+/* 単元の中での進み具合：一度でも正解した問題の数。 */
+export function stageProgress(sid: string){
+  const data=QUESTIONS[sid].data;
+  return {right:data.filter((_,index)=>state.qStats[sid+'-'+index]?.correct>0).length,total:data.length};
+}
 export function floorOptions(run: Run | null,theme: Theme,floor: number,today=todayStr()){
   const scope=scopeSids(theme,today);
   const revenge=(run?.revenge||[]).filter(item=>item.floor<=floor && questionFromKey(item.key) && (!scope || scope.has(item.key.split('-')[0]))).map(item=>item.key);
-  return {revenge,tablet:hasLesson(QUESTIONS[theme.sid]) && !isLessonSeen(theme.sid),review:dueKeys(theme,today).length>0};
+  return {revenge,tablet:hasLesson(QUESTIONS[theme.sid]) && !isLessonSeen(theme.sid),review:reviewFoes(dueKeys(theme,today).length)};
 }
 /* 敵が出す問題。一度決めた問題は、解くまで変えない（引き返しても同じ問題が待つ）。 */
 export function pickQuestionKey(run: Run,mob: Mob,rng: Rng,today=todayStr()): string {

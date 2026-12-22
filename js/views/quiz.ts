@@ -1,4 +1,4 @@
-import type { ActiveQuestion } from "../types.js";
+import type { ActiveQuestion, Question } from "../types.js";
 import { trigDiagram } from '../trig-display.js';
 import { shuffle, el, app, toast, escapeHtml } from "../utils.js";
 import { normalizeAnswer, isAnswerMatch, isAnyAnswerMatch, isChemicalFormulaMatch } from "../answers.js";
@@ -29,6 +29,32 @@ import { mountLessonActivities } from '../quadratic-study.js';
 /* ============================================================
    ステージ開始
 ============================================================ */
+/* 「［is / my / very］」のように語句を示した並べかえ問題では、語句を順に押して文を作れる。 */
+export function orderChips(q: Question){
+  const group=q.type==='ana' && q.forceInput?/［([^］]+ \/ [^］]+)］/.exec(q.q)?.[1]:'';
+  return group?group.split(' / ').map(word=>word.trim()):[];
+}
+export function orderChipsHtml(q: Question){
+  const chips=orderChips(q);
+  return chips.length?`<div class="orderChips" role="group" aria-label="語句を順に押す">${chips.map(word=>`<button type="button" data-order-word="${escapeHtml(word)}" lang="en">${escapeHtml(word)}</button>`).join('')}</div>
+    <button class="orderBack" id="orderBack" type="button" disabled>1つ戻す</button>`:'';
+}
+export function bindOrderChips(input: HTMLInputElement){
+  const back=document.getElementById('orderBack') as HTMLButtonElement | null, used: { button: HTMLButtonElement; before: string }[]=[];
+  if(!back)return;
+  const set=(value: string)=>{input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));back.disabled=!used.length;};
+  document.querySelectorAll<HTMLButtonElement>('[data-order-word]').forEach(button=>button.addEventListener('click',()=>{
+    used.push({button,before:input.value});button.disabled=true;
+    const text=(input.value.trim()+' '+button.dataset.orderWord).trim();
+    set(text.charAt(0).toUpperCase()+text.slice(1));
+  }));
+  back.addEventListener('click',()=>{const last=used.pop();if(last){last.button.disabled=false;set(last.before);}});
+}
+/* 「【英文】…【問い】…」の読解問題は、読む文と問いを分けて表示する。 */
+export function questionTextHtml(question: string,text: (value: string)=>string){
+  const [,passage,ask]=/^【英文】([\s\S]+?)\s*【問い】([\s\S]+)$/.exec(question)||[];
+  return passage?`<span class="qpassage" lang="en">${escapeHtml(passage)}</span>${text(ask)}`:text(question);
+}
 export function startStage(sid,index=0,single=false){
   const s=QUESTIONS[sid];
   if(!s || !s.data[index])return;
@@ -167,7 +193,7 @@ export function renderQuestion(){
       <div class="nenpyoList" id="nenpyoList">${rows}</div>
       <button class="btn" id="nenpyoCheck">こたえ合わせ</button>`;
   } else if(useInputMode){
-    body=`<div class="qtext">${q.q}</div>
+    body=`<div class="qtext">${q.q}</div>${orderChipsHtml(q)}
       ${q.chemicalFormula?'<p class="muted">下付き・上付きの数字も普通の数字で入力してOK。電荷の符号は末尾に書こう。大文字・小文字を区別するよ。</p>':''}
       <div class="inputWrap">
         <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" ${q.chemicalFormula?'autocapitalize="off" spellcheck="false"':''}>
@@ -218,7 +244,7 @@ export function renderQuestion(){
   const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
-  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${text(q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
+  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
   const subject=QUESTIONS[sourceSid]?displaySubjectForStage(sourceSid):null;
   const chapter=mathChapterForStage(sourceSid);
   // まなぶ→とく：レッスン付き単元では問題の途中でもカードを読み返せる（減点なし・遷移なし）
@@ -306,7 +332,8 @@ export function renderQuestion(){
       c._forceChoice=true;
       renderQuestion();
     });
-    inputEl.focus();
+    bindOrderChips(inputEl);
+    if(!orderChips(q).length)inputEl.focus(); // 語句を押して答える問題では、画面のキーボードを出さない
   } else if(q.type==="suji"){
     // 追加機能（数学統合）：数値入力の採点バインド
     const inputEl=(document.getElementById('inputAns') as HTMLInputElement | null);
@@ -435,10 +462,13 @@ export function checkInput(q){
   stopTimer();
   const correctText=q.choices[q.a];
   const accepted=[correctText,...(q.accept||[])];
-  const isCorrect=q.chemicalFormula ? isChemicalFormulaMatch(val,accepted) : q.forceInput
+  // 並べかえは語順だけを問う。コンマや文末の記号の有無は問わない。
+  const sentence=(value: string)=>normalizeAnswer(value).replace(/[、。?？!！]/g,'');
+  const isCorrect=orderChips(q).length ? accepted.some(answer=>sentence(val)===sentence(answer)) : q.chemicalFormula ? isChemicalFormulaMatch(val,accepted) : q.forceInput
     ? accepted.some(answer=>normalizeAnswer(val)===normalizeAnswer(answer))
     : isAnyAnswerMatch(val,accepted);
   inputEl.disabled=true;
+  document.querySelectorAll<HTMLButtonElement>('.orderChips button,.orderBack').forEach(button=>button.disabled=true);
   if(!isMockExam(state.cur))inputEl.classList.add(isCorrect?'correct':'wrong');
   (document.getElementById('inputCheck') as HTMLButtonElement | null).disabled=true;
   const fb2=(document.getElementById('fallbackToChoice') as HTMLButtonElement | null); if(fb2)fb2.disabled=true;
@@ -722,7 +752,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
   if(combo)combo.textContent='🔥 '+c.combo;
   const reward=document.querySelector?.('.rewardHud');
   if(reward)reward.outerHTML=rewardHudHtml(c,c.mode==='boss');
-  document.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>('.opt,#inputAns,.fillInput,select[data-sel],#inputCheck,#sujiCheck,#fillCheck,#kumiCheck,#nenpyoCheck,#junbanCheck,#examUnknown,#sageBtn,#fallbackToChoice,.arrows button').forEach(node=>node.disabled=true);
+  document.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement>('.opt,#inputAns,.fillInput,select[data-sel],#inputCheck,#sujiCheck,#fillCheck,#kumiCheck,#nenpyoCheck,#junbanCheck,#examUnknown,#sageBtn,#fallbackToChoice,.arrows button,.orderChips button,.orderBack').forEach(node=>node.disabled=true);
   if(isMockExam(c)){
     fb.className='fb show';
     fb.innerHTML='<div class="head">回答を受け付けたよ</div><div class="exp">正解と解説は、最後の結果画面で確認しよう。</div>';
