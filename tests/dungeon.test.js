@@ -2,6 +2,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from '../_site/js/dungeon.js';
+import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
 import { QUESTIONS } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
@@ -115,6 +116,22 @@ test('セーブは往復し、旧セーブ・壊れた途中経過でも成長�
   assert.equal(D.normalizeDungeon({meta:{shards:12,hp:'x'},run:{floor:3}}).meta.shards,12);
   localStorage.setItem(SAVE_KEY,JSON.stringify({totalScore:50,qStats:{'m1s1-0':{seen:1,correct:1,box:1,due:TODAY}}}));
   load();assert.equal(D.normalizeDungeon(state.dungeon).run,null);assert.equal(state.qStats['m1s1-0'].seen,1);
+});
+
+test('絵の名前がない以前の版の途中経過も、敵の姿を補って続きから遊べる',()=>{
+  for(const floor of [1,5,8,25]){
+    const run=newRun(4,floor,{review:true,revenge:['m1s1-1']}), old=JSON.parse(JSON.stringify(run));
+    old.map.mobs.forEach(mob=>{delete mob.sprite;mob.icon='👻';mob.name='やみコウモリ';});
+    D.startBattle(old,old.map.mobs[0]);
+    const {run:next}=D.normalizeDungeon({meta:D.emptyMeta(),run:old});
+    assert.equal(next.phase,'battle');
+    next.map.mobs.forEach((mob,i)=>{
+      assert.ok(ART[mob.sprite],mob.role);
+      assert.equal(mob.icon,undefined);
+      assert.equal(mob.hp,run.map.mobs[i].hp);
+      if(mob.role!=='theme')assert.equal(mob.sprite,run.map.mobs[i].sprite);
+    });
+  }
 });
 
 test('迷宮の問題を開いていても、通常学習の途中経過を上書きしない',()=>{

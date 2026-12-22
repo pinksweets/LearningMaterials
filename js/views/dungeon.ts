@@ -36,15 +36,23 @@ export function dungeonSave(): DungeonSave {
 export function stopWalk(){DUNGEON_UI.walk=[];}
 /* 横から見た場面を、画面の canvas に出す。描けない環境では文字だけで進められる。 */
 export function showStage(options: StageOptions){
-  const scene=new StageScene(options);
-  DUNGEON_UI.scene=mountScene(document.getElementById('dgStage') as HTMLCanvasElement | null,scene)?scene:null;
+  // 場面は飾り。描けないことがあっても、問題は解けるようにする。
+  DUNGEON_UI.scene=null;
+  try{
+    const scene=new StageScene(options);
+    if(mountScene(document.getElementById('dgStage') as HTMLCanvasElement | null,scene))DUNGEON_UI.scene=scene;
+  }catch(error){console.error(error);}
 }
 export function stageHtml(kind: string,inner=''){return `<div class="dgStageBox ${kind}"><canvas id="dgStage" aria-hidden="true"></canvas>${inner}</div>`;}
 /* 場面の幕を閉じてから次へ進む。 */
 export function leaveStage(next: ()=>void){
   const scene=DUNGEON_UI.scene as StageScene | MapScene | null;
   DUNGEON_UI.iris=true;
-  if(scene && document.getElementById('dgStage') && document.visibilityState!=='hidden')scene.close(next);else next();
+  if(!scene || !document.getElementById('dgStage') || document.visibilityState==='hidden'){next();return;}
+  // 幕の動きが止まってしまっても、必ず次へ進む。
+  let left=false;
+  const go=()=>{if(left)return;left=true;clearTimeout(guard);next();}, guard=setTimeout(go,1200);
+  scene.close(go);
 }
 /* 迷宮の問題を離れるとき、保存してある通常学習の途中経過に戻す。 */
 export function leaveDungeonQuestion(){

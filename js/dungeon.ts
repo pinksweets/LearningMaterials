@@ -78,7 +78,15 @@ export function normalizeDungeon(raw: unknown): DungeonSave {
     if(key==='chestDate'){if(typeof value==='string')meta.chestDate=value;}
     else if(typeof value==='number' && Number.isFinite(value) && value>=0)meta[key]=Math.floor(value);
   });
-  return {meta,run:validRun(source.run)?source.run:null};
+  return {meta,run:validRun(source.run)?refreshRun(source.run):null};
+}
+/* 絵の名前がない以前の版の途中経過に、いまの敵の姿をわりあてる。階・HP・持ち物・出題はそのまま続ける。 */
+function refreshRun(run: Run){
+  const old=run.map.mobs.filter(mob=>typeof mob.sprite!=='string');
+  if(!old.length)return run;
+  const biome=biomeIndex(run.floor), special: Partial<Record<MobRole,string[]>>={boss:BOSSES[biome],review:['ghost','わすれんぼう'],revenge:['shadow','リベンジの影'],elite:['armor','まよいのよろい']};
+  old.forEach(mob=>{[mob.sprite,mob.name]=special[mob.role]||MOBS[biome][mob.id%MOBS[biome].length];delete (mob as Mob & { icon?: string }).icon;});
+  return run;
 }
 function validRun(run: Run | null | undefined){
   if(!run || typeof run!=='object' || !run.map)return false;
