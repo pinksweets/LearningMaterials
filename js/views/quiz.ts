@@ -13,7 +13,8 @@ import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from "./results.js";
 import { reportCompletion } from './reporting.js';
-import { dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels } from './dungeon.js';
+import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels } from './dungeon.js';
+import { icon } from '../dungeon-art.js';
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
 import { syncScreenHash, subjectHash, mathChapterHash } from '../utils.js';
@@ -214,7 +215,7 @@ export function renderQuestion(){
   }
 
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
-  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">💡 ヒント</button>
+  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
   body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${text(q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
@@ -223,21 +224,23 @@ export function renderQuestion(){
   // まなぶ→とく：レッスン付き単元では問題の途中でもカードを読み返せる（減点なし・遷移なし）
   const stageInfo=QUESTIONS[sourceSid];
   const lessonPeek = hasLesson(stageInfo) && c.mode!=='boss' && !mock
-    ? `<details class="lessonPeek"><summary>📖 もう一度みる（レッスンカード）</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
-  const nav=dungeon?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><span>🗝️ 探究の迷宮</span><span>› ${escapeHtml(QUESTIONS[sourceSid].title)}</span></nav>`:subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
+    ? `<details class="lessonPeek"><summary>${dungeon?icon('book'):'📖 '}もう一度みる（レッスンカード）</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
+  const nav=dungeon?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><span>探究の迷宮</span><span>› ${escapeHtml(QUESTIONS[sourceSid].title)}</span></nav>`:subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
   const backLabel=dungeon?dungeonQuestionLabels().back:c.mode==='review'?'ホームへ':chapter?chapter.title+'の単元一覧へ':subject===MATH1_PREP_SUBJECT?'テスト対策の単元一覧へ':'単元一覧へ';
   app().innerHTML="";
-  app().appendChild(el(`<div>${nav}<div class="card">${hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
+  // 迷宮では、場面（敵や賢者）を問題の横に並べる。
+  app().appendChild(el(`<div${dungeon?' class="dungeonScreen dgQuiz"':''}>${dungeon?hud+'<div class="dgAsk">':''}${nav}<div class="card">${dungeon?'':hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
     ${q.speech?`<button class="btn secondary" id="examSpeak" type="button">🔊 英語を聞く</button>${q.reading?`<details class="sepReading"><summary>読み方のヒント</summary>${escapeHtml(q.reading)}<p class="muted">カタカナは目安。音声をまねしてみよう。</p></details>`:''}`:''}
     ${hintHtml}
     ${lessonPeek}
-    ${dungeon?`<button class="fallbackLink" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
+    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
     <div class="fb" id="fb"></div>
     <div id="nextWrap"></div>
   </div>
   <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${dungeon?'':'（途中保存）'}</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button></div>
   <div id="shareFallback" hidden><label>問題のリンク<input id="shareUrl" readonly></label></div>
-  </div>`));
+  ${dungeon?'</div>':''}</div>`));
+  if(dungeon)bindDungeonStage();
 
   if(lessonPeek && stageInfo.lesson.some(card=>card.guidedExample||card.explorer))mountLessonActivities(app(),stageInfo.lesson);
   const examSpeak=(document.getElementById('examSpeak') as HTMLButtonElement | null);
@@ -279,7 +282,7 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    ht.textContent='💡 '+q.hint;
+    ht.textContent=(dungeon?'':'💡 ')+q.hint;
     ht.style.display='block';
     hintBtn.disabled=true;
   });
@@ -713,7 +716,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
   // 回答後・途中保存からの復元の両方で図を表示。模擬中には答えを出さない。
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);
   if(!isMockExam(c) && q.supportGraph && !fb.innerHTML.includes('data-quadratic-feedback'))fb.innerHTML+=`<section data-quadratic-feedback><h3>答えた後に、グラフで確かめよう</h3>${q.supportGraph.label?`<p>${escapeHtml(q.supportGraph.label)}</p>`:''}${graphSvg(q.supportGraph)}</section>`;
-  if(c.mode==='dungeon')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML;
+  if(c.mode==='dungeon')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace('⭕ ','');
   const score=document.getElementById('quizScore'),combo=document.getElementById('quizCombo');
   if(score)score.textContent=String(c.score);
   if(combo)combo.textContent='🔥 '+c.combo;

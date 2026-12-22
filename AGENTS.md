@@ -64,6 +64,8 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 `js/dungeon.ts`（ルール。DOM・state・問題データに依存せず、乱数は引数）／`js/views/dungeon-study.ts`（出題の選択・テスト7日前の範囲切り替え）／`js/views/dungeon.ts`（画面）。場面は `state.dungeon.run.phase` だけで決まり、`renderDungeon()` が振り分ける。問題の描画・採点は `quiz.ts` を `mode:'dungeon'` の1問セッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。採点時に結果と次の `phase` を確定して保存する（表示中に閉じても進行が失われない）。補助（賢者の書庫）は理解するまで続き、ダメージと時間制限を入れない。試験日は単元の `exam:{title,date,endDate,range}` で登録する。
 
+描画は canvas：`js/dungeon-art.ts`（素材の座標表）／`dungeon-terrain.ts`（地形の焼き込みと水面・溶岩）／`dungeon-scene.ts`（地図・灯り・カメラ）／`dungeon-stage.ts`（戦闘・拠点・書庫などの場面）。拡大は整数倍だけにし、影と光はディザで段階をつける（半透明のぼかしを混ぜるとドット絵が崩れる）。結果は採点時に確定済みで、演出は後追いなので、演出の途中で閉じても進行は失われない。`prefers-reduced-motion` では揺れ・点滅・画面の開閉を止める。
+
 ## PWA 運用
 
 ### 任意の学習実績収集

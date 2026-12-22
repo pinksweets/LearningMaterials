@@ -19,7 +19,7 @@ for (const config of ['tsconfig.json', 'tsconfig.worker.json']) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-for (const file of ['index.html', 'manifest.webmanifest', 'css/style.css']) {
+for (const file of ['index.html', 'manifest.webmanifest', 'css/style.css', 'css/dungeon-dot.woff2']) {
   copyAsset(file);
 }
 for (const [dir, extension] of [['data', '.js'], ['icons', '.png']]) {

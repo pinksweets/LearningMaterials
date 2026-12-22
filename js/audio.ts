@@ -76,6 +76,38 @@ export function playAnswerSound(isCorrect){
     playTone(ctx,164.81,t+.09,.22,'square',.045);
   }
 }
+/* 探究の迷宮の効果音。周波数の変化と雑音だけで作る短い音。 */
+export function playDungeonSound(name: string){
+  const ctx=ensureAudio();
+  if(!ctx)return;
+  const t=ctx.currentTime+.005;
+  const slide=(from: number,to: number,at: number,length: number,type: OscillatorType,volume: number)=>{
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(from,t+at);osc.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+at+length);
+    gain.gain.setValueAtTime(volume,t+at);gain.gain.exponentialRampToValueAtTime(.0001,t+at+length);
+    osc.connect(gain);gain.connect(ctx.destination);osc.start(t+at);osc.stop(t+at+length+.02);
+  };
+  const noise=(at: number,length: number,volume: number,cut: number)=>{
+    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*length),ctx.sampleRate), data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**2;
+    const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+    source.buffer=buffer;filter.type='lowpass';filter.frequency.value=cut;gain.gain.value=volume;
+    source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(t+at);
+  };
+  if(name==='step')noise(0,.045,.035,700);
+  else if(name==='cast')slide(420,980,0,.16,'triangle',.05);
+  else if(name==='hit'){noise(0,.12,.16,2600);slide(300,90,0,.14,'square',.05);}
+  else if(name==='heavy'){noise(0,.22,.22,1800);slide(260,48,0,.28,'square',.07);slide(880,1320,.02,.12,'triangle',.04);}
+  else if(name==='kill'){slide(620,120,0,.3,'triangle',.06);noise(.03,.32,.07,3800);[784,988,1175].forEach((freq,i)=>playTone(ctx,freq,t+.18+i*.06,.14,'triangle',.05));}
+  else if(name==='hurt'){noise(0,.16,.17,900);slide(180,60,0,.2,'sawtooth',.06);}
+  else if(name==='guard'){[1180,1770].forEach(freq=>playTone(ctx,freq,t,.24,'triangle',.05));}
+  else if(name==='meet'){slide(150,420,0,.18,'square',.045);slide(420,220,.18,.16,'square',.04);}
+  else if(name==='chest'){noise(0,.08,.09,1200);[523,659,784,1047].forEach((freq,i)=>playTone(ctx,freq,t+.08+i*.065,.18,'triangle',.06));}
+  else if(name==='heal')[440,554,659].forEach((freq,i)=>playTone(ctx,freq,t+i*.09,.26,'sine',.07));
+  else if(name==='open'){slide(90,180,0,.5,'triangle',.08);[659,880,1319].forEach((freq,i)=>playTone(ctx,freq,t+.2+i*.1,.34,'sine',.05));}
+  else if(name==='down')[392,330,262,196].forEach((freq,i)=>playTone(ctx,freq,t+i*.1,.16,'triangle',.06));
+  else if(name==='boon')[523,784,1047,1319].forEach((freq,i)=>playTone(ctx,freq,t+i*.07,.26,'triangle',.055));
+}
 export function playBossResultSound(victory){
   const ctx=ensureAudio();
   if(!ctx)return;

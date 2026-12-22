@@ -5,7 +5,7 @@
 export type Rng = () => number;
 export type Phase = 'map' | 'battle' | 'aid' | 'read' | 'boon' | 'dead';
 export type MobRole = 'theme' | 'review' | 'revenge' | 'elite' | 'boss';
-export interface Mob { id: number; x: number; y: number; role: MobRole; name: string; icon: string; hp: number; maxHp: number; dmg: number; awake: boolean; key: string | null; fixedKey?: string }
+export interface Mob { id: number; x: number; y: number; role: MobRole; name: string; sprite: string; hp: number; maxHp: number; dmg: number; awake: boolean; key: string | null; fixedKey?: string }
 export interface MapObject { x: number; y: number; type: 'chest' | 'spring' | 'tablet' }
 export interface Theme { sid: string; title: string; subject: string; exam?: { title: string; days: number } | null }
 export interface FloorMap { w: number; h: number; tiles: string; seen: string; mobs: Mob[]; objs: MapObject[]; stairs: { x: number; y: number }; need: number; kills: number; boss: boolean; theme: Theme }
@@ -22,38 +22,46 @@ export interface Run {
 export interface Meta { shards: number; hp: number; atk: number; light: number; sage: number; best: number; checkpoint: number; runs: number; understood: number; chestDate: string }
 export interface DungeonSave { meta: Meta; run: Run | null }
 
-export const MAP_SIZE=13;
+export const MAP_W=25, MAP_H=20;
+export const SIGHT=7;
 export const BOSS_EVERY=5;
-export const LIGHT_PER_CORRECT=8;
+export const LIGHT_PER_CORRECT=12;
 // 画面側で使う一時的な値（歩行タイマーなど）。セーブには含めない。
-export const DUNGEON_UI={walk:null as ReturnType<typeof setTimeout> | null,save:null as unknown};
+export const DUNGEON_UI={walk:[] as { x: number; y: number }[],save:null as unknown,iris:false,scene:null as unknown};
 
 export const BOONS: Record<string, { name: string; icon: string; desc: string }>={
-  sword:{name:'するどい筆',icon:'🖋️',desc:'こうげき力 +3'},
-  heart:{name:'元気のおにぎり',icon:'🍙',desc:'最大HP +8、HPも8回復'},
-  shield:{name:'ノートの盾',icon:'🛡️',desc:'受けるダメージ −1'},
-  combo:{name:'集中のハチマキ',icon:'🎯',desc:'連続正解ボーナスのダメージがさらに +25%'},
-  drain:{name:'ひらめきの葉',icon:'🍃',desc:'正解するたびにHPが1回復'},
-  lamp:{name:'大きなランプ',icon:'🏮',desc:'灯りの最大値 +30、灯り全回復'},
-  eye:{name:'見通しのメガネ',icon:'👓',desc:'次の階から、宝・階段の場所が最初から見える'},
-  bag:{name:'かけら集めの袋',icon:'👝',desc:'正解でもらえる「知識のかけら」+1'},
-  calm:{name:'深呼吸のお守り',icon:'🧿',desc:'各階で最初のまちがいはダメージなし'}
+  sword:{name:'するどい筆',icon:'pen',desc:'こうげき力 +3'},
+  heart:{name:'元気のおにぎり',icon:'onigiri',desc:'最大HP +8、HPも8回復'},
+  shield:{name:'ノートの盾',icon:'shield',desc:'受けるダメージ −1'},
+  combo:{name:'集中のハチマキ',icon:'band',desc:'連続正解ボーナスのダメージがさらに +25%'},
+  drain:{name:'ひらめきの葉',icon:'leaf',desc:'正解するたびにHPが1回復'},
+  lamp:{name:'大きなランプ',icon:'lamp',desc:'灯りの最大値 +30、灯り全回復'},
+  eye:{name:'見通しのメガネ',icon:'glasses',desc:'次の階から、宝・階段の場所が最初から見える'},
+  bag:{name:'かけら集めの袋',icon:'pouch',desc:'正解でもらえる「知識のかけら」+1'},
+  calm:{name:'深呼吸のお守り',icon:'charm',desc:'各階で最初のまちがいはダメージなし'}
 };
 export const ITEMS: Record<string, { name: string; icon: string; desc: string }>={
-  potion:{name:'回復ドリンク',icon:'🧃',desc:'HPを15回復'},
-  torch:{name:'たいまつ',icon:'🔥',desc:'灯りを60回復'},
-  compass:{name:'羅針盤',icon:'🧭',desc:'この階の地図が全部見える'}
+  potion:{name:'回復ドリンク',icon:'potion',desc:'HPを15回復'},
+  torch:{name:'たいまつ',icon:'torch',desc:'灯りを60回復'},
+  compass:{name:'羅針盤',icon:'compass',desc:'この階の地図が全部見える'}
 };
 export const UPGRADES: Record<'hp' | 'atk' | 'light' | 'sage', { name: string; icon: string; desc: string; base: number }>={
-  hp:{name:'体力づくり',icon:'❤️',desc:'最大HP +4',base:20},
-  atk:{name:'筆の手入れ',icon:'⚔️',desc:'こうげき力 +1',base:25},
-  light:{name:'ランプの手入れ',icon:'🏮',desc:'灯りの最大値 +10',base:15},
-  sage:{name:'賢者との絆',icon:'🦉',desc:'賢者の書庫で理解したときの回復 +3',base:20}
+  hp:{name:'体力づくり',icon:'heart',desc:'最大HP +4',base:20},
+  atk:{name:'筆の手入れ',icon:'pen',desc:'こうげき力 +1',base:25},
+  light:{name:'ランプの手入れ',icon:'lamp',desc:'灯りの最大値 +10',base:15},
+  sage:{name:'賢者との絆',icon:'book',desc:'賢者の書庫で理解したときの回復 +3',base:20}
 };
 export const UPGRADE_MAX=10;
 export const BIOMES=['石の回廊','青い洞窟','森の遺跡','炎の炉','星の塔'];
-const MOBS=[['🦇','やみコウモリ'],['🕷️','ひっかけグモ'],['🐀','あわてネズミ'],['🐍','まわりくどいヘビ'],['🦂','いじわるサソリ'],['🍄','うっかりキノコ']];
-const BOSSES=[['👹','門番オーガ'],['🐉','青き竜'],['🦁','森の王'],['🔥','炎の魔神'],['🌌','星の守護者']];
+/* 階層ごとの敵。sprite は js/dungeon-art.ts の絵の名前。 */
+const MOBS=[
+  [['goblin','あわてんぼゴブリン'],['tinyzombie','ねぼけゾンビ'],['skelet','カラカラどくろ']],
+  [['ice','こおりのうたたね'],['muddy','どろんこもどき'],['goblin','みずたまゴブリン']],
+  [['mask','ひっかけ仮面'],['swampy','ぬまのうっかり'],['zombie','はっぱきりかぶ']],
+  [['imp','いたずらインプ'],['chort','いじわるチョルト'],['wogol','せっかちウォゴル']],
+  [['necro','ささやく影ぼうし'],['shaman','まじない仮面'],['angel','まよえる天使']]
+];
+const BOSSES=[['ogre','門番オーガ'],['jelly','青の大くらげ'],['golem','森のぬし'],['demon','炎の魔神'],['guardian','星の守護者']];
 
 export function floorName(floor: number){return '地下'+floor+'階';}
 export function biomeIndex(floor: number){return Math.floor((floor-1)/BOSS_EVERY)%BIOMES.length;}
@@ -86,6 +94,8 @@ function validRun(run: Run | null | undefined){
 
 /* ---------- 地図 ---------- */
 export function tileAt(map: FloorMap,x: number,y: number){return x<0||y<0||x>=map.w||y>=map.h?'#':map.tiles[y*map.w+x];}
+/* '.'＝床、'#'＝壁、'~'＝水面・溶岩・星空（見通せるが歩けない）。 */
+export function walkable(map: FloorMap,x: number,y: number){return tileAt(map,x,y)==='.';}
 export function isSeen(map: FloorMap,x: number,y: number){return map.seen[y*map.w+x]==='1';}
 export function mobAt(map: FloorMap,x: number,y: number){return map.mobs.find(mob=>mob.x===x&&mob.y===y);}
 export function objectAt(map: FloorMap,x: number,y: number){return map.objs.find(obj=>obj.x===x&&obj.y===y);}
@@ -96,41 +106,91 @@ export function shuffled<T>(list: readonly T[],rng: Rng){
   for(let i=out.length-1;i>0;i--){const j=Math.min(i,Math.floor(rng()*(i+1)));[out[i],out[j]]=[out[j],out[i]];}
   return out;
 }
-type Room = { x: number; y: number; w: number; h: number; cx: number; cy: number };
-/* 3×3の区画に部屋を置き、全域木＋少しの近道でつなぐ。必ず全部屋に歩いて行ける。 */
-export function carveMap(rng: Rng){
-  const size=MAP_SIZE, grid=Array.from({length:size},()=>Array<string>(size).fill('#'));
+type Room = { x: number; y: number; w: number; h: number; cx: number; cy: number; hall: boolean };
+const SECTOR_W=8, SECTOR_H=6;
+/* 3×3の区画に大きさの違う部屋を置き、曲がった通路でつなぐ。必ず全部屋に歩いて行ける。 */
+export function carveMap(rng: Rng,arena=-1){
+  const grid=Array.from({length:MAP_H},()=>Array<string>(MAP_W).fill('#')), between=(a: number,b: number)=>a+Math.min(b-a,Math.floor(rng()*(b-a+1)));
+  // 小部屋にする区画。通路の分かれ道だけになり、地図の形に変化が出る。
+  const halls=new Set(shuffled([0,1,2,3,4,5,6,7,8].filter(i=>i!==arena),rng).slice(0,between(0,1)));
   const rooms: Room[]=[];
-  for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){
-    const left=1+sx*4, top=1+sy*4, cx=left+1, cy=top+1;
-    const x0=left+(rng()<.3?1:0), x1=left+2-(rng()<.3?1:0), y0=top+(rng()<.3?1:0), y1=top+2-(rng()<.3?1:0);
-    rooms.push({x:x0,y:y0,w:x1-x0+1,h:y1-y0+1,cx,cy});
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid[y][x]='.';
+  for(let i=0;i<9;i++){
+    const left=1+i%3*SECTOR_W, top=2+Math.floor(i/3)*SECTOR_H, hall=halls.has(i);
+    const w=i===arena?7:hall?1:between(4,7), h=i===arena?5:hall?1:between(3,5);
+    const x=left+between(hall?1:0,Math.max(0,SECTOR_W-1-w-(hall?1:0))), y=top+between(hall?1:0,Math.max(0,SECTOR_H-1-h-(hall?1:0)));
+    rooms.push({x,y,w,h,cx:x+Math.floor(w/2),cy:y+Math.floor(h/2),hall});
+    for(let py=y;py<y+h;py++)for(let px=x;px<x+w;px++)grid[py][px]='.';
   }
+  const dig=(x: number,y: number)=>{grid[y][x]='.';};
   const link=(a: number,b: number)=>{
-    const from=rooms[a], to=rooms[b];
-    for(let x=Math.min(from.cx,to.cx);x<=Math.max(from.cx,to.cx);x++)for(let y=Math.min(from.cy,to.cy);y<=Math.max(from.cy,to.cy);y++)grid[y][x]='.';
+    const from=rooms[a], to=rooms[b], across=b===a+1;
+    // 向かい合う位置があればまっすぐ、なければ間の壁の中で1回曲がる。
+    const low=across?Math.max(from.y,to.y):Math.max(from.x,to.x), high=across?Math.min(from.y+from.h,to.y+to.h)-1:Math.min(from.x+from.w,to.x+to.w)-1;
+    const shared=low<=high?between(low,high):-1;
+    if(across){
+      const y1=shared>=0?shared:from.cy, y2=shared>=0?shared:to.cy, bend=between(from.x+from.w,to.x-1);
+      for(let x=from.x+from.w;x<=bend;x++)dig(x,y1);
+      for(let y=Math.min(y1,y2);y<=Math.max(y1,y2);y++)dig(bend,y);
+      for(let x=bend;x<to.x;x++)dig(x,y2);
+    }else{
+      const x1=shared>=0?shared:from.cx, x2=shared>=0?shared:to.cx, bend=between(from.y+from.h,to.y-1);
+      for(let y=from.y+from.h;y<=bend;y++)dig(x1,y);
+      for(let x=Math.min(x1,x2);x<=Math.max(x1,x2);x++)dig(x,bend);
+      for(let y=bend;y<to.y;y++)dig(x2,y);
+    }
   };
   const edges: number[][]=[];
   for(let i=0;i<9;i++){if(i%3<2)edges.push([i,i+1]);if(i<6)edges.push([i,i+3]);}
   const group=rooms.map((_,i)=>i), root=(i: number): number=>group[i]===i?i:root(group[i]);
   shuffled(edges,rng).forEach(([a,b])=>{
     if(root(a)!==root(b)){group[root(a)]=root(b);link(a,b);}
-    else if(rng()<.25)link(a,b);
+    else if(rng()<.3)link(a,b);
   });
+  // 広い部屋には、まわりを歩ける池か柱を置く。
+  rooms.forEach((room,i)=>{
+    if(i===arena){[[1,1],[5,1],[1,3],[5,3]].forEach(([dx,dy])=>{grid[room.y+dy][room.x+dx]='#';});return;}
+    if(room.w>=5&&room.h>=4){
+      if(rng()<.55){for(let y=room.y+1;y<room.y+room.h-1;y++)for(let x=room.x+(room.w>5?2:1);x<room.x+room.w-(room.w>5?2:1);x++)grid[y][x]='~';}
+      else if(room.h===5){grid[room.y+2][room.x+1]='#';grid[room.y+2][room.x+room.w-2]='#';}
+    }
+  });
+  // 壁の奥にのぞく池。床の形は変えないので、道はふさがらない。
+  for(let n=0;n<7;n++){
+    const x=between(2,MAP_W-5), y=between(2,MAP_H-4), w=between(2,3), h=2;
+    let clear=true, shore=false;
+    for(let py=y-1;py<=y+h;py++)for(let px=x-1;px<=x+w;px++){
+      const inside=py>=y&&py<y+h&&px>=x&&px<x+w;
+      if(inside&&grid[py][px]!=='#')clear=false;
+      if(!inside&&grid[py][px]==='.')shore=true;
+    }
+    if(clear&&shore)for(let py=y;py<y+h;py++)for(let px=x;px<x+w;px++)grid[py][px]='~';
+  }
   return {tiles:grid.map(row=>row.join('')).join(''),rooms};
 }
-/* 部屋の床。部屋に入ると、その部屋と壁がまとめて見える。 */
-export function reveal(run: Run){
-  const map=run.map, seen=map.seen.split('');
-  const show=(x: number,y: number)=>{if(x>=0&&y>=0&&x<map.w&&y<map.h)seen[y*map.w+x]='1';};
-  const around=(x: number,y: number)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)show(x+dx,y+dy);};
-  around(run.x,run.y);
-  if(run.light>0 && run.x%4!==0 && run.y%4!==0){
-    const left=Math.floor((run.x-1)/4)*4, top=Math.floor((run.y-1)/4)*4;
-    for(let y=top;y<=top+4;y++)for(let x=left;x<=left+4;x++)show(x,y);
+/* 主人公から見通せるマス。壁の向こうは見えない。灯りがないときは足もとだけ。 */
+export function visibleCells(run: Run){
+  const {map}=run, out=new Uint8Array(map.w*map.h), range=run.light>0?SIGHT:1.5;
+  const clear=(x0: number,y0: number,x1: number,y1: number)=>{
+    const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
+    for(let i=1;i<n;i++)if(tileAt(map,Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n))==='#')return false;
+    return true;
+  };
+  for(let y=0;y<map.h;y++)for(let x=0;x<map.w;x++){
+    if(tileAt(map,x,y)==='#' || Math.hypot(x-run.x,y-run.y)>range)continue;
+    // 角ごしの見落としで床に穴があかないよう、少しずらした線も試す。
+    if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].some(([dx,dy])=>clear(run.x+dx,run.y+dy,x,y)||clear(x+dx,y+dy,run.x,run.y)))out[y*map.w+x]=1;
   }
-  map.seen=seen.join('');
+  for(let y=0;y<map.h;y++)for(let x=0;x<map.w;x++){
+    if(tileAt(map,x,y)!=='#')continue;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(tileAt(map,x+dx,y+dy)!=='#'&&out[(y+dy)*map.w+x+dx]===1)out[y*map.w+x]=2;
+  }
+  return out;
+}
+/* いま見えているマスを、地図に書きこむ。 */
+export function reveal(run: Run){
+  const seen=run.map.seen.split('');
+  visibleCells(run).forEach((value,index)=>{if(value)seen[index]='1';});
+  run.map.seen=seen.join('');
 }
 export function revealAll(run: Run){run.map.seen='1'.repeat(run.map.w*run.map.h);}
 
@@ -141,25 +201,27 @@ export function mobStats(floor: number,role: MobRole){
   return {hp,dmg};
 }
 export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean }={}){
-  const {tiles,rooms}=carveMap(rng), boss=isBossFloor(floor), size=MAP_SIZE;
-  const order=shuffled(rooms.map((_,i)=>i),rng), startIndex=order[0];
+  const boss=isBossFloor(floor), arena=boss?pick([0,1,2,6,7,8],rng):-1;
+  const {tiles,rooms}=carveMap(rng,arena);
+  const order=shuffled(rooms.map((_,i)=>i).filter(i=>!rooms[i].hall),rng), startIndex=order.find(i=>i!==arena);
   // 階段は、スタートからいちばん遠い部屋に置く。
   const distance=(i: number)=>Math.abs(i%3-startIndex%3)+Math.abs(Math.floor(i/3)-Math.floor(startIndex/3));
-  const far=order.slice(1).sort((a,b)=>distance(b)-distance(a))[0];
-  const start=rooms[startIndex], end=rooms[far];
-  const map: FloorMap={w:size,h:size,tiles,seen:'0'.repeat(size*size),mobs:[],objs:[],stairs:{x:end.cx,y:end.cy},need:0,kills:0,boss,theme};
-  const rest=order.filter(i=>i!==startIndex&&i!==far), used=new Set([start.cx+','+start.cy,end.cx+','+end.cy]);
+  const far=boss?arena:order.filter(i=>i!==startIndex).sort((a,b)=>distance(b)-distance(a))[0];
+  const start=rooms[startIndex], end=rooms[far], floorCell=(room: Room)=>nearestFloor(tiles,room.cx,room.cy);
+  const from=floorCell(start), goal=floorCell(end);
+  const map: FloorMap={w:MAP_W,h:MAP_H,tiles,seen:'0'.repeat(MAP_W*MAP_H),mobs:[],objs:[],stairs:goal,need:0,kills:0,boss,theme};
+  const rest=order.filter(i=>i!==startIndex&&i!==far), used=new Set([from.x+','+from.y,goal.x+','+goal.y]);
   const place=(room: Room)=>{
     const cells: { x: number; y: number }[]=[];
-    for(let y=room.y;y<room.y+room.h;y++)for(let x=room.x;x<room.x+room.w;x++)if(!used.has(x+','+y))cells.push({x,y});
+    for(let y=room.y;y<room.y+room.h;y++)for(let x=room.x;x<room.x+room.w;x++)if(!used.has(x+','+y)&&tiles[y*MAP_W+x]==='.')cells.push({x,y});
     if(!cells.length)return null;
     const cell=pick(cells,rng);used.add(cell.x+','+cell.y);return cell;
   };
   const addMob=(room: Room,role: MobRole,fixedKey?: string)=>{
     const cell=place(room);if(!cell)return;
     const stats=mobStats(floor,role);
-    const [icon,name]=role==='boss'?BOSSES[biomeIndex(floor)]:role==='review'?['👻','わすれんぼう']:role==='revenge'?['😈','リベンジの影']:role==='elite'?['🐲','まよいの竜']:pick(MOBS,rng);
-    map.mobs.push({id:map.mobs.length+1,x:cell.x,y:cell.y,role,name,icon,hp:stats.hp,maxHp:stats.hp,dmg:stats.dmg,awake:false,key:null,...(fixedKey?{fixedKey}:{})});
+    const [sprite,name]=role==='boss'?BOSSES[biomeIndex(floor)]:role==='review'?['ghost','わすれんぼう']:role==='revenge'?['shadow','リベンジの影']:role==='elite'?['armor','まよいのよろい']:pick(MOBS[biomeIndex(floor)],rng);
+    map.mobs.push({id:map.mobs.length+1,x:cell.x,y:cell.y,role,name,sprite,hp:stats.hp,maxHp:stats.hp,dmg:stats.dmg,awake:false,key:null,...(fixedKey?{fixedKey}:{})});
   };
   const roles: [MobRole,string?][]=(options.revenge||[]).slice(0,2).map(key=>['revenge',key]);
   const total=boss?2:4+(floor>6?1:0);
@@ -172,9 +234,18 @@ export function createFloor(floor: number,theme: Theme,rng: Rng,options: { reven
   const objectRooms=shuffled(rest,rng), addObject=(type: MapObject['type'],room: Room)=>{const cell=place(room);if(cell)map.objs.push({...cell,type});};
   if(options.tablet)addObject('tablet',start);
   addObject('chest',rooms[objectRooms[0]]);
-  if(rng()<.5)addObject('chest',rooms[objectRooms[1]]);
-  if(boss || rng()<.45)addObject('spring',rooms[objectRooms[2]]);
-  return {map,x:start.cx,y:start.cy};
+  if(rng()<.5)addObject('chest',rooms[objectRooms[1%objectRooms.length]]);
+  if(boss || rng()<.45)addObject('spring',rooms[objectRooms[2%objectRooms.length]]);
+  return {map,x:from.x,y:from.y};
+}
+/* 部屋の中央に柱や池があるときは、いちばん近い床を使う。 */
+function nearestFloor(tiles: string,cx: number,cy: number){
+  let best={x:cx,y:cy}, gap=Infinity;
+  for(let i=0;i<tiles.length;i++){
+    const x=i%MAP_W, y=Math.floor(i/MAP_W), d=Math.abs(x-cx)+Math.abs(y-cy);
+    if(tiles[i]==='.'&&d<gap){gap=d;best={x,y};}
+  }
+  return best;
 }
 export function enterFloor(run: Run,floor: number,theme: Theme,rng: Rng,options: Parameters<typeof createFloor>[3]={}){
   const made=createFloor(floor,theme,rng,options);
@@ -189,7 +260,7 @@ export function enterFloor(run: Run,floor: number,theme: Theme,rng: Rng,options:
   return run;
 }
 export function createRun(meta: Meta,from: number,streak: number,theme: Theme,rng: Rng,options: Parameters<typeof createFloor>[3]={}): Run {
-  const maxHp=30+meta.hp*4+Math.min(10,Math.max(0,streak-1)), maxLight=110+meta.light*10;
+  const maxHp=30+meta.hp*4+Math.min(10,Math.max(0,streak-1)), maxLight=160+meta.light*10;
   const run={floor:from,x:0,y:0,hp:maxHp,maxHp,atk:10+meta.atk,def:0,light:maxLight,maxLight,combo:0,missStreak:0,phase:'map',map:null,mobId:null,aid:null,
     boons:{},boonChoices:[],boonQueue:0,items:{potion:1},recent:[],revenge:[],miss:{},stageMiss:{},guardUsed:false,revived:false,log:'',
     stats:{answered:0,correct:0,understood:0,shards:0,kills:0},floorStats:{answered:0,correct:0,shards:0}} as Run;
@@ -202,14 +273,14 @@ export function createRun(meta: Meta,from: number,streak: number,theme: Theme,rn
 /* ---------- 移動 ---------- */
 export function findPath(run: Run,tx: number,ty: number){
   const {map}=run, start=run.y*map.w+run.x, goal=ty*map.w+tx;
-  if(start===goal || tileAt(map,tx,ty)==='#' || !isSeen(map,tx,ty))return [];
+  if(start===goal || !walkable(map,tx,ty) || !isSeen(map,tx,ty))return [];
   const previous=new Map<number, number>([[start,-1]]), queue=[start];
   while(queue.length){
     const cell=queue.shift(), x=cell%map.w, y=Math.floor(cell/map.w);
     if(cell===goal)break;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const nx=x+dx, ny=y+dy, next=ny*map.w+nx;
-      if(tileAt(map,nx,ny)==='#' || !isSeen(map,nx,ny) || previous.has(next) || (next!==goal && mobAt(map,nx,ny)))continue;
+      if(!walkable(map,nx,ny) || !isSeen(map,nx,ny) || previous.has(next) || (next!==goal && mobAt(map,nx,ny)))continue;
       previous.set(next,cell);queue.push(next);
     }
   }
@@ -218,9 +289,51 @@ export function findPath(run: Run,tx: number,ty: number){
   for(let cell=goal;cell!==start;cell=previous.get(cell))path.unshift({x:cell%map.w,y:Math.floor(cell/map.w)});
   return path;
 }
+/* 歩いて行ける、見えている床をすべて調べる。 */
+function reachable(run: Run){
+  const {map}=run, distance=new Map<number, number>([[run.y*map.w+run.x,0]]), queue=[run.y*map.w+run.x];
+  for(let i=0;i<queue.length;i++){
+    const cell=queue[i], x=cell%map.w, y=Math.floor(cell/map.w);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const next=(y+dy)*map.w+x+dx;
+      if(walkable(map,x+dx,y+dy)&&isSeen(map,x+dx,y+dy)&&!distance.has(next)&&!mobAt(map,x+dx,y+dy)){distance.set(next,distance.get(cell)+1);queue.push(next);}
+    }
+  }
+  return distance;
+}
+/* 壁や見えない場所をタップしたときは、そこにいちばん近い床まで歩く。 */
+export function approach(run: Run,tx: number,ty: number){
+  const direct=findPath(run,tx,ty);
+  if(direct.length || (tx===run.x&&ty===run.y))return direct;
+  let best=-1, score=Infinity;
+  reachable(run).forEach((steps,cell)=>{
+    const value=Math.hypot(cell%run.map.w-tx,Math.floor(cell/run.map.w)-ty)*100+steps;
+    if(value<score){score=value;best=cell;}
+  });
+  return best<0?[]:findPath(run,best%run.map.w,Math.floor(best/run.map.w));
+}
+/* 「おまかせ」：ひらいた階段、見えている宝、敵、まだ見ていない場所の順に、次の行き先を決める。 */
+export function nextGoal(run: Run){
+  const {map}=run, distance=reachable(run), steps=(x: number,y: number)=>{const path=findPath(run,x,y);return path.length||Infinity;};
+  const nearest=<T extends { x: number; y: number }>(list: T[])=>list.map(item=>({item,n:steps(item.x,item.y)})).filter(entry=>entry.n<Infinity).sort((a,b)=>a.n-b.n)[0]?.item||null;
+  const open=stairsOpen(run), seen=(item: { x: number; y: number })=>isSeen(map,item.x,item.y);
+  // 目の前まで追ってきた敵は、よけて行き来をくり返さず、先に相手をする。
+  const chaser=open?null:map.mobs.find(mob=>mob.awake&&mob.role!=='boss'&&steps(mob.x,mob.y)<=2);
+  if(chaser)return chaser;
+  const prize=nearest(map.objs.filter(obj=>seen(obj)&&(obj.type!=='spring'||run.hp<run.maxHp*.7)));
+  if(prize)return prize;
+  if(open&&seen(map.stairs)&&steps(map.stairs.x,map.stairs.y)<Infinity)return map.stairs;
+  if(!open){const foe=nearest(map.mobs.filter(mob=>seen(mob)&&(mob.role!=='boss'||map.mobs.length===1||map.boss)));if(foe)return foe;}
+  let frontier: { x: number; y: number } | null=null, best=Infinity;
+  distance.forEach((n,cell)=>{
+    const x=cell%map.w, y=Math.floor(cell/map.w);
+    if(n&&n<best&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!isSeen(map,x+dx,y+dy))){best=n;frontier={x,y};}
+  });
+  return frontier||nearest(map.mobs.filter(seen));
+}
 /* 1歩進む。敵にふれたら戦闘へ。戻り値は、続けて歩くのを止める理由（なければ空文字）。 */
 export function step(run: Run,x: number,y: number,rng: Rng): '' | 'wall' | 'battle' | 'object' | 'stairs' | 'spotted' | 'dead' {
-  if(run.phase!=='map' || Math.abs(x-run.x)+Math.abs(y-run.y)!==1 || tileAt(run.map,x,y)==='#')return 'wall';
+  if(run.phase!=='map' || Math.abs(x-run.x)+Math.abs(y-run.y)!==1 || !walkable(run.map,x,y))return 'wall';
   const {map}=run, target=mobAt(map,x,y);
   if(target){startBattle(run,target);return 'battle';}
   run.x=x;run.y=y;
@@ -236,7 +349,7 @@ export function step(run: Run,x: number,y: number,rng: Rng): '' | 'wall' | 'batt
     const gap=Math.abs(mob.x-run.x)+Math.abs(mob.y-run.y);
     if(gap<=2)mob.awake=true;
     if(mob.role==='boss' || !mob.awake || gap>5 || rng()>.5)continue;
-    const moves=[[Math.sign(run.x-mob.x),0],[0,Math.sign(run.y-mob.y)]].filter(([dx,dy])=>(dx||dy)&&tileAt(map,mob.x+dx,mob.y+dy)!=='#');
+    const moves=[[Math.sign(run.x-mob.x),0],[0,Math.sign(run.y-mob.y)]].filter(([dx,dy])=>(dx||dy)&&walkable(map,mob.x+dx,mob.y+dy));
     for(const [dx,dy] of moves){
       const nx=mob.x+dx, ny=mob.y+dy;
       if(nx===run.x&&ny===run.y){startBattle(run,mob);run.log=mob.name+'が飛びかかってきた！';return 'battle';}
@@ -261,17 +374,17 @@ export function useObject(run: Run,rng: Rng){
   run.map.objs=run.map.objs.filter(item=>item!==obj);
   if(obj.type==='spring'){
     const heal=Math.ceil(run.maxHp*.4);run.hp=Math.min(run.maxHp,run.hp+heal);
-    return run.log='⛲ 回復の泉だ！ HPが'+heal+'回復した。';
+    return run.log='回復の泉だ！ HPが'+heal+'回復した。';
   }
-  if(rng()<.3){gainShards(run,6);return run.log='🎁 宝箱から知識のかけらを6こ見つけた！';}
+  if(rng()<.3){gainShards(run,6);return run.log='宝箱から知識のかけらを6こ見つけた！';}
   const id=pick(Object.keys(ITEMS),rng);
   run.items[id]=(run.items[id]||0)+1;
-  return run.log='🎁 '+ITEMS[id].icon+ITEMS[id].name+'を手に入れた！';
+  return run.log=ITEMS[id].name+'を手に入れた！';
 }
 export function finishTablet(run: Run){
   run.map.objs=run.map.objs.filter(obj=>obj.type!=='tablet');
   run.phase='map';run.light=Math.min(run.maxLight,run.light+30);gainShards(run,3);
-  run.log='📜 石板を読んだ！ 灯り+30、かけら+3。';
+  run.log='石板を読んだ！ 灯り+30、かけら+3。';
 }
 export function useItem(run: Run,id: string){
   if(!ITEMS[id] || !(run.items[id]>0) || run.phase!=='map')return false;
@@ -279,7 +392,7 @@ export function useItem(run: Run,id: string){
   if(id==='torch'){if(run.light>=run.maxLight)return false;run.light=Math.min(run.maxLight,run.light+60);reveal(run);}
   if(id==='compass')revealAll(run);
   run.items[id]--;
-  run.log=ITEMS[id].icon+ITEMS[id].name+'を使った。';
+  run.log=ITEMS[id].name+'を使った。';
   return true;
 }
 export function gainShards(run: Run,n: number){run.stats.shards+=n;run.floorStats.shards+=n;return n;}
@@ -330,12 +443,12 @@ function hitMob(run: Run,mob: Mob,damage: number,rng: Rng){
   if(mob.hp>0){run.phase='battle';return false;}
   run.map.mobs=run.map.mobs.filter(item=>item!==mob);
   run.map.kills++;run.stats.kills++;run.mobId=null;run.phase='map';
-  if(mob.role==='boss'){gainShards(run,15);run.log='🏆 '+mob.name+'をたおした！ 階段がひらいた！';}
-  else if(mob.role==='elite'){gainShards(run,4);run.items.potion=(run.items.potion||0)+1;run.log='🐲 強敵をたおした！ 回復ドリンクとかけら4こを手に入れた。';}
+  if(mob.role==='boss'){gainShards(run,15);run.log=mob.name+'をたおした！ 階段がひらいた！';}
+  else if(mob.role==='elite'){gainShards(run,4);run.items.potion=(run.items.potion||0)+1;run.log='強敵をたおした！ 回復ドリンクとかけら4こを手に入れた。';}
   else{
     const left=sealLeft(run);
     run.log=mob.name+'をたおした！ '+(left?'封印まであと'+left+'体。':'階段の封印がとけている！');
-    if(rng()<.12){run.items.torch=(run.items.torch||0)+1;run.log+=' 🔥たいまつを落とした。';}
+    if(rng()<.12){run.items.torch=(run.items.torch||0)+1;run.log+=' たいまつを落とした。';}
   }
   return true;
 }

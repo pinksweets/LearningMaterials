@@ -176,3 +176,48 @@ test('確かめ問題は同じ単元の別の問題で、全問に正解した�
   for(let i=0;i<total;i++){assert.equal(syncStageClear('m1s1'),false);state.qStats['m1s1-'+i]={seen:1,correct:1,box:1,due:TODAY};}
   assert.equal(syncStageClear('m1s1'),true);assert.equal(state.stageCleared.m1s1,true);
 });
+test('水面や星空は見通せるが歩けない。奥をタップすると、行ける一番近い場所まで歩く',()=>{
+  let pools=0;
+  for(let seed=1;seed<=60;seed++){
+    const run=newRun(seed), {map}=run;
+    run.phase='map';D.revealAll(run);
+    const cell=map.tiles.indexOf('~');
+    if(cell<0)continue;
+    pools++;
+    const x=cell%map.w, y=Math.floor(cell/map.w), path=D.approach(run,x,y);
+    assert.equal(D.step({...run,x:x-1,y},x,y,random(1)),'wall');
+    const end=path.at(-1);
+    if(end)assert.equal(D.tileAt(map,end[0]??end.x,end[1]??end.y),'.');
+  }
+  assert.ok(pools>5,'水面のある階が出る');
+});
+test('壁の向こうは見えず、灯りが尽きると見える範囲がせまくなる',()=>{
+  const run=newRun(3), {map}=run;
+  const count=()=>D.visibleCells(run).reduce((sum,value)=>sum+(value?1:0),0);
+  const bright=count();
+  assert.ok(D.visibleCells(run)[run.y*map.w+run.x],'足もとは見える');
+  assert.ok(bright<map.w*map.h/2,'地図全体は見えない');
+  run.light=0;
+  assert.ok(count()<bright);
+});
+test('「おまかせで進む」の行き先だけをたどっても、必ず敵か宝か階段に着く',()=>{
+  for(let seed=1;seed<=40;seed++){
+    const run=newRun(seed,1+seed%9), rng=random(seed+99);
+    run.phase='map';
+    let moved=0;
+    while(run.phase==='map'&&moved<400){
+      const goal=D.nextGoal(run);
+      assert.ok(goal,`seed ${seed}`);
+      const path=D.findPath(run,goal.x,goal.y);
+      assert.ok(path.length,`seed ${seed}`);
+      const [x,y]=Array.isArray(path[0])?path[0]:[path[0].x,path[0].y];
+      run.light=run.maxLight;
+      const before=run.x+','+run.y;
+      const why=D.step(run,x,y,rng);
+      moved++;
+      if(why==='object')break;
+      assert.ok(run.phase!=='map'||run.x+','+run.y!==before,`seed ${seed} で足ぶみ`);
+    }
+    assert.ok(moved<400,`seed ${seed}`);
+  }
+});
