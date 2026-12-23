@@ -70,6 +70,10 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 描画は canvas：`js/dungeon-art.ts`（素材の座標表）／`dungeon-terrain.ts`（地形の焼き込みと水面・溶岩）／`dungeon-scene.ts`（地図・灯り・カメラ）／`dungeon-stage.ts`（戦闘・拠点・書庫などの場面）。拡大は整数倍だけにし、影と光はディザで段階をつける（半透明のぼかしを混ぜるとドット絵が崩れる）。結果は採点時に確定済みで、演出は後追いなので、演出の途中で閉じても進行は失われない。`prefers-reduced-motion` では揺れ・点滅・画面の開閉を止める。
 
+### 迷宮のBGM
+
+`js/music.ts`（音源と演奏。葉モジュール）／`js/music-scores.ts`（楽譜。1小節＝16）／`js/bgm.ts`（場面の切り替え・音量・画面を離れたときの扱い。`state` と `audio` を import する）。どの場面で何を流すかは `views/dungeon.ts` の `sceneTune`。`playMusic()` は画面のハッシュが `#/dungeon` になってから呼ぶ（迷宮の外だと自分で止まる）。曲を足すときは既存曲の旋律を写さず、`tests/music.test.js` を通す。
+
 ### 教材の合流（js/stage-merge.ts）
 
 内容が重なる教材は `STAGE_MERGES`（単元の合体）と `STAGE_MOVES`（単元の移動）で1本にする。合体は合流先の末尾に問題をつなぐだけで、`data/` の元データ・単元ID・並びは変えない。`js/content.ts` が表示用に組み立て、`load()` が `migrateMergedSave()` で成績・途中の冒険・学習ログのキーを新しい場所へ移す（何度通しても同じ結果になること）。合流先の `data/` に後から問題を足すと位置がずれるので、対象の単元には足さず新しい単元を作る。

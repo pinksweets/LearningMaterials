@@ -980,3 +980,13 @@ p.dgRouteLine{display:grid;gap:5px;max-width:560px;margin:10px auto 0;text-align
 .orderChips button:focus-visible,.orderBack:focus-visible{outline:3px solid #7fe3d0;outline-offset:3px;}
 .orderBack{min-height:44px;padding:6px 10px;border:0;background:none;color:#a9d8ec;font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer;}
 .orderBack:disabled{opacity:.35;}
+/* ---------- 迷宮のBGM ---------- */
+.dgMusicKey{min-height:44px;padding:6px 14px;border:0;border-radius:0;background:#2a2440;color:#d9cfe8;box-shadow:inset 0 0 0 3px #4d4468;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap;}
+.dgMusicKey b{color:#f2c14e;}
+.dungeonScreen .quizBreadcrumb .dgMusicKey{margin-left:auto;}
+.dgMenu .dgMusicKey{display:block;margin:12px 0;}
+.dgJukebox>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px;}
+.dgJukebox button{min-height:56px;padding:8px 14px;border:0;background:#2a2440;color:#f6efe2;box-shadow:inset 0 0 0 3px #4d4468;font:inherit;text-align:left;cursor:pointer;}
+.dgJukebox button small{display:block;color:#b9aecb;}
+.dgJukebox button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #f2c14e;}
+.dgMusicKey:focus-visible,.dgJukebox button:focus-visible{outline:3px solid #7fe3d0;outline-offset:3px;}

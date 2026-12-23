@@ -25,7 +25,7 @@ export const state = {
   leapDailySessions:{} as Record<string, number>, // "YYYY-MM-DD": 完了したLEAP高速周回セッション数
   cards:new Set<string>(), // 解放済み図鑑カードID
   title:"",              // 現在の称号
-  settings:{timeAttack:true, inputMode:false, sound:true, englishSpeech:true, bgmUrl:"", dailyGoal:10}, // 追加機能：眠気対策の設定
+  settings:{timeAttack:true, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:10}, // 追加機能：眠気対策の設定
   bossCleared:{} as Record<string, boolean>, // "s1":true など、ボス撃破済みステージ
   subjectGroupCollapsed:{} as Record<string, boolean>, // "教科\u001fグループ":true
   studyMaterials:{} as Record<string, Exclude<MaterialStatus, 'available'>>,
@@ -41,7 +41,7 @@ export const state = {
 syncWordTests([]);
 STAGE_ORDER.forEach(sid=>{ state.stageCleared[sid]=false; state.stageBest[sid]=0; });
 export const DAILY_GOAL_OPTIONS=[5,10,20];
-export const DEFAULT_SETTINGS={timeAttack:true, inputMode:false, sound:true, englishSpeech:true, bgmUrl:"", dailyGoal:10};
+export const DEFAULT_SETTINGS={timeAttack:true, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:10};
 
 /* 称号（累積マスター数で昇格。下がらない成長指標）
    最上位の「学習マスター」は、全問題数に応じて動的に決まる（定数固定にしない）。
@@ -114,6 +114,8 @@ export function load(){
     state.title=d.title||"";
     // 追加機能：settingsは旧データ（無し）でも壊れないようデフォルトとマージ
     state.settings=Object.assign({},DEFAULT_SETTINGS,(d.settings&&typeof d.settings==='object')?d.settings:{});
+    // 迷宮のBGMができる前から音を切っていた人には、BGMも鳴らさない。
+    if(d.settings?.sound===false && d.settings.music===undefined)state.settings.music=0;
     state.settings.dailyGoal=normalizeDailyGoal(state.settings.dailyGoal);
     state.bossCleared=(d.bossCleared&&typeof d.bossCleared==='object')?d.bossCleared:{};
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
