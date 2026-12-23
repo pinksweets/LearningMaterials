@@ -3,7 +3,7 @@ import { toast, escapeAttr } from "./utils.js";
 
 /* ---------- 追加機能：サウンド（外部音源なし・Web Audioで生成） ---------- */
 type BossSound = { oscA: OscillatorNode; oscB: OscillatorNode; lfo: OscillatorNode; gain: GainNode };
-export const AUDIO={ctx:null as AudioContext | null,boss:null as BossSound | null};
+export const AUDIO={ctx:null as AudioContext | null,boss:null as BossSound | null,onSpeech:null as ((speaking: boolean)=>void) | null,onEffect:null as (()=>void) | null};
 export const BGM={playing:false,url:""};
 export function soundEnabled(){
   return !!(state.settings&&state.settings.sound);
@@ -15,6 +15,7 @@ export function speechEnabled(){
 export function stopSpeech(){
   if(typeof window==='undefined'||!window.speechSynthesis)return;
   try{window.speechSynthesis.cancel();}catch(e){}
+  AUDIO.onSpeech?.(false);
 }
 export function normalizeSpeechText(text){
   let value=String(text||'');
@@ -37,12 +38,15 @@ export function speakEnglish(text, {manual=false}={}){
     utterance.lang='en-US';
     utterance.rate=.9;
     utterance.pitch=1;
+    utterance.onend=utterance.onerror=()=>AUDIO.onSpeech?.(false);
+    AUDIO.onSpeech?.(true);
     window.speechSynthesis.speak(utterance);
     return true;
   }catch(e){return false;}
 }
-export function ensureAudio(){
-  if(!soundEnabled())return null;
+export function ensureAudio(){return soundEnabled()?openAudio():null;}
+/* 音の出口を用意する。効果音の設定によらないので、BGMはこちらを使う。 */
+export function openAudio(){
   if(typeof window==='undefined')return null;
   const AudioCtx=window.AudioContext||(window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if(!AudioCtx)return null;
@@ -68,6 +72,7 @@ export function playTone(ctx: AudioContext,freq: number,start: number,duration: 
 export function playAnswerSound(isCorrect){
   const ctx=ensureAudio();
   if(!ctx)return;
+  AUDIO.onEffect?.();
   const t=ctx.currentTime+0.01;
   if(isCorrect){
     [[523.25,0,.16],[659.25,.07,.16],[783.99,.14,.22]].forEach(n=>playTone(ctx,n[0],t+n[1],n[2],'triangle',.09));
@@ -80,6 +85,7 @@ export function playAnswerSound(isCorrect){
 export function playDungeonSound(name: string){
   const ctx=ensureAudio();
   if(!ctx)return;
+  if(name!=='step')AUDIO.onEffect?.();
   const t=ctx.currentTime+.005;
   const slide=(from: number,to: number,at: number,length: number,type: OscillatorType,volume: number)=>{
     const osc=ctx.createOscillator(), gain=ctx.createGain();

@@ -61,6 +61,8 @@
 
 画面は、CSSの部品ではなく canvas に描いたドット絵です。素材の切り出しは `js/dungeon-art.ts`（`icons/dungeon-art.png` の座標表）、地形と水面・溶岩は `js/dungeon-terrain.ts`、地図と灯りは `js/dungeon-scene.ts`、戦闘・拠点・書庫などの場面は `js/dungeon-stage.ts` が受け持ちます。操作は、行きたい場所のタップ、矢印キー、「おまかせで進む」のどれでもできます。端末の「視差効果を減らす」設定がONのときは、揺れや点滅を止めます。
 
+**BGM**：拠点・探索（景色ごとに3曲）・戦闘（2曲）・ボス・賢者の書庫の8曲です。音声ファイルは使わず、`js/music-scores.ts` の楽譜を `js/music.ts` がその場で鳴らします。曲はすべてこの教材のためのオリジナルです。音量は「ふつう・小さめ・なし」から、拠点・冒険の手帳・問題の画面の「♪ BGM」で選べ、効果音の設定とは別です。戦闘へ戻るたびに出だしをくり返さないよう、前回の続きから流します。英語の読み上げと効果音のあいだは曲を小さくし、YouTube のBGMを流しているときは鳴らしません。拠点の「BGMを聴く」で全曲を聴けます。
+
 **素材と権利**：キャラクターと小物の一部は 0x72 氏の [16x16 DungeonTileset II](https://0x72.itch.io/dungeontileset-ii)（CC0）を元に描き直したもの、残りはこの教材のために描いたものです。見出しの書体は [DotGothic16](https://github.com/fontworks-fonts/DotGothic16)（SIL Open Font License 1.1、`licenses/DotGothic16-OFL.txt`）で、使う文字だけに絞っています。範囲にない文字は端末の書体で表示されます。
 
 **教材の追加**：単元を `data/` に追加すれば、迷宮にもそのまま出ます。テスト対策の単元には、次のように試験日を書けます。同じ `group` の単元のうち1つに書けば、テスト対策の一覧・専用の迷宮・テスト前モードに自動で載ります（`home.ts` への追記は不要）。
@@ -209,6 +211,9 @@ js/main.ts                 … 起動エントリ（load→touchStreak→renderH
 js/content.ts              … data/index.js から QUESTIONS / STAGE_ORDER / CARDS を構築
 js/state.ts                … ゲーム状態・保存復元・SRS・称号・教科ごとの集計
 js/audio.ts                … サウンド（Web Audio生成音＋YouTube BGM）
+js/bgm.ts                  … 迷宮のBGMを場面に合わせて流す
+js/music.ts                … BGMの音源（FM音源風）と演奏
+js/music-scores.ts         … BGMの楽譜（オリジナル8曲）
 js/utils.ts                … DOM・文字列・日付のユーティリティ
 js/answers.ts               … 解答文字列の正規化・一致判定
 js/timer.ts                 … タイムアタック用タイマー管理

@@ -17,6 +17,8 @@ import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayS
 import { WORD_NUMBER_MAX, wordTestError } from '../word-tests.js';
 import { stopTimer } from '../timer.js';
 import { stopSpeech, stopBossTension, playBossResultSound, playDungeonSound } from '../audio.js';
+import { playMusic, heatMusic, cycleMusic, musicLevel, sampleMusic, MUSIC_LABELS } from '../bgm.js';
+import { SCORES } from '../music-scores.js';
 import { hasLesson, lessonCardsHtml } from '../lesson.js';
 import { mountLessonActivities } from '../quadratic-study.js';
 import { isVisualMath, mathText, mathVisual, graphSvg } from '../math-display.js';
@@ -260,6 +262,35 @@ export function retheme(run: Run,previousSid=''){
   run.map.mobs.forEach(mob=>{if(mob.id!==run.mobId){mob.key=null;delete mob.fixedKey;}});
 }
 
+/* ---------- BGM ---------- */
+/* 景色ごとの探索の曲。並びは BIOMES と同じ。 */
+export function mapTune(biome: number){return ['trail','cavern','trail','forge','cavern'][biome] || 'trail';}
+/* いまの場面に合う曲。 */
+export function sceneTune(run: Run){
+  const role=currentMob(run)?.role;
+  if(run.phase==='battle')return role==='boss'?'boss':role==='elite' || run.floor%2===0?'clash':'battle';
+  if(run.phase==='aid' || run.phase==='read' || run.phase==='dead')return 'sage';
+  return mapTune(biomeIndex(run.floor,run.base));
+}
+export function musicButtonHtml(){return `<button class="dgMusicKey" data-music type="button" aria-label="BGMの音量　いまは${MUSIC_LABELS[musicLevel()]}">♪ BGM <b>${MUSIC_LABELS[musicLevel()]}</b></button>`;}
+export function showMusicLevel(){
+  const label=MUSIC_LABELS[musicLevel()];
+  document.querySelectorAll<HTMLElement>('[data-music]').forEach(item=>{item.setAttribute('aria-label','BGMの音量　いまは'+label);item.querySelector('b').textContent=label;});
+}
+export function bindMusicButtons(){
+  document.querySelectorAll<HTMLElement>('[data-music]').forEach(button=>button.addEventListener('click',()=>{cycleMusic();showMusicLevel();}));
+}
+export function jukeboxHtml(){
+  return `<details class="card dgJukebox"><summary>BGMを聴く</summary><div>${Object.entries(SCORES).map(([id,score])=>`<button type="button" data-tune="${id}" aria-pressed="false">♪ ${escapeHtml(score.title)}<small>${escapeHtml(score.place)}</small></button>`).join('')}</div></details>`;
+}
+export function bindJukebox(){
+  const buttons=document.querySelectorAll<HTMLElement>('[data-tune]');
+  buttons.forEach(button=>button.addEventListener('click',()=>{
+    sampleMusic(button.dataset.tune);showMusicLevel();
+    buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  }));
+}
+
 /* ---------- 画面の振り分け（run.phase が唯一の正） ---------- */
 export function renderDungeon(){
   const {run}=dungeonSave();
@@ -276,6 +307,8 @@ export function renderDungeon(){
   else if(run.phase==='boon')renderBoons(run);
   else if(run.phase==='dead')renderFallen(run);
   else renderMap(run);
+  // 画面が切り替わってから流す（迷宮の外では、曲は自分で止まる）。
+  playMusic(sceneTune(run));heatMusic(run.phase==='battle'&&run.combo>=3);
 }
 
 /* ---------- 地図 ---------- */
@@ -301,7 +334,7 @@ export function menuHtml(run: Run){
     <dl class="dgStats"><div><dt>こうげき</dt><dd>${run.atk}</dd></div><div><dt>ぼうぎょ</dt><dd>${run.def}</dd></div><div><dt>かけら</dt><dd>${meta.shards+run.floorStats.shards}</dd></div><div><dt>理解の証</dt><dd>${run.stats.understood}</dd></div></dl>
     <h3>この冒険の強化</h3>${boons.length?`<ul class="dgBoonRow">${boons.map(([id,n])=>`<li>${icon(BOONS[id].icon,2)}<span><b>${BOONS[id].name}${n>1?' ×'+n:''}</b><small>${BOONS[id].desc}</small></span></li>`).join('')}</ul>`:'<p class="muted">階段をおりるたびに、1つ選べるよ。</p>'}
     <details class="dgHelp"><summary>あそび方</summary>${helpHtml()}</details>
-    <div class="dgLinks"><button class="dgKey gold" type="button" id="dgMenuClose">迷宮に戻る</button><a class="dgKey" href="#home">${icon('home')}ほかの迷宮へ（つづきは保存）</a><button class="dgKey plain" type="button" id="dgRetire">冒険を終えて拠点へ</button></div></dialog>`;
+    ${musicButtonHtml()}<div class="dgLinks"><button class="dgKey gold" type="button" id="dgMenuClose">迷宮に戻る</button><a class="dgKey" href="#home">${icon('home')}ほかの迷宮へ（つづきは保存）</a><button class="dgKey plain" type="button" id="dgRetire">冒険を終えて拠点へ</button></div></dialog>`;
 }
 export function renderMap(run: Run){
   const {map}=run, {theme}=map, hall=currentHall(), progress=hallProgress(hall), unit=stageProgress(theme.sid);
@@ -344,7 +377,7 @@ export function renderMap(run: Run){
     retire.dataset.ready='1';
     retire.textContent='もう一度押すと終了（かけらは持ち帰り、次は出発点の階から）';
   });
-  bindPanel(run);drawMini(run);
+  bindPanel(run);drawMini(run);bindMusicButtons();
   window.scrollTo?.(0,0);
   board?.focus?.({preventScroll:true});
 }
@@ -767,7 +800,7 @@ export function renderDungeonCamp(){
   const goal=normalizeDailyGoal(state.settings?.dailyGoal), answered=getStudyDay(today).answered, opened=meta.chestDate===today;
   const next=place.checkpoint+1, nextBoss=(Math.floor(place.checkpoint/5)+1)*5;
   openScreen(`<div class="dungeonScreen dgCamp">
-    <nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>› 拠点</span></nav>
+    <nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>› 拠点</span>${musicButtonHtml()}</nav>
     ${stageHtml('camp',`<header class="dgCampHead">${worldTagHtml(hall.world)}<h1>${escapeHtml(hallTitle(hall))}の迷宮</h1><p>${icon('trophy')}最高記録 ${place.best?floorName(place.best)+'突破':'これから'}<br>${icon('skull')}次のボス ${floorName(nextBoss)}</p></header><p class="dgPurse dgPanel">${icon('gem')}<b>${meta.shards}</b><small>かけら</small></p>`)}
     ${examNoticeHtml(today)}
     <button class="btn dgGo" id="campGo" type="button">${live?floorName(run.floor)+'のつづきへ':floorName(next)+'から冒険に出る'}</button>
@@ -780,8 +813,10 @@ export function renderDungeonCamp(){
       return `<button type="button" data-upgrade="${id}"${max||meta.shards<cost?' disabled':''}>${icon(item.icon,2)}<b>${item.name}<small>Lv.${meta[id]}</small></b><small>${item.desc}</small><em>${max?'最大':icon('gem')+cost}</em></button>`;
     }).join('')}</div></section>
     <details class="card dgHelp"><summary>あそび方</summary>${helpHtml()}</details>
+    ${jukeboxHtml()}
     ${testDateHtml(today)}
   </div>`,'#/dungeon/camp');
+  playMusic('camp');bindMusicButtons();bindJukebox();
   showStage({kind:'camp',biome:0,quiet:!DUNGEON_UI.iris,chest:opened?'open':chestReady(today)?'ready':'closed'});DUNGEON_UI.iris=false;
   document.getElementById('campGo')?.addEventListener('click',()=>leaveStage(enterDungeon));
   document.getElementById('campFirst')?.addEventListener('click',()=>leaveStage(()=>startRun(1)));

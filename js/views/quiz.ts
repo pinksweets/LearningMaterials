@@ -13,7 +13,7 @@ import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from "./results.js";
 import { reportCompletion } from './reporting.js';
-import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels } from './dungeon.js';
+import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels, musicButtonHtml, bindMusicButtons } from './dungeon.js';
 import { icon } from '../dungeon-art.js';
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
@@ -263,10 +263,10 @@ export function renderQuestion(){
     <div class="fb" id="fb"></div>
     <div id="nextWrap"></div>
   </div>
-  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${dungeon?'':'（途中保存）'}</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button></div>
+  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${dungeon?'':'（途中保存）'}</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button>${dungeon?musicButtonHtml():''}</div>
   <div id="shareFallback" hidden><label>問題のリンク<input id="shareUrl" readonly></label></div>
   ${dungeon?'</div>':''}</div>`));
-  if(dungeon)bindDungeonStage();
+  if(dungeon){bindDungeonStage();bindMusicButtons();}
 
   if(lessonPeek && stageInfo.lesson.some(card=>card.guidedExample||card.explorer))mountLessonActivities(app(),stageInfo.lesson);
   const examSpeak=(document.getElementById('examSpeak') as HTMLButtonElement | null);

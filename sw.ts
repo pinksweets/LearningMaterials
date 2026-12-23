@@ -15,7 +15,7 @@
      （バンプを忘れると古いキャッシュがいつまでも残り続ける）。
 ============================================================ */
 
-const CACHE_NAME = 'gakushu-quest-v51';
+const CACHE_NAME = 'gakushu-quest-v52';
 const worker = self as unknown as ServiceWorkerGlobalScope;
 let cacheFallbackUntil = 0;
 
@@ -71,6 +71,9 @@ const ASSETS = [
   './js/views/reporting.js',
   './js/math-display.js',
   './js/audio.js',
+  './js/bgm.js',
+  './js/music.js',
+  './js/music-scores.js',
   './js/timer.js',
   './js/fever.js',
   './js/leap-study.js',
