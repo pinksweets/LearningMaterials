@@ -63,6 +63,44 @@ test('歩くと灯りが減り、正解で補充される。灯りが尽きる�
   fight(run);D.resolveBattle(run,'m1s1-0',true,random(1));assert.equal(run.light,D.LIGHT_PER_CORRECT);
 });
 
+test('敵は、強化がどれだけ育っても1問ではたおれず、2問か3問の正解がいる',()=>{
+  const counts=new Set();
+  for(const floor of [1,2,5,7,10,14,20,30])for(const grown of [false,true])for(let seed=1;seed<=12;seed++){
+    const run=newRun(seed,floor);run.phase='map';
+    if(grown){run.atk=80;run.boons.combo=9;run.combo=10;}
+    for(const mob of [...run.map.mobs]){
+      if(!grown)run.combo=0;
+      D.startBattle(run,mob);
+      const said=D.hitsLeft(run);let n=0;
+      while(run.phase==='battle'){D.resolveBattle(run,'m1s1-'+n%10,true,random(1));n++;}
+      assert.equal(n,said,'「あと何問」の表示どおりにたおせる');
+      assert.ok(n>=mob.tough,`${floor}階 ${mob.name} ${n}問`);
+      if(grown)assert.equal(n,mob.tough,'育っていれば、決まった数でたおせる');
+      if(mob.role==='boss')assert.ok(mob.tough>=6);
+      else if(mob.role==='elite')assert.equal(mob.tough,4);
+      else counts.add(mob.tough);
+    }
+  }
+  assert.deepEqual([...counts].sort(),[2,3]);
+});
+
+test('理解し直した一撃でも1目もりまで。余った力は体力にまわる',()=>{
+  const run=newRun(2), mob=fight(run);run.atk=99;run.hp=10;
+  const out=D.resolveBattle(run,'m1s1-0',true,random(1));
+  assert.equal(out.killed,false);assert.equal(out.rest,1);assert.equal(run.hp,11);
+  mob.hp=mob.maxHp;D.askSage(run,'m1s1-1');D.finishReading(run,null);
+  assert.equal(D.resolveAid(run,true,0,null,random(1)).killed,false);assert.ok(mob.hp>0);
+});
+
+test('戦いの途中で版が変わっても、減らした割合を保って新しい丈夫さで続けられる',()=>{
+  const run=JSON.parse(JSON.stringify(newRun(4)));run.phase='map';
+  run.map.mobs.forEach(mob=>{delete mob.tough;mob.hp=5;mob.maxHp=10;});
+  D.startBattle(run,run.map.mobs[0]);
+  const {run:next}=D.normalizeDungeon({meta:D.emptyMeta(),run}), mob=D.currentMob(next);
+  assert.equal(next.phase,'battle');assert.ok(mob.tough>=2);assert.equal(mob.hp,Math.round(mob.maxHp/2));
+  assert.deepEqual(D.normalizeDungeon({meta:D.emptyMeta(),run:next}).run,next,'2回目からは変えない');
+});
+
 test('1回目のまちがいは反撃とリベンジ予約、2問続くと学習の補助に入る',()=>{
   const run=newRun(2), rng=random(4);fight(run);
   const first=D.resolveBattle(run,'m1s1-0',false,rng);
