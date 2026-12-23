@@ -72,6 +72,9 @@ test("公開ディレクトリには Service Worker とプリキャッシュ対�
   const source = readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const [, precache] = source.match(/const\s+ASSETS\s*=\s*\[([\s\S]*?)\];/);
   const expected = [...precache.matchAll(/['"]\.\/([^'"]+)['"]/g)].map((match) => match[1]);
+  // 迷宮の曲は先に全部は読み込まず、流したときに残す。一覧は KEPT_MUSIC。
+  const [, music] = source.match(/const\s+KEPT_MUSIC\s*=\s*\[([\s\S]*?)\];/);
+  expected.push(...[...music.matchAll(/['"]\.\/([^'"]+)['"]/g)].map((match) => match[1]));
   expected.push("sw.js");
   const entries = readdirSync(ROOT, { recursive: true, withFileTypes: true });
   assert.ok(entries.every((entry) => entry.isFile() || entry.isDirectory()));

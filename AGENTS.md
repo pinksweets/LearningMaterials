@@ -72,7 +72,7 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 ### 迷宮のBGM
 
-`js/music.ts`（音源と演奏。葉モジュール）／`js/music-scores.ts`（楽譜。1小節＝16）／`js/bgm.ts`（場面の切り替え・音量・画面を離れたときの扱い。`state` と `audio` を import する）。どの場面で何を流すかは `views/dungeon.ts` の `sceneTune`。`playMusic()` は画面のハッシュが `#/dungeon` になってから呼ぶ（迷宮の外だと自分で止まる）。曲を足すときは既存曲の旋律を写さず、`tests/music.test.js` を通す。
+`music/*.mp3`（音声）／`js/music-list.ts`（曲名・ファイル・くり返しの時刻。葉モジュール）／`js/bgm.ts`（読み込み・場面の切り替え・音量・画面を離れたときの扱い。`state` と `audio` を import する）。どの場面で何を流すかは `views/dungeon.ts` の `sceneTune`。`playMusic()` は画面のハッシュが `#/dungeon` になってから呼ぶ（迷宮の外だと自分で止まる）。MP3は `end` の前後と `start` の前後が同じ演奏になるように書き出してあり、`loopStart`／`loopEnd` で継ぎ目なくくり返す。曲は大きいので `sw.ts` の `ASSETS` には入れず、流したときに `MUSIC_CACHE` へ残す。MP3を差し替えたら、ファイル名の番号・`js/music-list.ts` の時刻・`sw.ts` の `KEPT_MUSIC` を合わせて直し、`tests/music.test.js` を通す。既存曲の旋律や編曲は写さない。
 
 ### 教材の合流（js/stage-merge.ts）
 

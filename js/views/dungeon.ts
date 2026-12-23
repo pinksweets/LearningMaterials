@@ -17,8 +17,8 @@ import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayS
 import { WORD_NUMBER_MAX, wordTestError } from '../word-tests.js';
 import { stopTimer } from '../timer.js';
 import { stopSpeech, stopBossTension, playBossResultSound, playDungeonSound } from '../audio.js';
-import { playMusic, heatMusic, cycleMusic, musicLevel, sampleMusic, MUSIC_LABELS } from '../bgm.js';
-import { SCORES } from '../music-scores.js';
+import { playMusic, heatMusic, cycleMusic, musicLevel, sampleMusic, warmMusic, MUSIC_LABELS } from '../bgm.js';
+import { TUNES } from '../music-list.js';
 import { hasLesson, lessonCardsHtml } from '../lesson.js';
 import { mountLessonActivities } from '../quadratic-study.js';
 import { isVisualMath, mathText, mathVisual, graphSvg } from '../math-display.js';
@@ -281,13 +281,17 @@ export function bindMusicButtons(){
   document.querySelectorAll<HTMLElement>('[data-music]').forEach(button=>button.addEventListener('click',()=>{cycleMusic();showMusicLevel();}));
 }
 export function jukeboxHtml(){
-  return `<details class="card dgJukebox"><summary>BGMを聴く</summary><div>${Object.entries(SCORES).map(([id,score])=>`<button type="button" data-tune="${id}" aria-pressed="false">♪ ${escapeHtml(score.title)}<small>${escapeHtml(score.place)}</small></button>`).join('')}</div></details>`;
+  return `<details class="card dgJukebox"><summary>BGMを聴く</summary><div>${Object.entries(TUNES).map(([id,tune])=>`<button type="button" data-tune="${id}" aria-pressed="false">♪ ${escapeHtml(tune.title)}<small>${escapeHtml(tune.place)}</small></button>`).join('')}</div></details>`;
 }
 export function bindJukebox(){
   const buttons=document.querySelectorAll<HTMLElement>('[data-tune]');
   buttons.forEach(button=>button.addEventListener('click',()=>{
-    sampleMusic(button.dataset.tune);showMusicLevel();
+    const started=sampleMusic(button.dataset.tune);showMusicLevel();
     buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    started.then(ok=>{
+      if(ok || button.getAttribute('aria-pressed')!=='true' || !button.isConnected)return;
+      button.setAttribute('aria-pressed','false');toast('曲を読み込めなかったよ。電波のよい所で、もう一度ためしてね。');
+    });
   }));
 }
 
@@ -308,7 +312,9 @@ export function renderDungeon(){
   else if(run.phase==='dead')renderFallen(run);
   else renderMap(run);
   // 画面が切り替わってから流す（迷宮の外では、曲は自分で止まる）。
-  playMusic(sceneTune(run));heatMusic(run.phase==='battle'&&run.combo>=3);
+  void playMusic(sceneTune(run));heatMusic(run.phase==='battle'&&run.combo>=3);
+  // 探索のあいだに、この階の戦いの曲を読み込んでおく。
+  if(run.phase==='map')warmMusic([run.floor%2===0?'clash':'battle',...run.map.mobs.some(mob=>mob.role==='boss')?['boss']:[]]);
 }
 
 /* ---------- 地図 ---------- */
@@ -816,7 +822,7 @@ export function renderDungeonCamp(){
     ${jukeboxHtml()}
     ${testDateHtml(today)}
   </div>`,'#/dungeon/camp');
-  playMusic('camp');bindMusicButtons();bindJukebox();
+  void playMusic('camp');bindMusicButtons();bindJukebox();
   showStage({kind:'camp',biome:0,quiet:!DUNGEON_UI.iris,chest:opened?'open':chestReady(today)?'ready':'closed'});DUNGEON_UI.iris=false;
   document.getElementById('campGo')?.addEventListener('click',()=>leaveStage(enterDungeon));
   document.getElementById('campFirst')?.addEventListener('click',()=>leaveStage(()=>startRun(1)));
