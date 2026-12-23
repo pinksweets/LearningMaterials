@@ -5,7 +5,7 @@
 export type Rng = () => number;
 export type Phase = 'map' | 'battle' | 'aid' | 'read' | 'boon' | 'dead';
 export type MobRole = 'theme' | 'review' | 'revenge' | 'elite' | 'boss';
-export interface Mob { id: number; x: number; y: number; role: MobRole; name: string; sprite: string; hp: number; maxHp: number; dmg: number; awake: boolean; key: string | null; fixedKey?: string }
+export interface Mob { id: number; x: number; y: number; role: MobRole; name: string; sprite: string; hp: number; maxHp: number; dmg: number; awake: boolean; key: string | null; fixedKey?: string; tough?: number }
 export interface MapObject { x: number; y: number; type: 'chest' | 'spring' | 'tablet' }
 export interface Theme { sid: string; title: string; subject: string; hall?: string; exam?: { title: string; days: number } | null }
 export interface FloorMap { w: number; h: number; tiles: string; seen: string; mobs: Mob[]; objs: MapObject[]; stairs: { x: number; y: number }; need: number; kills: number; boss: boolean; theme: Theme }
@@ -31,7 +31,7 @@ export interface DungeonSave { meta: Meta; run: Run | null; at: string; halls: R
 export const MAP_W=25, MAP_H=20;
 export const SIGHT=7;
 export const BOSS_EVERY=5;
-export const LIGHT_PER_CORRECT=12;
+export const LIGHT_PER_CORRECT=9;
 export const BOON_PICKS=3;
 // 画面側で使う一時的な値（歩行タイマーなど）。セーブには含めない。
 export const DUNGEON_UI={walk:[] as { x: number; y: number }[],save:null as unknown,iris:false,scene:null as unknown,keys:false};
@@ -60,7 +60,7 @@ export const UPGRADES: Record<'hp' | 'atk' | 'light' | 'sage', { name: string; i
 };
 export const UPGRADE_MAX=10;
 export const BIOMES=['石の回廊','青い洞窟','森の遺跡','炎の炉','星の塔'];
-/* 階層ごとの敵。sprite は js/dungeon-art.ts の絵の名前。 */
+/* 階層ごとの敵。sprite は js/dungeon-art.ts の絵の名前。各階層の STURDY だけは、たおすのに3問かかる。 */
 const MOBS=[
   [['goblin','あわてんぼゴブリン'],['tinyzombie','ねぼけゾンビ'],['skelet','カラカラどくろ']],
   [['ice','こおりのうたたね'],['muddy','どろんこもどき'],['goblin','みずたまゴブリン']],
@@ -68,6 +68,7 @@ const MOBS=[
   [['imp','いたずらインプ'],['chort','いじわるチョルト'],['wogol','せっかちウォゴル']],
   [['necro','ささやく影ぼうし'],['shaman','まじない仮面'],['angel','まよえる天使']]
 ];
+const STURDY=['skelet','ice','zombie','chort','shaman'];
 const BOSSES=[['ogre','門番オーガ'],['jelly','青の大くらげ'],['golem','森のぬし'],['demon','炎の魔神'],['guardian','星の守護者']];
 
 export function floorName(floor: number){return '地下'+floor+'階';}
@@ -102,12 +103,16 @@ export function moveToHall(save: DungeonSave,id: string){
   const next=hallState(save,id);
   save.at=id;save.run=next.run;next.run=null;
 }
-/* 絵の名前がない以前の版の途中経過に、いまの敵の姿をわりあてる。階・HP・持ち物・出題はそのまま続ける。 */
+/* 以前の版の途中経過に、いまの敵の姿と丈夫さをわりあてる。階・HP・持ち物・出題はそのまま続ける。 */
 function refreshRun(run: Run){
   const old=run.map.mobs.filter(mob=>typeof mob.sprite!=='string');
-  if(!old.length)return run;
   const biome=biomeIndex(run.floor,run.base), special: Partial<Record<MobRole,string[]>>={boss:BOSSES[biome],review:['ghost','わすれんぼう'],revenge:['shadow','リベンジの影'],elite:['armor','まよいのよろい']};
   old.forEach(mob=>{[mob.sprite,mob.name]=special[mob.role]||MOBS[biome][mob.id%MOBS[biome].length];delete (mob as Mob & { icon?: string }).icon;});
+  // 手ごたえの決まりがない版の敵は、減っている割合を保って、いまの丈夫さにそろえる。
+  run.map.mobs.filter(mob=>!(mob.tough>0)).forEach(mob=>{
+    const stats=mobStats(run.floor,mob.role,mob.sprite), left=mob.maxHp>0?Math.min(1,mob.hp/mob.maxHp):1;
+    mob.hp=Math.max(1,Math.round(stats.hp*left));mob.maxHp=stats.hp;mob.tough=stats.tough;mob.dmg=stats.dmg;
+  });
   return run;
 }
 function validRun(run: Run | null | undefined){
@@ -224,11 +229,27 @@ export function reveal(run: Run){
 }
 export function revealAll(run: Run){run.map.seen='1'.repeat(run.map.w*run.map.h);}
 
-export function mobStats(floor: number,role: MobRole){
-  const hp=Math.round(8+floor*2.4+floor*floor*.09), dmg=Math.round(5+floor*1.25);
-  if(role==='boss')return {hp:Math.round(34+floor*6),dmg:dmg+1};
-  if(role==='elite')return {hp:Math.round(hp*1.7),dmg:dmg+1};
-  return {hp,dmg};
+/* tough＝どれだけ強くなっても、たおすのに必要な正解の数。HPは tough 等分した目もりで、1回の攻撃では1目もりまでしか減らない。
+   目もりは深い階ほど大きいので、こうげき力が足りないと、その分だけ多くの正解がいる。 */
+/* 1体と長く向き合うので、反撃は軽めにして、1階を進むあいだに受ける量をそろえる。 */
+export function mobStats(floor: number,role: MobRole,sprite=''){
+  const tough=role==='boss'?5+Math.min(3,Math.floor(floor/BOSS_EVERY)):role==='elite'?4:STURDY.includes(sprite)?3:2;
+  const strong=role==='boss'||role==='elite', notch=Math.round((9.3+floor*.7)*(strong?1.15:1)), dmg=Math.round(4+floor*1.1)+(strong?1:0);
+  return {hp:notch*tough,dmg,tough};
+}
+/* 1回の攻撃。rest＝目もりをこえて余った力があったかどうか。 */
+export function strikeMob(mob: Mob,power: number){
+  const notch=Math.ceil(mob.maxHp/(mob.tough||1));
+  return {damage:Math.min(power,notch,mob.hp),rest:power>notch};
+}
+export function strikePower(run: Run,combo: number){return Math.round(run.atk*comboRate(run,combo));}
+/* このまま正解しつづけたとき、あと何問でたおせるか。 */
+export function hitsLeft(run: Run){
+  const mob=currentMob(run);
+  if(!mob)return 0;
+  let hits=0;
+  for(let hp=mob.hp;hp>0;hits++)hp-=strikeMob({...mob,hp},Math.max(1,strikePower(run,run.combo+hits+1))).damage;
+  return hits;
 }
 export function createFloor(floor: number,theme: Theme,rng: Rng,options: { revenge?: string[]; tablet?: boolean; review?: boolean | number; base?: number }={}){
   const boss=isBossFloor(floor), biome=biomeIndex(floor,options.base), arena=boss?pick([0,1,2,6,7,8],rng):-1;
@@ -249,9 +270,9 @@ export function createFloor(floor: number,theme: Theme,rng: Rng,options: { reven
   };
   const addMob=(room: Room,role: MobRole,fixedKey?: string)=>{
     const cell=place(room);if(!cell)return;
-    const stats=mobStats(floor,role);
     const [sprite,name]=role==='boss'?BOSSES[biome]:role==='review'?['ghost','わすれんぼう']:role==='revenge'?['shadow','リベンジの影']:role==='elite'?['armor','まよいのよろい']:pick(MOBS[biome],rng);
-    map.mobs.push({id:map.mobs.length+1,x:cell.x,y:cell.y,role,name,sprite,hp:stats.hp,maxHp:stats.hp,dmg:stats.dmg,awake:false,key:null,...(fixedKey?{fixedKey}:{})});
+    const stats=mobStats(floor,role,sprite);
+    map.mobs.push({id:map.mobs.length+1,x:cell.x,y:cell.y,role,name,sprite,hp:stats.hp,maxHp:stats.hp,dmg:stats.dmg,tough:stats.tough,awake:false,key:null,...(fixedKey?{fixedKey}:{})});
   };
   const roles: [MobRole,string?][]=(options.revenge||[]).slice(0,2).map(key=>['revenge',key]);
   const total=boss?2:4+(floor>6?1:0);
@@ -433,19 +454,22 @@ export function useItem(run: Run,id: string){
 export function gainShards(run: Run,n: number){run.stats.shards+=n;run.floorStats.shards+=n;return n;}
 
 /* ---------- 戦闘（正解＝攻撃） ---------- */
-export interface Outcome { correct: boolean; damage: number; taken: number; killed: boolean; shards: number; aid: boolean; dead: boolean; combo: number; guarded: boolean; mobName: string }
-export function comboRate(run: Run){return run.combo>=3?1.5+(run.boons.combo||0)*.25:1;}
+export interface Outcome { correct: boolean; damage: number; taken: number; killed: boolean; shards: number; aid: boolean; dead: boolean; combo: number; guarded: boolean; mobName: string; rest: number }
+export function comboRate(run: Run,combo=run.combo){return combo>=3?1.5+(run.boons.combo||0)*.25:1;}
 export function resolveBattle(run: Run,key: string,correct: boolean,rng: Rng): Outcome {
   const mob=currentMob(run), sid=key.split('-')[0];
-  const out: Outcome={correct,damage:0,taken:0,killed:false,shards:0,aid:false,dead:false,combo:0,guarded:false,mobName:mob.name};
+  const out: Outcome={correct,damage:0,taken:0,killed:false,shards:0,aid:false,dead:false,combo:0,guarded:false,mobName:mob.name,rest:0};
   count(run,correct);remember(run,key);
   if(correct){
     run.combo++;run.missStreak=0;out.combo=run.combo;
     if(mob.fixedKey===key){delete run.miss[key];run.revenge=run.revenge.filter(item=>item.key!==key);}
-    out.damage=Math.round(run.atk*comboRate(run));
+    const strike=strikeMob(mob,strikePower(run,run.combo));
+    out.damage=strike.damage;
+    // 目もりをこえた分の力は、体力にまわる。強くなるほど、長く戦える。
+    out.rest=strike.rest&&run.hp<run.maxHp?1:0;
     out.shards=gainShards(run,1+(run.boons.bag||0)+(mob.fixedKey===key?2:0));
     run.light=Math.min(run.maxLight,run.light+LIGHT_PER_CORRECT);
-    run.hp=Math.min(run.maxHp,run.hp+(run.boons.drain||0));
+    run.hp=Math.min(run.maxHp,run.hp+out.rest+(run.boons.drain||0));
     out.killed=hitMob(run,mob,out.damage,rng);
     return out;
   }
@@ -519,7 +543,7 @@ export function resolveAid(run: Run,correct: boolean,sage: number,nextEasy: stri
   run.stats.understood++;run.missStreak=0;delete run.miss[aid.key];run.stageMiss[aid.key.split('-')[0]]=0;
   gainShards(run,3);addRevenge(run,aid.key);run.aid=null;
   const mob=currentMob(run);
-  if(mob){delete mob.fixedKey;out.damage=run.atk;out.killed=hitMob(run,mob,run.atk,rng);}
+  if(mob){delete mob.fixedKey;out.damage=strikeMob(mob,run.atk).damage;out.killed=hitMob(run,mob,out.damage,rng);}
   else run.phase='map';
   return out;
 }

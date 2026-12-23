@@ -3,7 +3,7 @@
 import {
   DUNGEON_UI, BOONS, ITEMS, UPGRADES, UPGRADE_MAX, BIOMES, normalizeDungeon, honorStage, hallState, moveToHall, createRun, enterFloor, floorName, biomeIndex, isBossFloor,
   tileAt, isSeen, objectAt, walkable, currentMob, approach, nextGoal, step, leaveBattle, stairsOpen, sealLeft, useObject, finishTablet, useItem,
-  LIGHT_PER_CORRECT, comboRate, resolveBattle, askSage, finishReading, resolveAid, clearFloor, takeBoon, upgradeCost, buyUpgrade
+  LIGHT_PER_CORRECT, hitsLeft, resolveBattle, askSage, finishReading, resolveAid, clearFloor, takeBoon, upgradeCost, buyUpgrade
 } from '../dungeon.js';
 import { icon, emblem } from '../dungeon-art.js';
 import { MapScene, mountScene } from '../dungeon-scene.js';
@@ -506,7 +506,6 @@ export function renderBattle(run: Run){
 }
 /* 「あと何問」を、数字と小さな目もりの両方で見せる。 */
 export function hitsHtml(hits: number){return `<b>あと<strong>${hits}</strong>問正解でたおせる</b>${hits<=12?`<i class="dgPips" aria-hidden="true">${'<u></u>'.repeat(hits)}</i>`:''}`;}
-export function hitsLeft(run: Run){const mob=currentMob(run);return mob?Math.ceil(mob.hp/Math.round(run.atk*comboRate(run))):0;}
 export function foeHtml(run: Run){
   const mob=currentMob(run);
   if(!mob)return '';
@@ -548,7 +547,7 @@ export function answerDungeon(correct: boolean,q: ActiveQuestion){
   }
   const out=resolveBattle(run,q._key,correct,Math.random);
   scene?.play?.({...out,down:run.hp<=0,pack:Math.max(0,hitsLeft(run)-1)},playDungeonSound);
-  if(correct)return `<p class="dgResult good">${icon('pen')}${escapeHtml(out.mobName)}に<b>${out.damage}</b>ダメージ！${out.combo>=3?'　'+out.combo+'連続！':''}${out.killed?'　<b>たおした！</b>':''}<span>${icon('gem')}+${out.shards}　${icon('lamp')}+${LIGHT_PER_CORRECT}</span></p>`;
+  if(correct)return `<p class="dgResult good">${icon('pen')}${escapeHtml(out.mobName)}に<b>${out.damage}</b>ダメージ！${out.combo>=3?'　'+out.combo+'連続！':''}${out.killed?'　<b>たおした！</b>':''}<span>${out.rest?`${icon('heart')}+${out.rest}　`:''}${icon('gem')}+${out.shards}　${icon('lamp')}+${LIGHT_PER_CORRECT}</span></p>`;
   if(out.dead)return `<p class="dgResult">${out.taken}ダメージ。力つきてしまった…。</p>`;
   const hit=out.guarded?'お守りがダメージを防いだ！':out.taken+'ダメージをうけた。';
   if(run.aid?.revive)return `<p class="dgResult">${hit} 倒れそう…！ でも賢者が助けに来た。この問題を理解できれば、立ち上がれるよ。</p>`;
@@ -757,7 +756,7 @@ export function chestReady(today=todayStr()){
 }
 export function chestReward(){return 10+Math.min(10,state.streak)*2;}
 export function helpHtml(){
-  return `<ul><li>行きたい場所をタップすると歩くよ。敵にふれると戦闘だ。</li><li>パソコンなら、数字キーで答えを選んで、Enterキーで次へ進めるよ。</li><li>迷ったら「おまかせで進む」。次に行く場所まで歩いてくれるよ。</li><li><b>正解がこうげき</b>。3問続けて正解するとダメージアップ。</li>
+  return `<ul><li>行きたい場所をタップすると歩くよ。敵にふれると戦闘だ。</li><li>パソコンなら、数字キーで答えを選んで、Enterキーで次へ進めるよ。</li><li>迷ったら「おまかせで進む」。次に行く場所まで歩いてくれるよ。</li><li><b>正解がこうげき</b>。3問続けて正解するとダメージアップ。</li><li>敵をたおすには、2問か3問の正解がいるよ。「まよいのよろい」やボスはもっと手ごわい。力が余った時は、HPが1回復するよ。</li>
     <li>歩くと灯りがへる。<b>正解すると灯りがともる</b>よ。0になると体力がへる。</li><li>敵をたおして封印をとくと、次の階へ進める。</li>
     <li>わからない時は賢者へ。ダメージなしで教わって、理解できたら先へ進めるよ。</li><li>教材ごとに1つの迷宮。教科の「ふだんの学習の世界」と、範囲をしぼった「テスト対策の世界」に分かれているよ。単元の問題を全部正解すると、次の単元の階へ進めるよ。</li><li>5階ごとのボスをたおすと、次からその先を出発点にできる。</li></ul>`;
 }
