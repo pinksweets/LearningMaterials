@@ -38,13 +38,16 @@ interface QuestionFields {
 }
 
 /* 問題につける、つまずきの説明。
-   miss：4択は選択肢と同じ並び（正解の所は null）、○×は文字列1つ、
+   miss：4択は {"選択肢": 説明} か選択肢と同じ並び（正解の所は null）、○×は文字列1つ、
    数値入力は {"入れた数": 説明}、穴うめは {"何番目:入れた数": 説明, "何番目": 説明}。
-   今ある問題には、問題データを変えずに data/stumbles_*.js から足す（キーは "単元ID-番号"）。 */
+   今ある問題には、問題データを変えずに data/stumbles_*.js から足す（キーは "単元ID-番号"）。
+   exp はまとめのひとこと、after は答えたあとに見せる図。 */
 export interface StudyNote {
   miss?: string | (string | null)[] | Record<string, string>;
   sol?: string[];
   hint?: string;
+  exp?: string;
+  after?: unknown;
 }
 
 export type Question = QuestionFields & (
@@ -112,6 +115,8 @@ export interface Answer {
   correct: boolean;
   timeUp: boolean;
   correctText: string;
+  /* 「わからない・答えを確認する」で解説へ進んだ。 */
+  unknown?: boolean;
   /* 選んだ選択肢の、もとの並びでの番号（○×は 1＝○、0＝×）。 */
   picked?: number;
 }

@@ -44,7 +44,7 @@ export function restoreSession(raw: SessionSnapshot | null): Session | null {
   c.wrongThisRun=(Array.isArray(raw.wrongKeys)?raw.wrongKeys:[]).map(questionFromKey).filter(Boolean);
   c.draft=Array.isArray(raw.draft)?raw.draft.map(v=>String(v).slice(0,10000)):[];
   c.answer=raw.answer && typeof raw.answer.correct==='boolean'
-    ? {correct:raw.answer.correct,timeUp:!!raw.answer.timeUp,correctText:typeof raw.answer.correctText==='string'?raw.answer.correctText:'',...(Number.isInteger(raw.answer.picked)?{picked:raw.answer.picked}:{})}:null;
+    ? {correct:raw.answer.correct,timeUp:!!raw.answer.timeUp,correctText:typeof raw.answer.correctText==='string'?raw.answer.correctText:'',...(raw.answer.unknown===true?{unknown:true}:{}),...(Number.isInteger(raw.answer.picked)?{picked:raw.answer.picked}:{})}:null;
   c._locked=!!c.answer;
   c.result=['normal','victory','defeat'].includes(raw.result)?raw.result:null;
   c.resultApplied=!!raw.resultApplied;

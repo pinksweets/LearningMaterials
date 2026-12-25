@@ -1,5 +1,5 @@
 /* js/figures.ts — 問題と「まなぶ」に付ける、考えるための図。
-   数えあげの樹形図・さいころの表・ベン図・箱・表と、長さや角度を書きこんだ図形を描く。
+   数えあげの樹形図・さいころの表・ベン図・箱・表・方眼の上のグラフ・数直線・箱ひげ図と、長さや角度を書きこんだ図形を描く。
    描くのは data/ に書かれた内容だけで、答えの計算はしない。DOM・state に依存しない。 */
 import { escapeHtml } from './utils.js';
 import { richText } from './rich-text.js';
@@ -28,7 +28,45 @@ export interface GeoSpec {
   offset?: Record<string, Point>;
   note?: string;
 }
-export type FigureSpec = GeoSpec
+/* 方眼の上のグラフ。x・y は見せる範囲（整数）。 */
+export interface GraphSpec {
+  kind: 'graph';
+  alt: string;
+  x: Cell;
+  y: Cell;
+  /* y＝ax²＋bx＋c。a を省けば直線。from〜to を書くと、その区間だけを描く。 */
+  curves?: { a?: number; b?: number; c?: number; from?: number; to?: number; dash?: boolean; bold?: boolean }[];
+  /* 点。[x, y, 文字, 文字の右へのずれ, 下へのずれ, 'open'（白丸）]。 */
+  points?: [number, number, string?, number?, number?, 'open'?][];
+  /* 点から両方の軸へ下ろす点線。 */
+  drops?: Point[];
+  /* たての点線（放物線の軸など）。 */
+  axis?: number[];
+  /* x軸の上で色をつける範囲。[左, 右, 左をふくむか, 右をふくむか]。null は、どこまでも続くという意味。 */
+  spans?: [number | null, number | null, boolean?, boolean?][];
+  texts?: [number, number, string][];
+  note?: string;
+}
+/* 数直線。rows は [名前, 範囲の並び, 'answer'?] で上から順に重ねる。範囲は [左はし, 右はし, 左を含む, 右を含む]（null は「どこまでも」）。
+   'answer' の行は、上の行がすべて重なった所として強く見せる。ticks は目もりに書く数（[位置, 文字] なら好きな文字）。 */
+export interface RangesSpec {
+  kind: 'ranges';
+  alt: string;
+  x: [number, number];
+  ticks?: (number | [number, string])[];
+  rows: [string, [number | null, number | null, boolean?, boolean?][], 'answer'?][];
+  note?: string;
+}
+/* 箱ひげ図。values は 最小値・Q1・中央値・Q3・最大値。mark は色をつける範囲（値の組）。 */
+export interface BoxSpec {
+  kind: 'box';
+  alt: string;
+  values: [number, number, number, number, number];
+  names?: boolean;
+  mark?: [number, number];
+  note?: string;
+}
+export type FigureSpec = GeoSpec | GraphSpec | RangesSpec | BoxSpec
   | { kind: 'tree'; alt: string; nodes: TreeNode[]; heads?: string[]; mark?: string[]; note?: string }
   | { kind: 'dice'; alt: string; value?: 'sum' | 'diff' | 'product'; mark?: Cell[]; note?: string }
   | { kind: 'venn'; alt: string; a: string; b: string; left?: string; both?: string; right?: string; out?: string; total?: string; shade?: ('left' | 'both' | 'right' | 'out')[]; note?: string }
@@ -43,6 +81,9 @@ const text=(x: number,y: number,value: string,options: { size?: number; color?: 
 const svg=(width: number,height: number,alt: string,body: string,left=0,top=0)=>
   `<svg viewBox="${n(left)} ${n(top)} ${n(width)} ${n(height)}" style="max-width:${Math.round(width*.92)}px" role="img" aria-label="${escapeHtml(alt)}">${body}</svg>`;
 
+/* 文字の幅の半分（およそ）。 */
+const wide=(value: string,size: number)=>[...value].reduce((sum,char)=>sum+(/[\x20-\x7e°]/.test(char)?.56:1),0)*size/2;
+
 function geo(spec: GeoSpec){
   const pts=new Map(Object.entries(spec.pts||{}).filter((entry): entry is [string, Point]=>isPoint(entry[1])));
   if(!pts.size && !spec.circles?.length)return '';
@@ -54,7 +95,7 @@ function geo(spec: GeoSpec){
   // 描いた範囲に合わせて、まわりの余白を切りつめる。
   const cover=(x0: number,y0: number,x1: number,y1: number)=>{left=Math.min(left,x0);top=Math.min(top,y0);right=Math.max(right,x1);bottom=Math.max(bottom,y1);};
   const put=(x: number,y: number,value: string,options: Parameters<typeof text>[3]={})=>{
-    const size=options.size||19,half=[...value].reduce((sum,char)=>sum+(/[\x20-\x7e°]/.test(char)?.56:1),0)*size/2;
+    const size=options.size||19,half=wide(value,size);
     cover(x-half,y-size*.85,x+half,y+size*.25);
     out+=text(x,y,value,options);
   };
@@ -102,7 +143,8 @@ function geo(spec: GeoSpec){
     const u=unit(p,q),mid: Point=[(p[0]+q[0])/2,(p[1]+q[1])/2];
     let normal: Point=[-u[1],u[0]];
     if((mid[0]-center[0])*normal[0]+(mid[1]-center[1])*normal[1]<0)normal=[-normal[0],-normal[1]];
-    const gap=(side===-1?-1:1)*17;
+    // 横に長い文字は、線にかからないところまで離す。
+    const gap=(side===-1?-1:1)*Math.max(17,Math.abs(normal[0])*(wide(label,18)+7));
     put(mid[0]+normal[0]*gap,mid[1]+normal[1]*gap+6,label,{size:18,weight:700});
   });
   pts.forEach((p,name)=>{
@@ -178,7 +220,87 @@ function table(spec: Extract<FigureSpec, { kind: 'table' }>){
     `<tr>${row.map((cell,c)=>c===0&&spec.head?`<th scope="row">${richText(cell)}</th>`:`<td${marks.has(r+'-'+c)?' class="on"':''}>${richText(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
-const KINDS={geo,tree,dice,venn,slots,table};
+function graph(spec: GraphSpec){
+  const [x0,x1]=spec.x,[y0,y1]=spec.y,unit=Math.min(38,360/(x1-x0),300/(y1-y0));
+  // ふつうは縦横を同じ目もりで描く。たてに長い放物線だけは、縦をちぢめて見やすくする。
+  const ux=Math.max(unit,Math.min(38,240/(x1-x0))),uy=unit,X=(x: number)=>(x-x0)*ux,Y=(y: number)=>(y1-y)*uy;
+  const every=(size: number)=>[1,2,5,10,20,50].find(step=>step*size>=24)||100,stepX=every(ux),stepY=every(uy);
+  const width=X(x1),height=Y(y0),inX=(x: number)=>x>=x0&&x<=x1,inY=(y: number)=>y>=y0&&y<=y1,label=(value: number)=>String(value).replace('-','−');
+  let out='',names='';
+  for(let x=Math.ceil(x0/stepX)*stepX;x<=x1;x+=stepX)out+=`<path d="M${n(X(x))} 0V${n(height)}" stroke="#d3dcea" stroke-width="1"/>`;
+  for(let y=Math.ceil(y0/stepY)*stepY;y<=y1;y+=stepY)out+=`<path d="M0 ${n(Y(y))}H${n(width)}" stroke="#d3dcea" stroke-width="1"/>`;
+  const originX=inX(0)?X(0):0,originY=inY(0)?Y(0):height;
+  out+=`<path d="M-4 ${n(originY)}H${n(width+8)}M${n(originX)} ${n(height+4)}V-8" stroke="${SOFT}" stroke-width="2" fill="none"/>`;
+  // 目もりの数は、線にかくれないように最後に重ねる。
+  names+=text(width+17,originY+6,'x',{size:16,color:SOFT})+text(originX,-13,'y',{size:16,color:SOFT});
+  for(let x=Math.ceil(x0/stepX)*stepX;x<=x1;x+=stepX)if(x)names+=text(X(x),originY+17,label(x),{size:13,color:SOFT});
+  for(let y=Math.ceil(y0/stepY)*stepY;y<=y1;y+=stepY)if(y)names+=text(originX-7,Y(y)+5,label(y),{size:13,color:SOFT,anchor:'end'});
+  if(inX(0)&&inY(0))names+=text(originX-7,originY+17,'0',{size:13,color:SOFT,anchor:'end'});
+  (spec.axis||[]).forEach(x=>{out+=`<path d="M${n(X(x))} 0V${n(height)}" stroke="${MARK}" stroke-width="2" stroke-dasharray="6 5"/>`;});
+  (spec.drops||[]).forEach(([x,y])=>{out+=`<path d="M${n(X(x))} ${n(originY)}V${n(Y(y))}H${n(originX)}" fill="none" stroke="${MARK}" stroke-width="1.8" stroke-dasharray="4 4"/>`;});
+  (spec.spans||[]).forEach(([from,to,left,right])=>{
+    const a=from===null?0:X(from),b=to===null?width:X(to);
+    out+=`<path d="M${n(a)} ${n(originY)}H${n(b)}" stroke="#f59e0b" stroke-width="7" stroke-linecap="${from===null||to===null?'butt':'round'}" opacity=".75"/>`;
+    [[from,left],[to,right]].forEach(([value,closed])=>{if(value!==null)out+=`<circle cx="${n(X(Number(value)))}" cy="${n(originY)}" r="6" fill="${closed?MARK:'#fff'}" stroke="${MARK}" stroke-width="2.4"/>`;});
+  });
+  (spec.curves||[]).forEach(({a=0,b=0,c=0,from=x0,to=x1,dash,bold})=>{
+    const f=(x: number)=>a*x*x+b*x+c,count=a?160:1;
+    let path='',pen=false;
+    // 枠からはみ出す所は、枠のふちで切る。
+    for(let i=0;i<count;i++){
+      const p=from+(to-from)*i/count,q=from+(to-from)*(i+1)/count,s=f(p),t=f(q);
+      const at=(edge: number)=>p+(q-p)*(edge-s)/(t-s),cuts=[p,q,...(s!==t?[at(y0),at(y1)]:[])].filter(x=>x>=p&&x<=q).sort((m,k)=>m-k);
+      const inside=cuts.slice(1).map((end,index): Point=>[cuts[index],end]).filter(([m,k])=>k>m&&inY((s+(t-s)*((m+k)/2-p)/(q-p))));
+      if(!inside.length){pen=false;continue;}
+      inside.forEach(([m,k])=>{const at2=(x: number)=>s+(t-s)*(x-p)/(q-p);path+=(pen&&m===p?'':`M${n(X(m))} ${n(Y(at2(m)))}`)+`L${n(X(k))} ${n(Y(at2(k)))}`;pen=k===q;});
+    }
+    if(path)out+=`<path d="${path}" fill="none" stroke="${dash?SOFT:bold?MARK:'#1f6fd1'}" stroke-width="${bold?4:3}"${dash?' stroke-dasharray="6 5"':''} stroke-linejoin="round"/>`;
+  });
+  (spec.points||[]).forEach(([x,y,name,dx=10,dy=-10,open])=>{
+    out+=`<circle cx="${n(X(x))}" cy="${n(Y(y))}" r="5" fill="${open?'#fff':MARK}" stroke="${MARK}" stroke-width="2.4"/>`;
+    if(name)names+=text(X(x)+dx,Y(y)+dy+5,name,{size:15,weight:700,color:MARK,anchor:dx<0?'end':dx===0?'middle':'start'});
+  });
+  (spec.texts||[]).forEach(([x,y,value])=>{names+=text(X(x),Y(y)+5,value,{size:15,weight:700});});
+  return svg(width+70,height+58,spec.alt,out+names,-40,-30);
+}
+
+function ranges(spec: RangesSpec){
+  const left=74,width=390,row=46,[x0,x1]=spec.x,X=(x: number)=>left+(x-x0)/(x1-x0)*width,base=spec.rows.length*row+14;
+  const ticks=(spec.ticks||[]).map((tick): [number, string]=>Array.isArray(tick)?tick:[tick,String(tick).replace('-','−')]);
+  let out=`<path d="M${left-12} ${base}H${left+width+12}" stroke="${SOFT}" stroke-width="2"/>`+
+    ticks.map(([x,label])=>`<path d="M${n(X(x))} 8V${base+5}" stroke="${SOFT}" stroke-width="1" stroke-dasharray="3 4"/>`+text(X(x),base+22,label,{size:15,color:INK})).join('');
+  spec.rows.forEach(([name,spans,kind],index)=>{
+    const y=index*row+34,strong=kind==='answer',color=strong?MARK:'#1f6fd1';
+    out+=text(4,y+5,name,{size:15,weight:700,color,anchor:'start'});
+    if(!spans.length)out+=text(left+width/2,y+5,'重なる所はない',{size:15,weight:700,color});
+    spans.forEach(([from,to,closedLeft,closedRight])=>{
+      const a=from===null?left-12:X(from),b=to===null?left+width+12:X(to);
+      if(from!==to)out+=`<path d="M${n(a)} ${y}H${n(b)}" stroke="${color}" stroke-width="${strong?8:5}"/>`;
+      // 「どこまでも続く」側は、矢印で見せる。
+      if(from===null)out+=`<path d="M${left-22} ${y}l12 -8v16z" fill="${color}"/>`;
+      if(to===null)out+=`<path d="M${left+width+22} ${y}l-12 -8v16z" fill="${color}"/>`;
+      [[from,closedLeft],[to,closedRight]].forEach(([value,closed])=>{if(value!==null)out+=`<circle cx="${n(X(Number(value)))}" cy="${y}" r="6.5" fill="${closed?color:'#fff'}" stroke="${color}" stroke-width="2.6"/>`;});
+    });
+  });
+  return svg(500,base+32,spec.alt,out);
+}
+
+function box(spec: BoxSpec){
+  const [min,q1,q2,q3,max]=spec.values,X=(value: number)=>60+(value-min)/(max-min||1)*380,y=72,tall=26;
+  let out='';
+  if(spec.mark)out+=`<path d="M${n(X(spec.mark[0]))} ${y+tall+13}H${n(X(spec.mark[1]))}" stroke="#f59e0b" stroke-width="7"/>`;
+  out+=`<path d="M${n(X(min))} ${y}H${n(X(q1))}M${n(X(q3))} ${y}H${n(X(max))}M${n(X(min))} ${y-13}V${y+13}M${n(X(max))} ${y-13}V${y+13}" stroke="${LINE}" stroke-width="2.6" fill="none"/>`+
+    `<rect x="${n(X(q1))}" y="${y-tall}" width="${n(X(q3)-X(q1))}" height="${tall*2}" fill="${FILL}" stroke="${LINE}" stroke-width="2.6"/><path d="M${n(X(q2))} ${y-tall}V${y+tall}" stroke="${MARK}" stroke-width="4"/>`;
+  // となりの文字と重ならないように、名前は上、値は下に書く。
+  ['最小値','Q1','中央値','Q3','最大値'].forEach((name,index)=>{
+    const x=X(spec.values[index]),color=index===2?MARK:INK;
+    if(spec.names!==false)out+=text(x,index%2?y-tall-9:y-tall-(index===2?28:9),name,{size:14,color,weight:700});
+    out+=text(x,y+tall+38,String(spec.values[index]).replace('-','−'),{size:16,color,weight:700});
+  });
+  return svg(500,150,spec.alt,out);
+}
+
+const KINDS={geo,graph,ranges,box,tree,dice,venn,slots,table};
 export function isFigure(spec: unknown): spec is FigureSpec {
   return !!spec && typeof spec==='object' && Object.hasOwn(KINDS,(spec as FigureSpec).kind);
 }

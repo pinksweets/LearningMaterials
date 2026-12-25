@@ -139,7 +139,8 @@ test("data/*.js は ./_registry.js と問題づくりの道具（./_kit.js）だ
   for (const file of readdirSync(dataDir)) {
     if (!file.endsWith(".js") || file === "index.js") continue;
     const imports = extractImports(readSrc(`data/${file}`));
-    if (isTool(file) || file === "basic_lessons.js" || file.startsWith("stumbles_")) assert.deepEqual(imports, [], `data/${file}`);
+    if (isTool(file) || file === "basic_lessons.js") assert.deepEqual(imports, [], `data/${file}`);
+    else if (file.startsWith("stumbles_")) assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), [], `data/${file}`);
     else assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), ["./_registry.js"], `data/${file}`);
   }
 });

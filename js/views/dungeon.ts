@@ -26,7 +26,7 @@ import { bioDiagram } from '../bio-display.js';
 import { mathADiagram } from '../ma26-display.js';
 import { trigDiagram } from '../trig-display.js';
 import { queueReport } from '../reporting.js';
-import { afterFigureHtml, isRich, noteOf, pitfallsHtml, solutionHtml } from '../feedback.js';
+import { afterFigureHtml, isRich, noteOf, pitfallsHtml, solutionHtml, stepsHtml } from '../feedback.js';
 import { richText } from '../rich-text.js';
 import { testPrepCategories, testDateId, renderHome } from './home.js';
 import { renderQuestion } from './quiz.js';
@@ -673,8 +673,7 @@ export function questionText(q: ActiveQuestion,value: string){
 }
 export function pointsHtml(q: ActiveQuestion){
   // 一行ずつの解き方があれば、それを先に見せる。
-  const steps=solutionHtml(q);
-  if(steps)return steps+`<p>${questionText(q,q.exp)}</p>`+afterFigureHtml(q);
+  if(solutionHtml(q))return stepsHtml(q)+afterFigureHtml(q);
   // ○×の「正しいです」だけの文は、答えの欄と重なるので省く。
   const lines=q.exp.split('。').map(line=>line.trim()).filter(Boolean), rest=lines.filter(line=>!/^(正しい|誤り|間違い)(です)?$/.test(line));
   return `<ol>${(rest.length?rest:lines).map(line=>`<li>${questionText(q,line)}。</li>`).join('')}</ol>`;

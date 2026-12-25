@@ -86,3 +86,52 @@ export const cells = test => {
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (test(a, b)) out.push([a, b]);
   return out;
 };
+
+/* ---------- 方眼の上のグラフ ---------- */
+/* x・y は見せる範囲。中身の書き方は js/figures.ts の GraphSpec。 */
+export const graph = (alt, x, y, more = {}) => ({ kind: "graph", alt, x, y, ...more });
+export const minus = value => String(value).replace("-", "−");
+/* y＝ax²＋bx＋c を、読みやすい文字にする。 */
+export const formula = (a, b, c) => {
+  const term = (k, tail, first) => (k ? (k < 0 ? "−" : first ? "" : "＋") + (Math.abs(k) === 1 && tail ? "" : minus(Math.abs(k))) + tail : "");
+  return "y＝" + (term(a, "x²", true) + term(b, "x", !a) + term(c, "", !a && !b) || "0");
+};
+/* 放物線 y＝ax²＋bx＋c の図。頂点と軸を書きこみ、at の x の点と、そこまでの範囲が入るように枠を決める。
+   from・to を書くと、その区間を太くする（ほかは点線）。 */
+export const parabola = (a, b, c, { at = [], from, to, name, x, y, points = [], ...more } = {}) => {
+  const f = value => a * value * value + b * value + c, p = -b / (2 * a), q = f(p), half = from !== undefined;
+  const xs = [p, ...at, ...(half ? [from, to] : []), 0], reach = x || [Math.floor(Math.min(...xs, p - 2)) - 1, Math.ceil(Math.max(...xs, p + 2)) + 1];
+  const ys = [q, f(p + 2), ...at.map(f), ...(half ? [f(from), f(to)] : []), ...points.map(point => point[1]), 0];
+  const high = y || [Math.floor(Math.min(...ys)) - 1, Math.ceil(Math.max(...ys)) + 1];
+  const vertex = name === "" ? [] : [[p, q, name || `(${minus(r1(p))}, ${minus(r1(q))})`, a > 0 ? 8 : 8, a > 0 ? 16 : -12]];
+  return graph(`${formula(a, b, c)} のグラフ。頂点は (${minus(r1(p))}, ${minus(r1(q))})`, reach, high, {
+    axis: [p], curves: half ? [{ a, b, c, dash: true }, { a, b, c, from, to, bold: true }] : [{ a, b, c }],
+    points: [...vertex, ...at.map(value => [value, f(value), `(${minus(value)}, ${minus(r1(f(value)))})`]), ...points], ...more,
+  });
+};
+/* もとの放物線 y＝ax²（点線）と、頂点を (p, q) に動かしたもの。 */
+export const moved = (p, q, a = 1) => {
+  const top = Math.max(0, q), low = Math.min(0, q);
+  return graph(`点線の ${formula(a, 0, 0)} を、頂点が (${minus(p)}, ${minus(q)}) に来るように動かした図`,
+    [Math.min(0, p) - 3, Math.max(0, p) + 3], a > 0 ? [low - 1, top + 5] : [low - 5, top + 1], {
+      curves: [{ a, dash: true }, { a, b: -2 * a * p, c: a * p * p + q }],
+      points: [[0, 0], [p, q, `(${minus(p)}, ${minus(q)})`, 8, a > 0 ? 16 : -12]],
+    });
+};
+/* 数直線。rows は [名前, 範囲の並び, "answer"?]。範囲は [左はし, 右はし, 左を含む, 右を含む]（null は「どこまでも」）。 */
+export const ranges = (alt, x, ticks, rows, more = {}) => ({ kind: "ranges", alt, x, ticks, rows, ...more });
+/* 2次不等式の図。roots は x軸とぶつかる所（[数, 見せる文字] でもよい）、spans は答えの範囲。
+   答えになる x の範囲と、そこのグラフを太くする。はしを含まないときは白丸。 */
+export const ineq = (a, b, c, roots, spans, more = {}) => {
+  const list = roots.map(root => (Array.isArray(root) ? root : [root, ""])), xs = list.map(root => root[0]), room = list.length > 1 ? 1.5 : 2.5;
+  const x = more.x || [Math.floor(Math.min(...xs, 1) - room), Math.ceil(Math.max(...xs, -1) + room)];
+  const closed = value => !spans.length || spans.some(([from, to, left, right]) => (from === value && left) || (to === value && right));
+  return parabola(a, b, c, {
+    name: "", axis: [], spans,
+    points: list.map(([value, name], index) => [value, 0, name, index || list.length < 2 ? 10 : -10, a > 0 ? -12 : 14, closed(value) ? "" : "open"]),
+    curves: [{ a, b, c }, ...spans.filter(([from, to]) => from === null || from !== to).map(([from, to]) => ({ a, b, c, from: from ?? x[0], to: to ?? x[1], bold: true }))],
+    ...more, x,
+  });
+};
+/* 箱ひげ図。values は [最小値, Q1, 中央値, Q3, 最大値]。 */
+export const box = (alt, values, more = {}) => ({ kind: "box", alt, values, ...more });

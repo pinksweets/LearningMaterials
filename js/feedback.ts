@@ -11,9 +11,19 @@ import type { ActiveQuestion, Answer, StudyNote } from './types.js';
 
 /* 新しい形の問題（一行ずつの解き方つき）は、分数や太字を使った表示にする。 */
 export function isRich(q: ActiveQuestion){return Array.isArray(q.sol);}
+/* つまずきの説明を用意した単元は、じっくり考えて解くもの。ふつうの学習では時間を計らない。 */
+const THINKING=new Set(Object.keys(STUMBLES).map(key=>key.split('-')[0]));
+export function isUntimed(q: ActiveQuestion){return !!q.examPractice || THINKING.has(String(q._key).split('-')[0]);}
+/* 問題そのものの説明と、あとから足した説明（data/stumbles_*.js）をまとめる。4択の理由は、選択肢の並びにそろえる。 */
 export function noteOf(q: ActiveQuestion): StudyNote {
-  const extra=STUMBLES[q._key] || {};
-  return {miss:q.miss ?? extra.miss,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint};
+  const extra=STUMBLES[q._key] || {}, miss=q.miss ?? extra.miss;
+  const byChoice=q.choices && miss && typeof miss==='object' && !Array.isArray(miss)?q.choices.map(choice=>miss[choice] ?? null):miss;
+  return {miss:byChoice,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint,exp:extra.exp,after:q.after ?? extra.after};
+}
+/* まとめのひとこと。あとから足した問題は、そちらのまとめを使う。 */
+function summaryHtml(q: ActiveQuestion){
+  const {exp}=noteOf(q);
+  return `<div class="exp">${exp!==undefined?richText(exp):isRich(q)?richText(q.exp):q.exp}</div>`;
 }
 const quote=(value: string)=>'「'+value+'」';
 const words=(value: string)=>value.replace(/[‘’´｀`＇]/g,"'").replace(/[^A-Za-z0-9' -]/g,' ').split(/\s+/).filter(Boolean);
@@ -43,7 +53,7 @@ function orderSlip(input: string,answers: string[]){
 }
 /* まちがえた答えから、つまずいた場所をひとことで伝える。分からないときは空文字。 */
 export function stumbleText(q: ActiveQuestion,answer: Answer | null | undefined,inputs: string[]=[],order: number[] | null=null){
-  if(!answer || answer.correct || answer.timeUp)return '';
+  if(!answer || answer.correct || answer.timeUp || answer.unknown)return '';
   const {miss}=noteOf(q), listed=Array.isArray(miss)?miss:null, keyed=miss && !listed && typeof miss==='object'?miss as Record<string, string>:null;
   if(q.type==='yon' || q.type==='ana'){
     if(Number.isInteger(answer.picked))return listed?.[answer.picked] || '';
@@ -85,8 +95,8 @@ export function solutionHtml(q: ActiveQuestion){
   const {sol}=noteOf(q);
   return sol?.length?`<ol class="solSteps">${sol.map(line=>`<li>${richText(line)}</li>`).join('')}</ol>`:'';
 }
-/* 答えたあとに見せる図。解き方を持つ問題だけ。 */
-export function afterFigureHtml(q: ActiveQuestion){return figureHtml(q.after);}
+/* 答えたあとに見せる図。 */
+export function afterFigureHtml(q: ActiveQuestion){return figureHtml(noteOf(q).after);}
 /* 賢者の書庫で使う、まちがえやすい答えとその理由。 */
 export function pitfallsHtml(q: ActiveQuestion){
   const {miss}=noteOf(q), show=isRich(q)?richText:escapeHtml;
@@ -96,10 +106,17 @@ export function pitfallsHtml(q: ActiveQuestion){
     :Object.entries(miss).filter(([key])=>q.type!=='fill' || key.includes(':')).map(([key,message]): [string, string]=>[key.slice(key.indexOf(':')+1),message]);
   return rows.length?`<ul class="pitfalls">${rows.map(([value,message])=>`<li>${value?`<b>${show(value)}</b>`:''}<span>${richText(message)}</span></li>`).join('')}</ul>`:'';
 }
+/* 一行ずつの解き方と、まとめ。もとの解説が解き方と同じ内容になる問題では、解き方だけを見せる。 */
+export function stepsHtml(q: ActiveQuestion){
+  const steps=solutionHtml(q);
+  return steps+(!steps || isRich(q) || noteOf(q).exp!==undefined?summaryHtml(q):'');
+}
 /* 答え合わせの説明ひとまとまり。まちがえたときは、つまずき → 解き方 → まとめ → 正解 の順。 */
 export function explainHtml(q: ActiveQuestion,answer: Answer,inputs: string[]=[],order: number[] | null=null){
-  const steps=solutionHtml(q), rich=isRich(q), summary=`<div class="exp">${rich?richText(q.exp):q.exp}</div>`;
-  const right=answer.correctText?`<p class="fbAnswer">正解：${rich?richText(answer.correctText):escapeHtml(answer.correctText)}</p>`:'';
-  if(answer.correct)return summary+(steps?`<details class="fbSteps"><summary>解き方を一行ずつ見る</summary>${steps}</details>`:'')+afterFigureHtml(q);
-  return missHtml(q,answer,inputs,order)+(steps?`<h3 class="fbHead">解き方</h3>${steps}`:'')+summary+right+afterFigureHtml(q);
+  const steps=solutionHtml(q);
+  if(answer.correct)return summaryHtml(q)+(steps?`<details class="fbSteps"><summary>解き方を一行ずつ見る</summary>${steps}</details>`:'')+afterFigureHtml(q);
+  const show=isRich(q)?richText:escapeHtml;
+  const right=q.type==='junban'?steps?'':`<p class="fbAnswer">正しい順</p><ol class="solSteps">${q.a.map(index=>`<li>${show(q.steps[index])}</li>`).join('')}</ol>`
+    :answer.correctText?`<p class="fbAnswer">正解：${show(answer.correctText)}</p>`:'';
+  return missHtml(q,answer,inputs,order)+(steps?'<h3 class="fbHead">解き方</h3>':'')+stepsHtml(q)+right+afterFigureHtml(q);
 }

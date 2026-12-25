@@ -13,7 +13,7 @@ import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from "./results.js";
 import { reportCompletion } from './reporting.js';
-import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels, musicButtonHtml, bindMusicButtons } from './dungeon.js';
+import { answerText, bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels, musicButtonHtml, bindMusicButtons } from './dungeon.js';
 import { icon } from '../dungeon-art.js';
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
@@ -25,7 +25,7 @@ import { mathADiagram } from '../ma26-display.js';
 import { bioDiagram } from '../bio-display.js';
 import { isMockExam, examTotal, examAward, examNumericMatch } from '../mock-exam.js';
 import { mountLessonActivities } from '../quadratic-study.js';
-import { explainHtml, isRich, noteOf } from '../feedback.js';
+import { explainHtml, isRich, isUntimed, noteOf } from '../feedback.js';
 import { richText } from '../rich-text.js';
 
 /* ============================================================
@@ -126,7 +126,7 @@ export function renderQuestion(){
   const mock = isMockExam(c);
   initRewardProgress(c);
   syncBossTension(isBoss);
-  const timeAttackOn = isBoss ? true : !dungeon && !q.examPractice && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
+  const timeAttackOn = isBoss ? true : !dungeon && !isUntimed(q) && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
 
   const hud=dungeon?dungeonHudHtml(c):`<div class="hud">
     <span class="chip">${c.title}</span>
@@ -263,7 +263,7 @@ export function renderQuestion(){
     ${q.speech?`<button class="btn secondary" id="examSpeak" type="button">🔊 英語を聞く</button>${q.reading?`<details class="sepReading"><summary>読み方のヒント</summary>${escapeHtml(q.reading)}<p class="muted">カタカナは目安。音声をまねしてみよう。</p></details>`:''}`:''}
     ${hintHtml}
     ${lessonPeek}
-    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
+    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:isUntimed(q)?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
     <div class="fb" id="fb"></div>
     <div id="nextWrap"></div>
   </div>
@@ -281,8 +281,7 @@ export function renderQuestion(){
   if(examUnknown)examUnknown.addEventListener('click',()=>{
     if(c._locked)return;
     examUnknown.disabled=true;
-    const choice=typeof q.a==='number'?q.choices?.[q.a]:undefined;
-    finishQuestion(false,q,{correctText:choice || (Array.isArray(q.a)?q.a.join(' / '):String(q.a))});
+    finishQuestion(false,q,{unknown:true,correctText:q.type==='junban'?'':answerText(q)});
   });
 
   document.getElementById('sageBtn')?.addEventListener('click',()=>{if(!c._locked)askDungeonSage(q);});
@@ -626,12 +625,12 @@ export function setupSwipe(wrap,q){
 }
 
 /* ---------- 共通：正誤処理＋フィードバック ---------- */
-export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { timeUp?: boolean; correctText?: string; picked?: number }){
+export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { timeUp?: boolean; unknown?: boolean; correctText?: string; picked?: number }){
   opts=opts||{};
   const c=state.cur;
   if(c._locked) return;   // 二重採点防止（スワイプ＋クリック等の二重発火対策）
   c._locked=true;
-  c.answer={correct:isCorrect,timeUp:!!opts.timeUp,correctText:opts.correctText||'',...(Number.isInteger(opts.picked)?{picked:opts.picked}:{})};
+  c.answer={correct:isCorrect,timeUp:!!opts.timeUp,correctText:opts.correctText||'',...(opts.unknown?{unknown:true}:{}),...(Number.isInteger(opts.picked)?{picked:opts.picked}:{})};
   c.draft=[...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('#inputAns,.fillInput,select[data-sel]')].map(input=>input.value);
   stopTimer(); // 採点確定時点で必ずタイマー停止（時間切れ経路も含め二重に保証）
   const mock=isMockExam(c);
@@ -688,7 +687,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   } else {
     c.combo=0;
     const feverEvent=applyFeverProgress(c,false,feverWasActive);
-    let feedbackHead = opts.timeUp ? '⏰ 時間切れ… もう一度チェック' : '❌ おしい！ もう一度チェック';
+    let feedbackHead = opts.unknown ? '📖 だいじょうぶ。いっしょに解き方を見よう' : opts.timeUp ? '⏰ 時間切れ… もう一度チェック' : '❌ おしい！ もう一度チェック';
     let rewardMsg = feverEvent.ended ? `<div class="rewardMsg">フィーバー終了。次の正解からまたゲージをためよう。</div>` : "";
     fb.className="fb bad show";
     fb.innerHTML=`<div class="head">${feedbackHead}</div>
@@ -751,7 +750,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
     const explanation=isVisualMath(q._key)
       ? `<div class="exp">${q.exp.split('。').filter(Boolean).map(line=>`<p>${mathText(line)}。</p>`).join('')}</div>${c.answer.correctText?`<p>正解：${mathText(c.answer.correctText)}</p>`:''}`
       : explainHtml(q,c.answer,c.draft,c._nenpyoOrder);
-    fb.innerHTML=`<div class="head">${c.answer.correct?'⭕ 正解！':c.answer.timeUp?'⏰ 時間切れ。解説を確認しよう':'もう一度、考え方を確認しよう'}</div>${explanation}${mathVisual(q._key,true)}`;
+    fb.innerHTML=`<div class="head">${c.answer.correct?'⭕ 正解！':c.answer.unknown?'📖 だいじょうぶ。いっしょに解き方を見よう':c.answer.timeUp?'⏰ 時間切れ。解説を確認しよう':'もう一度、考え方を確認しよう'}</div>${explanation}${mathVisual(q._key,true)}`;
   }
   // 回答後・途中保存からの復元の両方で図を表示。模擬中には答えを出さない。
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);

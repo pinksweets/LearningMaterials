@@ -1,0 +1,111 @@
+/* tests/stumbles.test.js — 今ある問題につける、つまずきの説明（data/stumbles_*.js）の点検。
+   ・どの問題にも説明があり、まちがいの選択肢すべてに理由がある。
+   ・正解に「まちがい」の説明が付いていない。
+   ・説明の中の数の等式は、計算して確かめる。図は、描けることを確かめる。 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { units, stumbles } from '../_site/data/index.js';
+import { isAnswerMatch } from '../_site/js/answers.js';
+import { MATH1_CHAPTERS } from '../_site/js/content.js';
+import { figureHtml, isFigure } from '../_site/js/figures.js';
+import { explainHtml, isUntimed, noteOf, stumbleText } from '../_site/js/feedback.js';
+import { evaluate, numericClaims } from './helpers/arithmetic.js';
+
+const byId=new Map(units.map(unit=>[unit.id,unit]));
+const question=key=>{const [sid,index]=key.split('-');return {...byId.get(sid)?.questions[Number(index)],_key:key};};
+const regular=MATH1_CHAPTERS.flatMap(chapter=>chapter.sections.flatMap(section=>section.sids));
+
+test('数学Ⅰのふだんの教材は、手順の並べかえをのぞく全部の問題に、つまずきの説明がある',()=>{
+  const missing=regular.flatMap(sid=>byId.get(sid).questions.map((q,index)=>[q,sid+'-'+index]))
+    .filter(([q,key])=>q.type!=='junban' && !q.miss && !stumbles[key]?.miss).map(([,key])=>key);
+  assert.deepEqual(missing,[]);
+});
+
+test('説明は実在する問題につき、まちがいの答えだけに付いている',()=>{
+  for(const [key,note] of Object.entries(stumbles)){
+    const q=question(key);
+    assert.ok(q.type,`${key} の問題がない`);
+    assert.ok(q.miss===undefined,`${key} は問題そのものにも説明がある`);
+    for(const field of Object.keys(note))assert.ok(['miss','sol','hint','exp','after'].includes(field),`${key} の ${field}`);
+    if(q.type==='yon' || q.type==='ana'){
+      const wrong=q.choices.filter((_,index)=>index!==q.a);
+      assert.deepEqual(Object.keys(note.miss).sort(),[...wrong].sort(),`${key} の選択肢と理由がそろっていない`);
+      const list=noteOf(q).miss;
+      q.choices.forEach((choice,index)=>assert.equal(list[index],index===q.a?null:note.miss[choice],`${key} ${choice}`));
+    }else if(q.type==='maru')assert.equal(typeof note.miss,'string',key);
+    else if(q.type==='suji')for(const typed of Object.keys(note.miss)){
+      assert.ok(!q.a.some(answer=>isAnswerMatch(typed,answer)),`${key} 正解の ${typed} に説明がある`);
+      assert.equal(stumbleText(q,{correct:false,timeUp:false,correctText:''},[typed]),note.miss[typed],`${key} ${typed}`);
+    }
+    else if(q.type==='fill')for(const at of Object.keys(note.miss)){
+      const [place,typed]=[Number(at.slice(0,at.indexOf(':'))),at.slice(at.indexOf(':')+1)];
+      assert.ok(q.a[place]!==undefined && !isAnswerMatch(typed,q.a[place]),`${key} ${at}`);
+      const inputs=q.a.map((answer,index)=>index===place?typed:String(answer));
+      assert.ok(stumbleText(q,{correct:false,timeUp:false,correctText:''},inputs).endsWith(note.miss[at]),`${key} ${at}`);
+    }
+    else assert.fail(`${key} の形式 ${q.type} には理由を付けられない`);
+  }
+});
+
+test('説明は短く、同じ文を選択肢どうしで使い回しすぎない',()=>{
+  for(const [key,note] of Object.entries(stumbles)){
+    const reasons=typeof note.miss==='string'?[note.miss]:Object.values(note.miss);
+    for(const text of [...reasons,...(note.sol||[]),note.hint,note.exp].filter(Boolean)){
+      assert.ok(text.trim()===text && text.length>=1,key);
+      assert.ok(text.replaceAll('**','').length<=95,`${key} の説明が長い: ${text}`);
+      assert.equal((text.match(/\*\*/g)||[]).length%2,0,`${key} の太字が閉じていない`);
+    }
+    assert.ok(new Set(reasons).size>=Math.ceil(reasons.length/2),`${key} の理由が同じ文ばかり`);
+    assert.ok(!note.sol || note.sol.length>=2 && note.sol.length<=5,`${key} の解き方の行数`);
+  }
+});
+
+test('説明の中の数の計算は、実際に成り立つ',()=>{
+  let checked=0;
+  const texts=Object.entries(stumbles).flatMap(([key,note])=>[...(typeof note.miss==='string'?[note.miss]:Object.values(note.miss)),...(note.sol||[]),note.hint,note.exp,note.after?.note].filter(Boolean).map(text=>[key,text]));
+  for(const [key,text] of texts)for(const {left,sign,right,near} of numericClaims(text)){
+    // 「0＞0 は成り立たない」のように、成り立たないことを見せている所は逆を確かめる。
+    const a=evaluate(left),b=evaluate(right),equal=Math.abs(a-b)<1e-9;
+    const holds=sign==='＝'?equal:sign==='＞'?a>b&&!equal:sign==='＜'?a<b&&!equal:/[≦≤]/.test(sign)?a<b||equal:a>b||equal;
+    assert.equal(holds,!/^ ?は成り立たない/.test(near),`${key}「${left}${sign}${right}」 … ${text}`);
+    checked++;
+  }
+  assert.ok(checked>400,`確かめた計算は ${checked} 個`);
+});
+
+test('答えたあとの図は、どれも描ける',()=>{
+  let drawn=0;
+  for(const [key,note] of Object.entries(stumbles)){
+    if(note.after===undefined)continue;
+    assert.ok(isFigure(note.after) && note.after.alt,key);
+    const html=figureHtml(note.after);
+    assert.ok(html.startsWith('<figure') && !/NaN|undefined|Infinity/.test(html),key);
+    drawn++;
+  }
+  assert.ok(drawn>150);
+});
+
+test('放物線の図の頂点・印の点は、式から計算した場所にある',()=>{
+  for(const [key,note] of Object.entries(stumbles)){
+    if(note.after?.kind!=='graph')continue;
+    const curves=(note.after.curves||[]).map(({a=0,b=0,c=0})=>x=>a*x*x+b*x+c), spec=note.after;
+    for(const [x,y,name] of spec.points||[]){
+      if(curves.length)assert.ok(curves.some(f=>Math.abs(f(x)-y)<1e-6) || spec.points.some(point=>point[5]==='open' && point[0]===x && point[1]===y),`${key} の点 (${x}, ${y}) がグラフの上にない`);
+      const written=/^\((−?[\d.]+), (−?[\d.]+)\)$/.exec(name||'');
+      if(written)assert.deepEqual(written.slice(1).map(value=>Number(value.replace('−','-'))),[x,y].map(value=>Math.round(value*10)/10+0),`${key} の座標の文字`);
+    }
+  }
+});
+
+test('答え合わせ：まちがいには理由と解き方、「わからない」には解き方だけを見せ、時間は計らない',()=>{
+  const q=question('m1s1-0');
+  assert.ok(isUntimed(q));
+  const index=q.choices?.findIndex((_,at)=>at!==q.a);
+  const wrong=explainHtml(q,{correct:false,timeUp:false,correctText:'',...(index>=0?{picked:index}:{})},index>=0?[]:[Object.keys(stumbles['m1s1-0'].miss)[0]]);
+  assert.match(wrong,/つまずいたのは、ここかも/);
+  const unknown=explainHtml(q,{correct:false,timeUp:false,unknown:true,correctText:''},['']);
+  assert.doesNotMatch(unknown,/つまずいたのは/);
+  const steps=question('mr12-7');
+  assert.match(explainHtml(steps,{correct:false,timeUp:false,correctText:'32'},['64']),/8×8 だと[\s\S]*<ol class="solSteps">[\s\S]*data-figure="graph"/);
+  assert.match(explainHtml(steps,{correct:true,timeUp:false,correctText:''},['32']),/<details class="fbSteps">/);
+});
