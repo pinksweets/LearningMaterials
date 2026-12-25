@@ -27,6 +27,7 @@ const ASSETS = [
   './data/ma2_integers.js',
   './data/mz_junior_math.js',
   './data/ew_word_order.js',
+  './data/prerequisites.js',
   './data/stumbles_math1_expressions.js',
   './data/stumbles_math1_logic.js',
   './data/stumbles_math1_quadratics.js',

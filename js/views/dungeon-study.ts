@@ -7,7 +7,7 @@ import { questionFromKey } from '../session.js';
 import { hasLesson } from '../lesson.js';
 import { addDays, todayStr, subjectHash } from '../utils.js';
 import { testPrepCategories } from './home.js';
-import { startCandidates } from './start.js';
+import { startCandidates, stepReturn } from './start.js';
 import type { Hall, Mob, Rng, Run, Theme } from '../dungeon.js';
 
 /* 配点付きの模擬テストは、通して受けるものなので迷宮には出さない。 */
@@ -72,11 +72,14 @@ export function hallProgress(hall: HallInfo){return {cleared:hall.sids.filter(si
 /* 「単元を整理する」で完了にした単元。迷宮でも先に進んだものとして扱う。 */
 export function finishedStages(){return new Set(Object.entries(state.studyMaterials||{}).filter(([,status])=>status==='completed').flatMap(([id])=>studyUnitById(id)?.sids || []));}
 export function hallIsClosed(hall: HallInfo){const done=finishedStages();return hall.sids.every(sid=>done.has(sid));}
-/* いま攻略する単元。前回の続きから順に進み、クリアしたら次の未クリアへ。全部終えたら空文字。 */
+/* いま攻略する単元。前回の続きから順に進み、クリアしたら次の未クリアへ。全部終えたら空文字。
+   土台の単元にもどって攻略したときは、前にむずかしかった単元へ帰る。 */
 export function currentStage(hall: HallInfo,at=''){
   const done=finishedStages();
   const isOpen=(sid: string)=>!state.stageCleared[sid] && !done.has(sid);
   if(at && hall.sids.includes(at) && isOpen(at))return at;
+  const back=at && state.stageCleared[at]?stepReturn(at):null;
+  if(back && hall.sids.includes(back.sid) && isOpen(back.sid))return back.sid;
   const latest=hall.sids.reduce((best,sid,index)=>stageLastStudied(sid)>stageLastStudied(hall.sids[best])?index:best,0);
   const from=hall.sids.includes(at)?hall.sids.indexOf(at):latest;
   return [...hall.sids.slice(from),...hall.sids.slice(0,from)].find(isOpen) || '';

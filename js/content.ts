@@ -1,4 +1,4 @@
-import { units, sharedCards, stumbles } from "../data/index.js";
+import { units, sharedCards, stumbles, bases, needs } from "../data/index.js";
 import { STAGE_MERGES, STAGE_MOVES, ELECTRIC_SUBJECT, ELECTRIC_ZERO_SUBJECT } from './stage-merge.js';
 import type { Card, StudyNote, Unit } from './types.js';
 
@@ -16,6 +16,9 @@ const HQ = { units, cards: sharedCards };
 
 /* 今ある問題につける、つまずきの説明と解き方（キーは "単元ID-番号"）。問題データは変えずに、答えたあとの説明だけを足す。 */
 export const STUMBLES: Record<string, StudyNote> = stumbles;
+/* 単元ごとの土台（先に確かめてほしい順）と、その土台で身につくこと。 */
+export const NEEDS: Record<string, string[]> = needs;
+export const BASES: Record<string, string> = bases;
 
 /* ---------- HQ.units から QUESTIONS / STAGE_ORDER を構築 ---------- */
 export const QUESTIONS: Record<string, Stage> = {};

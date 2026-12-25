@@ -9,8 +9,8 @@ import { icon, emblem } from '../dungeon-art.js';
 import { MapScene, mountScene } from '../dungeon-scene.js';
 import { StageScene } from '../dungeon-stage.js';
 import { pickTheme, themeIsStale, floorOptions, pickQuestionKey, easierKey, relatedKeys, syncStageClear, activeExams, hallList, hallById, hallOf, hallExam, hallProgress, hallIsClosed, dueBySid, stageProgress, currentStage, suggestedHall } from './dungeon-study.js';
-import { daysAgoLabel } from './start.js';
-import { state, save, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle, setWordTests } from '../state.js';
+import { daysAgoLabel, stepBack } from './start.js';
+import { state, save, isStruggling, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle, setWordTests } from '../state.js';
 import { QUESTIONS } from '../content.js';
 import { questionFromKey, restoreSession } from '../session.js';
 import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayStr, addDays } from '../utils.js';
@@ -683,7 +683,9 @@ export function renderAid(run: Run){
   if(!q){run.aid=null;run.phase=currentMob(run)?'battle':'map';if(run.hp<=0)run.hp=Math.ceil(run.maxHp/2);save();renderDungeon();return;}
   if(aid.step==='easy' && questionFromKey(aid.easyKey)){openQuestion(aid.easyKey,'賢者の書庫',aid.misses?2:3);return;}
   if(aid.step!=='read'){openQuestion(aid.key,'賢者の書庫',aid.reads>1?2:0);return;}
-  const stage=QUESTIONS[aid.key.split('-')[0]], lesson=hasLesson(stage);
+  const sid=aid.key.split('-')[0], stage=QUESTIONS[sid], lesson=hasLesson(stage);
+  // 読み直しに来たときと、この単元が続けてむずかしいときは、土台の単元のきほんも読めるようにする。
+  const base=aid.reads || isStruggling(sid)?stepBack(sid):null, baseLesson=base && QUESTIONS[base.sid].lesson?.map(card=>({...card,guidedExample:undefined,explorer:undefined}));
   const related=lesson?[]:relatedKeys(aid.key).map(questionFromKey), {hint}=noteOf(q), pitfalls=pitfallsHtml(q);
   openScreen(`<div class="dungeonScreen dgAid">${stageHtml('aid',`<div class="dgAidHead dgPanel"><b>賢者の書庫</b><small>ステップ1　考え方を整理しよう</small><small>ここではダメージなし</small></div>`)}<div class="card">
     <p class="dgSage"><b>賢者</b>${aid.revive?'倒れてもだいじょうぶ。この問題がわかれば、また立ち上がれるよ。':aid.reads?'一度で覚えなくていいよ。どこで迷ったかを思い出しながら、もう一度読んでみよう。':'つまずいたところは、のびるところ。順番に見ていこう。'}</p>
@@ -692,6 +694,7 @@ export function renderAid(run: Run){
       <p class="dgAnswer">こたえ：<b>${questionText(q,answerText(q))}</b></p>${pitfalls?`<h2>まちがえやすいところ</h2>${pitfalls}`:''}</section>
     ${lesson?`<section class="dgPoint"><h2>この単元のきほん</h2>${lessonCardsHtml(stage.lesson,{math:!!stage.lessonMath})}</section>`:''}
     ${related.length?`<section class="dgPoint"><h2>いっしょに押さえると分かりやすいこと</h2>${related.map(item=>`<details open><summary>${questionText(item,item.q)}</summary><p><b>${questionText(item,answerText(item))}</b></p><p>${questionText(item,item.exp)}</p></details>`).join('')}</section>`:''}
+    ${baseLesson?`<details class="dgPoint dgBase"><summary>もっと手前から見る：「${escapeHtml(base.title)}」のきほん</summary><p>土台になるのは、${escapeHtml(base.gives)}。</p>${lessonCardsHtml(baseLesson,{math:!!QUESTIONS[base.sid].lessonMath})}</details>`:''}
     <button class="btn" id="aidNext" type="button">${aid.reads?'もとの問題に挑戦する →':'読んだ！ 似た問題で確かめる →'}</button>
   </div></div>`);
   if(lesson)mountLessonActivities(app(),stage.lesson);
@@ -726,6 +729,14 @@ export function routeHtml(hall: HallInfo){
       const {right,total}=stageProgress(sid), done=!!state.stageCleared[sid];
       return heading+`<li><button type="button" data-route="${escapeAttr(sid)}" class="${done?'done':sid===now?'now':''}"${sid===now?' aria-current="step"':''}>${icon(done?'trophy':sid===now?'flame':'book')}<span>${escapeHtml(QUESTIONS[sid].title)}</span><small>${sid===now?'いまここ　':''}${done?'攻略ずみ':right+'/'+total+'問'}</small></button></li>`;
     }).join('')}</ol></section>`;
+}
+/* いまの単元が続けてむずかしいときに、先に確かめるとよい単元を1つだけ見せる。同じ迷宮の単元なら、押すとそこから進む。 */
+export function baseTipHtml(hall: HallInfo){
+  const now=hallExam(hall)?'':hallStage(hall), base=now && isStruggling(now)?stepBack(now):null;
+  if(!base)return '';
+  const label='「'+escapeHtml(base.title)+'」から進む';
+  return `<section class="card stepCard dgBaseTip"><small>「${escapeHtml(QUESTIONS[now].title)}」がむずかしいときは</small><b>${escapeHtml(base.title)}</b><p>土台になるのは、${escapeHtml(base.gives)}。先に確かめると、ぐっと楽になるよ。</p>
+    ${hall.sids.includes(base.sid) && !state.stageCleared[base.sid]?`<button class="btn secondary" type="button" data-route="${escapeAttr(base.sid)}">${label}</button>`:`<a class="btn secondary" href="${escapeAttr(base.href)}">「${escapeHtml(base.title)}」を見る →</a>`}</section>`;
 }
 export function bindRoute(hall: HallInfo){
   const list=document.getElementById('dgRouteList'), now=list?.querySelector<HTMLElement>('.now');
@@ -809,7 +820,7 @@ export function renderDungeonCamp(){
     ${examNoticeHtml(today)}
     <button class="btn dgGo" id="campGo" type="button">${live?floorName(run.floor)+'のつづきへ':floorName(next)+'から冒険に出る'}</button>
     <div class="dgCampSub">${!live&&place.checkpoint?'<button class="fallbackLink" id="campFirst" type="button">地下1階から始める</button>':''}<a class="fallbackLink" href="#home">ほかの教材の迷宮をえらぶ</a></div>
-    ${routeHtml(hall)}
+    ${baseTipHtml(hall)}${routeHtml(hall)}
     <section class="card dgChest"><span class="dgChestIcon${opened?' open':''}" aria-hidden="true"></span><div><b>今日の宝箱</b><small>${opened?'今日はもう開けたよ。また明日！':`今日 ${Math.min(answered,goal)}/${goal}問　${chestReady(today)?'開けられるよ！':'どの教材でも、解いた分がたまるよ。'}`}　｜　${icon('flame')}${state.streak}日連続</small></div>
       <button class="btn small" id="campChest" type="button"${chestReady(today)?'':' disabled'}>開ける　${icon('gem')}${chestReward()}</button></section>
     <section class="card"><h2>ずっと残る強化</h2><p class="muted">かけらは、問題に正解すると手に入るよ。強化は、どの教材の迷宮でも効く。</p><div class="dgUpgrades">${(Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]).map(id=>{

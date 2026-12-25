@@ -134,12 +134,15 @@ test("views 以外のモジュール（main.js を除く）から js/views/ を 
 /* 先頭が _ のファイルは、単元を書くための道具（登録と、つまずき解説つきの問題の書き方）。 */
 const isTool = (file) => file.startsWith("_");
 
-test("data/*.js は ./_registry.js と問題づくりの道具（./_kit.js）だけを import する（解説だけのファイルは import なし）", () => {
+/* 単元を持たないファイル（今ある単元の「まなぶ」カードと、もどり先の地図）。 */
+const withoutUnits = ["basic_lessons.js", "prerequisites.js"];
+
+test("data/*.js は ./_registry.js と問題づくりの道具（./_kit.js）だけを import する（単元を持たないファイルは import なし）", () => {
   const dataDir = path.join(ROOT, "data");
   for (const file of readdirSync(dataDir)) {
     if (!file.endsWith(".js") || file === "index.js") continue;
     const imports = extractImports(readSrc(`data/${file}`));
-    if (isTool(file) || file === "basic_lessons.js") assert.deepEqual(imports, [], `data/${file}`);
+    if (isTool(file) || withoutUnits.includes(file)) assert.deepEqual(imports, [], `data/${file}`);
     else if (file.startsWith("stumbles_")) assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), [], `data/${file}`);
     else assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), ["./_registry.js"], `data/${file}`);
   }

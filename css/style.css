@@ -552,6 +552,12 @@ a.btn{text-decoration:none;text-align:center;box-sizing:border-box;}
 .homeStats{margin-bottom:18px;}
 .homeAbout{margin:16px 0 0;}
 .nextStageBtn{margin-top:16px;}
+/* 前にもどる単元・もう一度ちょうせんする単元の案内（結果画面と、迷宮の拠点） */
+.stepCard{margin:16px 0 0;padding:14px 16px;border:2px solid var(--accent);border-radius:14px;text-align:center;}
+.stepCard small,.stepCard b{display:block;}
+.stepCard small{color:var(--muted);line-height:1.6;}
+.stepCard b{margin:4px 0;font-size:1.15rem;line-height:1.5;}
+.stepCard p{margin:4px 0 12px;line-height:1.7;}
 .homeSettings>summary,.reportSettings>summary{min-height:48px;display:flex;align-items:center;}
 .reportSettings{margin-top:18px;}
 @media(min-width:700px){

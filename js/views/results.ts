@@ -1,7 +1,7 @@
 import { el, app, toast, escapeHtml, escapeAttr } from "../utils.js";
 import { stopTimer } from "../timer.js";
 import { stopBossTension, stopSpeech, playBossResultSound } from "../audio.js";
-import { state, save, evalTitle, masteredCount, studyMaterialStatus } from "../state.js";
+import { PASS_PCT, state, save, evalTitle, masteredCount, studyMaterialStatus } from "../state.js";
 import { QUESTIONS, STAGE_ORDER, isWordTestStage, CARDS, MATH1_PREP_SUBJECT, displaySubjectForStage, studyUnitForStage } from "../content.js";
 import { renderHome } from "./home.js";
 import { renderStageHome } from "./subject.js";
@@ -12,7 +12,7 @@ import { renderSeptemberHome, startSeptemberReview } from "./september.js";
 import { syncScreenHash } from '../utils.js';
 import { sessionHash } from '../session.js';
 import { reportCompletion, appendReportingStatus } from './reporting.js';
-import { nextStageAfter } from './start.js';
+import { nextStageAfter, stepBack, stepReturn } from './start.js';
 import { mathADiagram } from '../ma26-display.js';
 import { isMockExam, examTotal, examBreakdown, examAnswer } from '../mock-exam.js';
 
@@ -147,8 +147,11 @@ export function renderResult(){
     : `<div class="muted" style="margin-top:14px">まちがい0問！すばらしい！</div>`;
 
   save();
+  // 点が低いときは、前にもどる単元を1つだけすすめる。土台ができたら、前にむずかしかった単元へ帰る道を先に見せる。
+  const staged=c.mode==='stage' && !mock, back=staged && total>=5 && pct<PASS_PCT?stepBack(c.sid):null, step=back || (staged && pct>=PASS_PCT?stepReturn(c.sid):null);
+  if(back)msg='大丈夫。先に土台を1つ確かめると、ぐっと楽になるよ。';
   // 一覧へ戻らなくても、そのまま次のステージへ進める。正答率が低いときは「もう一度」を目立たせる。
-  const next=c.mode==='stage' && !c.partial && !mock?nextStageAfter(c.sid):null;
+  const next=staged && !c.partial && !step?nextStageAfter(c.sid):null;
 
   app().innerHTML="";
   app().appendChild(el(`<div class="card center">
@@ -161,10 +164,12 @@ export function renderResult(){
     ${badgeHtml}
     ${wrongList}
     ${mock?examResultHtml(c):''}
+    ${step?`<section class="stepCard"><small>${back?'つまずきのもとは、ここかも':'土台ができたね。前にむずかしかった単元も、今なら解けるかも'}</small><b>${escapeHtml(step.title)}</b>${back?`<p>土台になるのは、${escapeHtml(back.gives)}。</p>`:''}
+      <a class="btn" id="stepBtn" href="${escapeAttr(step.href)}">${back?'この単元を先にやってみる':'もう一度ちょうせんする'} →</a></section>`:''}
     ${next?`<a class="btn${pct<60?' secondary':''} nextStageBtn" id="nextStageBtn" href="${escapeAttr(next.href)}">${next.sameUnit?'次のステージへ':'次のおすすめへ'}：${escapeHtml(next.title)} →</a>`:''}
     <div class="row" style="margin-top:${next?8:16}px">
       <button class="btn${next && pct<60?'':' secondary'}" id="retryBtn">もう一度</button>
-      <button class="btn${next?' secondary':''}" id="homeBtn">${escapeHtml(resultHomeLabel(c))}</button>
+      <button class="btn${next || step?' secondary':''}" id="homeBtn">${escapeHtml(resultHomeLabel(c))}</button>
     </div>
   </div>`));
 

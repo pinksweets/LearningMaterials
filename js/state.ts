@@ -410,6 +410,20 @@ export function stageMastery(sid){
   data.forEach((q,idx)=>{if(isMastered(sid+'-'+idx))m++;});
   return {pct:Math.round(m/data.length*100), mastered:m, total:data.length};
 }
+/* 単元の手ごたえ。answered＝一度でも答えた問題、right＝最後に答えたときに正解だった問題、missed＝一度でもまちがえた問題。 */
+export const PASS_PCT=60;
+export function stageGrip(sid: string){
+  const data=QUESTIONS[sid].data, stats=data.map((_,index)=>state.qStats[sid+'-'+index]).filter(st=>st?.seen>0);
+  return {answered:stats.length, right:stats.filter(st=>st.box>0).length, missed:stats.filter(st=>st.seen>st.correct).length, total:data.length};
+}
+/* 全体の6割ができていれば、先の単元の土台として足りている。 */
+export function isSolid(sid: string){const {right,total}=stageGrip(sid);return right/total*100>=PASS_PCT;}
+/* むずかしそうな単元か。4問以上答えて、いまできるのが6割より少ない。
+   迷宮では賢者に教わって正解するまで進まないので、攻略の途中なら、一度でもつまずいた問題が6割以上あるときもふくめる。 */
+export function isStruggling(sid: string){
+  const {answered,right,missed}=stageGrip(sid);
+  return answered>=4 && (right/answered*100<PASS_PCT || (!state.stageCleared[sid] && missed/answered*100>=PASS_PCT));
+}
 /* 追加機能（教科選択ファースト化）：subjectを指定すると、その教科の単元だけに限定して最弱ステージを探す（省略時は全教科横断） */
 export function weakestStage(subject){
   let worst=null;
