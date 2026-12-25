@@ -3,7 +3,7 @@
   --accent2:#8ecae6; --ok:#2ec4b6; --ng:#ff6b6b; --text:#f4f6ff;
   --muted:#a9b0d6; --line:#2f356a;
 }
-.quizBreadcrumb{display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 14px;font-size:.88rem;overflow-wrap:anywhere}
+.quizBreadcrumb{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin:4px 0 14px;font-size:.88rem;overflow-wrap:anywhere}
 .quizBreadcrumb a{color:var(--accent2)}
 .quizTools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .resumePanel{padding:14px;margin:12px 0;border:1px solid var(--accent2);border-radius:12px;background:var(--panel)}
@@ -387,6 +387,8 @@ a.link{color:var(--accent2);}
 .fillInput{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);
   border-radius:12px;padding:11px 12px;font-size:1rem;font-weight:700;margin-top:2px;}
 .fillInput:focus{outline:2px solid var(--accent2);}
+.fillLabel{display:block;margin:12px 0 5px;font-size:.95rem;}
+.fillLabel math{font-size:1.15em;}
 .fillInput.correct{border-color:var(--ok);}
 .fillInput.wrong{border-color:var(--ng);}
 /* ==== 追加機能: maruスワイプ ==== */
@@ -1030,4 +1032,7 @@ p.dgRouteLine{display:grid;gap:5px;max-width:560px;margin:10px auto 0;text-align
 :is(.solSteps,.fbMiss,.pitfalls,.fbAnswer,.fbTip,.hintLine,.dgTip,.lessonCard,.lessonFormula) math{font-size:1.15em;margin:2px;}
 /* 文の中の分数は、そのままだと分子・分母が7割に縮むブラウザがある。どの端末でも本文と同じくらいの大きさにそろえる。 */
 math mfrac>*{font-size:.9em;}
+/* 上下の数が、まん中の線にくっつかないようにする。 */
+math mfrac>:first-child{padding-bottom:.12em;}
+math mfrac>:last-child{padding-top:.12em;}
 .dungeonScreen :is(.studyFigure,.fbMiss,.pitfalls li,.hintLine){border-radius:0;}

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { units } from '../_site/data/index.js';
 import { isVisualMath, mathMarkup, mathText } from '../_site/js/math-display.js';
 import { richText } from '../_site/js/rich-text.js';
+import { mfrac } from '../_site/js/utils.js';
 
 const body=source=>/<math[^>]*><mrow>(.*)<\/mrow><\/math>/.exec(mathMarkup(source))[1];
 const POWERS='⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺';
@@ -21,10 +22,10 @@ const TEXTS=[...new Set(units.flatMap(unit=>[
 
 test('解の公式・軸の式は、分母の 2a までが分数の下に入る',()=>{
   const root='<msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt>';
-  const formula=`<mi>x</mi><mo>＝</mo><mfrac><mrow><mo>−</mo><mi>b</mi><mo>±</mo>${root}</mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac>`;
+  const formula=`<mi>x</mi><mo>＝</mo>${mfrac(`<mrow><mo>−</mo><mi>b</mi><mo>±</mo>${root}</mrow>`,'<mrow><mn>2</mn><mi>a</mi></mrow>')}`;
   assert.equal(body('x＝(−b±√(b²−4ac))/2a'),formula);
   assert.equal(body('x＝(−b±√(b²−4ac))/(2a)'),formula);
-  assert.equal(body('x＝−b/2a'),'<mi>x</mi><mo>＝</mo><mo>−</mo><mfrac><mi>b</mi><mrow><mn>2</mn><mi>a</mi></mrow></mfrac>');
+  assert.equal(body('x＝−b/2a'),'<mi>x</mi><mo>＝</mo><mo>−</mo>'+mfrac('<mi>b</mi>','<mrow><mn>2</mn><mi>a</mi></mrow>'));
 });
 
 test('□や日本語をはさむ式に、余分なかっこを足さない',()=>{
@@ -38,7 +39,7 @@ test('単位・点の名前・10の何乗は、ひとまとまりで見せる',(
   assert.equal(shown(mathText('6.0 × 10²³ /mol')).replace(/\s/g,''),'6.0×1023/mol');
   assert.match(mathText('10⁻²³ g'),/<msup><mn>10<\/mn><mrow><mo>−<\/mo><mn>23<\/mn><\/mrow><\/msup>/);
   assert.doesNotMatch(mathText('モル質量は28g/mol、密度は1.25g/L'),/mfrac/);
-  assert.match(mathText('DE/15＝4/10'),/<mfrac><mi>DE<\/mi><mn>15<\/mn><\/mfrac>/);
+  assert.match(mathText('DE/15＝4/10'),/<mfrac[^>]*><mi>DE<\/mi><mn>15<\/mn><\/mfrac>/);
   assert.equal(body('2AB'),'<mn>2</mn><mi>A</mi><mi>B</mi>','数のすぐ後ろは、かけ算');
 });
 
@@ -54,9 +55,17 @@ test('数式で見せているすべての文で、文字の抜け・入れか�
 });
 
 test('解き方の文でも、2√13/13 や 5r/2 は分数で見せ、単位や英語の「/」は文字のまま',()=>{
-  const fraction=(top,bottom)=>`<math><mfrac><mrow>${top}</mrow><mrow>${bottom}</mrow></mfrac></math>`;
+  const fraction=(top,bottom)=>`<math>${mfrac(`<mrow>${top}</mrow>`,`<mrow>${bottom}</mrow>`)}</math>`;
   assert.equal(richText('上下に √13 をかけて 2√13/13'),'上下に √13 をかけて '+fraction('<mn>2</mn><msqrt><mn>13</mn></msqrt>','<mn>13</mn>'));
   assert.equal(richText('5r/2＋6r'),fraction('<mn>5</mn><mi>r</mi>','<mn>2</mn>')+'＋6r');
   assert.equal(richText('1/2√3'),fraction('<mn>1</mn>','<mn>2</mn>')+'√3','下は、数1つ・文字1つまで');
   for(const text of ['速さは4m/s','60km/h','go / goes','I / eat / lunch','高さ/坂道'])assert.equal(richText(text),text);
+});
+
+test('分数の線は、数式用の書体がない端末でも見えるように、太さを決めておく',()=>{
+  for(const html of [mathMarkup('1/2'),mathMarkup('(−b±√D)/(2a)'),richText('確率は 3/10')])assert.match(html,/<mfrac linethickness="0\.09em">/);
+});
+test('分数の中の日本語は、1文字ずつに離さず、ことばのまま見せる',()=>{
+  assert.match(richText('確率＝(当てはまる場合の数)/(全部の場合の数)'),/<mtext>当てはまる場合の数<\/mtext>.*<mtext>全部の場合の数<\/mtext>/);
+  assert.match(richText('(AとBの両方の数)/(Aの数)'),/<mi>A<\/mi><mtext>と<\/mtext><mi>B<\/mi><mtext>の両方の数<\/mtext>/);
 });
