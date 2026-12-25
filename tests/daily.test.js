@@ -8,7 +8,7 @@ import { questionFromKey, restoreSession, snapshotSession } from '../_site/js/se
 import { NAV, addDays, parseRoute, todayStr } from '../_site/js/utils.js';
 import { REPORTING, configureReporting, pendingReports } from '../_site/js/reporting.js';
 import { stopTimer } from '../_site/js/timer.js';
-import { buildDaily, closeDaily, currentDaily, dailyCardHtml, dailyGreeting, drillDaily, moreDaily, openDaily, renderDaily, reportDaily, restDaily, restDays, swapDaily, todaysDaily } from '../_site/js/views/daily.js';
+import { buildDaily, checkDay, closeDaily, currentDaily, dailyCardHtml, dailyGreeting, drillDaily, moreDaily, openDaily, renderDaily, reportDaily, restDaily, restDays, swapDaily, todaysDaily } from '../_site/js/views/daily.js';
 import { finishQuestion, renderQuestion, reviewSet, startReview, startStage } from '../_site/js/views/quiz.js';
 import { renderHome } from '../_site/js/views/home.js';
 import { renderSky } from '../_site/js/views/sky.js';
@@ -91,7 +91,31 @@ test('まちがえた問題は、次の日から3日のうちにもう一度出�
   }
 });
 
-test('4日以上休んだあとと、うまくいっていないときは、選ぶだけの問題と前にできた問題を先にする',()=>{
+test('復習ばかりにならず、毎日でも、休みがちでも、4割より多くは新しい問題で先へ進む',()=>{
+  // 毎日の人・1日おきの人・週に1〜2日の人。3問に1問まちがえるとして、20日ぶん。
+  for(const gap of [1,2,5]){
+    state.qStats={};state.studyLog={};state.wins=[];
+    let fresh=0,total=0;
+    for(let day=0;day<20;day++){
+      const today=addDays('2026-05-01',day*gap);on(today);
+      buildDaily(today).items.forEach((item,index)=>{total++;if(item.why==='next')fresh++;updateQStat(item.key,(day+index)%3!==0);});
+      studied(today);
+    }
+    assert.equal(total,60);
+    assert.ok(fresh>=24 && fresh<=42,`${gap}日おき：新しい問題 ${fresh}/60`);
+    assert.ok(state.wins.length>=3,`${gap}日おき：できるようになった問題 ${state.wins.length}`);
+  }
+});
+
+test('一度もまちがえていない問題は、1週間たってから戻す。まちがえたことがある問題は、復習の日に戻す',()=>{
+  assert.equal(checkDay({seen:1,correct:1,box:1,due:'2026-12-02'}),'2026-12-08','12月1日にできた');
+  assert.equal(checkDay({seen:2,correct:2,box:2,due:'2026-12-04'}),'2026-12-08');
+  assert.equal(checkDay({seen:4,correct:4,box:4,due:'2026-12-15'}),'2026-12-15','1週間より長ければ、そのまま');
+  assert.equal(checkDay({seen:2,correct:1,box:1,due:'2026-12-02'}),'2026-12-02');
+  assert.equal(checkDay({seen:1,correct:1,box:1}),undefined,'日付のない記録でも止まらない');
+});
+
+test('4日以上休んだあとと、うまくいっていないときは、選ぶだけの問題にして、前にできた問題から始める',()=>{
   const day=(date,answered,correct)=>({date,answered,correct}), today='2026-12-25';
   assert.equal(needsGentle(today,[]),true,'はじめて');
   assert.equal(needsGentle(today,[day('2026-12-24',3,3)]),false);
@@ -100,6 +124,8 @@ test('4日以上休んだあとと、うまくいっていないときは、選�
   assert.equal(needsGentle(today,[day('2026-12-23',3,0),day('2026-12-24',3,1)]),true,'正解が半分に届かない');
   assert.equal(needsGentle(today,[day('2026-12-23',3,3),day('2026-12-24',3,1),day('2026-12-01',9,0)]),false,'見るのは最近の2日');
   assert.equal(whyOrder(5,true)[0],'review');
+  assert.equal(whyOrder(5,true,['review'])[0],'again','2問目は、前にまちがえた問題');
+  assert.equal(whyOrder(5,true,['review','again'])[0],'next','3問目は、新しい問題');
   // 10日休んで、数学Ⅰに「前にできた問題」と「まちがえた問題」が両方ある。
   studied('2026-12-14');
   state.qStats['m1s1-0']={seen:1,correct:1,box:1,due:'2026-12-15'};
@@ -107,6 +133,19 @@ test('4日以上休んだあとと、うまくいっていないときは、選�
   const items=buildDaily(today).items;
   assert.equal(items.find(item=>item.lane==='math1').key,'m1s1-0');
   assert.ok(items.every(item=>isTapQuestion(questionFromKey(item.key))));
+  // 3教科に両方ある人は、前にできた・まちがえた・新しい、が1問ずつ。教科の組み合わせは日によって変わる。
+  const seen=new Set();
+  state.qStats={};
+  DAILY_LANES.map(lane=>buildDaily(today,0,lane.id).items.map(item=>item.key)).forEach(([done,missed])=>{
+    state.qStats[done]={seen:1,correct:1,box:1,due:'2026-12-15'};state.qStats[missed]={seen:1,correct:0,box:0,due:'2026-12-14'};
+  });
+  for(let day=0;day<3;day++){
+    const set=buildDaily(addDays(today,day)).items;
+    assert.deepEqual(set.map(item=>item.why).sort(),['again','next','review']);
+    assert.equal(set[0].why,'review','できる問題から始まる');
+    seen.add(set[0].lane);
+  }
+  assert.equal(seen.size,3);
 });
 
 test('並びは「やさしい → いちばん重い → 2番めにやさしい」。1問目は、選ぶだけの問題',()=>{

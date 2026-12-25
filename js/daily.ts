@@ -58,11 +58,16 @@ export function arrangeDaily<T extends { effort: number; tap: boolean }>(items: 
   const sorted=items.slice().sort((a,b)=>a.effort-b.effort), first=sorted.find(item=>item.tap) || sorted[0], rest=sorted.filter(item=>item!==first);
   return first?[first,...rest.reverse()]:[];
 }
-/* どの種類から先に探すか。教科ごと・日ごとにずらすので、3問の中身がかたよらず、
-   まちがえた問題には3日ほど間をあけてもう一度会う。gentle＝休み明けや、うまくいっていないとき。 */
-export function whyOrder(turn: number,gentle=false): DailyWhy[] {
-  if(gentle)return ['review','next','again','spare'];
-  return ([['again','review','next','spare'],['next','review','again','spare'],['review','next','again','spare']] as DailyWhy[][])[((turn%3)+3)%3];
+/* どの種類から先に探すか。教科ごと・日ごとにずらすので、まちがえた問題には3日ほど間をあけてもう一度会う。
+   復習ばかりだと進んだ感じがしないので、出すものがなければ新しい問題へ進む（4〜6割が新しい問題になる）。
+   gentle＝休み明けや、うまくいっていないとき。前にできた問題 → まちがえた問題 → 新しい問題を、1問ずつにする。
+   picked＝その日の3問に、もう選んだ種類。 */
+export function whyOrder(turn: number,gentle=false,picked: DailyWhy[]=[]): DailyWhy[] {
+  if(gentle){
+    if(!picked.some(why=>why==='review' || why==='spare'))return ['review','spare','next','again'];
+    return picked.includes('again')?['next','review','again','spare']:['again','next','review','spare'];
+  }
+  return ([['again','next','review','spare'],['next','review','again','spare'],['review','next','again','spare']] as DailyWhy[][])[((turn%3)+3)%3];
 }
 /* 4日以上あいたとき、はじめてのとき、最近の正解が半分に届かないときは、やさしめにする。 */
 export function needsGentle(today: string,days: { date: string; answered: number; correct: number }[]){

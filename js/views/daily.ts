@@ -1,14 +1,14 @@
 /* js/views/daily.ts — 「今日の3問」。ホームのいちばん上に1問目をそのまま出し、選んだ瞬間から始まる。
    出題の規則は js/daily.ts、問題の描画と採点は js/views/quiz.ts、場面は迷宮の拠点（たき火）を共用する。
    残りの数・休んだ日数・たまった復習の数は、どこにも出さない。 */
-import { DAILY_COUNT, DAILY_LANES, DAILY_UI, arrangeDaily, canAskDaily, dayNumber, effort, isTapQuestion, needsGentle, normalizeDaily, takeKey, whyOrder } from '../daily.js';
+import { DAILY_COUNT, DAILY_LANES, DAILY_UI, arrangeDaily, canAskDaily, dayNumber, effort, isDate, isTapQuestion, needsGentle, normalizeDaily, takeKey, whyOrder } from '../daily.js';
 import { DUNGEON_UI } from '../dungeon.js';
 import { icon } from '../dungeon-art.js';
 import { RIVER_NAME, starPlace } from '../stars.js';
 import { QUESTIONS, displaySubjectForStage } from '../content.js';
-import { state, save, evalTitle, getStudyDay, markStageStudied, stageLastStudied, starCount } from '../state.js';
+import { SRS_INTERVAL, state, save, evalTitle, getStudyDay, markStageStudied, stageLastStudied, starCount } from '../state.js';
 import { questionFromKey, restoreSession, snapshotSession } from '../session.js';
-import { app, el, escapeAttr, escapeHtml, shuffle, syncScreenHash, toast, todayStr } from '../utils.js';
+import { addDays, app, el, escapeAttr, escapeHtml, shuffle, syncScreenHash, toast, todayStr } from '../utils.js';
 import { stopTimer } from '../timer.js';
 import { playDungeonSound, stopBossTension, stopSpeech } from '../audio.js';
 import { queueReport } from '../reporting.js';
@@ -18,15 +18,21 @@ import { answerText, bindDungeonKeys, chestReady, claimChest, dungeonSave, enter
 import { questionBodyHtml, renderQuestion } from './quiz.js';
 import type { DailyItem, DailyPool, DailySave } from '../daily.js';
 import type { StageScene } from '../dungeon-stage.js';
-import type { ActiveQuestion, Session } from '../types.js';
+import type { ActiveQuestion, QuestionStats, Session } from '../types.js';
 
 /* ---------- 3問をえらぶ ---------- */
+/* もう一度たしかめる日。一度もまちがえていない問題は、1週間はあける。すぐに戻すと、同じ問題ばかりに見える。 */
+export function checkDay(stat: QuestionStats){
+  if(stat.seen>stat.correct || !isDate(stat.due))return stat.due;
+  const week=addDays(stat.due,7-(SRS_INTERVAL[stat.box]||0));
+  return week>stat.due?week:stat.due;
+}
 /* その範囲から出せる問題を、理由ごとに分けて集める。at＝迷宮で進めている単元。 */
 export function dailyPool(sids: string[],at: string,today=todayStr(),gentle=false): DailyPool {
   const seen: { key: string; box: number; due: string; miss: number }[]=[], next: string[]=[];
   sids.forEach(sid=>QUESTIONS[sid].data.forEach((q,index)=>{
     const key=sid+'-'+index, stat=state.qStats[key];
-    if(stat?.seen>0 && canAskDaily(q))seen.push({key,box:stat.box,due:stat.due,miss:stat.seen-stat.correct});
+    if(stat?.seen>0 && canAskDaily(q))seen.push({key,box:stat.box,due:checkDay(stat),miss:stat.seen-stat.correct});
   }));
   // つぎの新しい問題は、いまの単元から並び順に。使えない形の問題しか残っていない単元は通りすぎる。
   // 「この1問をかえる」を何度押しても別の問題が出るように、選ぶだけの問題が30問たまるまで集める。
@@ -64,7 +70,7 @@ export function buildDaily(today=todayStr(),round=0,lane='',before: { asked?: st
     // 1問目は選ぶだけの問題にしたいので、最後の1つになってもまだなければ、その中から先に探す。
     const tapFirst=gentle || (picked.length===DAILY_COUNT-1 && !picked.some(item=>isTapQuestion(questionFromKey(item.key))));
     for(const pool of tapFirst?[...pools.map(tapPool),...pools]:pools){
-      const found=picked.length<DAILY_COUNT && takeKey(pool,whyOrder(turn+at,gentle),used,skipped);
+      const found=picked.length<DAILY_COUNT && takeKey(pool,whyOrder(turn+at,gentle,picked.map(item=>item.why)),used,skipped);
       if(found){used.add(found.key);picked.push({...found,lane:id});return true;}
     }
     return false;
@@ -74,7 +80,10 @@ export function buildDaily(today=todayStr(),round=0,lane='',before: { asked?: st
   if(exam){const pool=[dailyPool(exam.sids,'',today,gentle)];for(let i=0;i<DAILY_COUNT;i++)add(pool,'test',i);}
   else if(lane){const pools=lanePools(lane,turn,today,gentle);for(let i=0;i<DAILY_COUNT;i++)add(pools,lane,i);}
   // 出せる問題が足りないときは、3教科のどれかでおぎなう。
-  for(let pass=0;pass<DAILY_COUNT && picked.length<DAILY_COUNT;pass++)DAILY_LANES.forEach((item,index)=>add(lanePools(item.id,turn+pass,today,gentle),item.id,index+pass));
+  for(let pass=0;pass<DAILY_COUNT && picked.length<DAILY_COUNT;pass++)DAILY_LANES.forEach((_,step)=>{
+    const index=(turn+step)%DAILY_LANES.length, {id}=DAILY_LANES[index];
+    add(lanePools(id,turn+pass,today,gentle),id,index+pass);
+  });
   const items=arrangeDaily(picked.map(item=>{const q=questionFromKey(item.key);return {...item,effort:effort(q,state.qStats[item.key],Number(item.key.split('-')[1])),tap:isTapQuestion(q)};}))
     .map(({key,lane:id,why})=>({key,lane:id,why}));
   return {date:today,round,lane,items,session:snapshotSession(dailySession(items)),closed:false,sent:{answered:0,correct:0},asked:[...(before.asked||[]),...items.map(item=>item.key)],skipped,redone:[]};
@@ -255,7 +264,7 @@ export function swapDaily(){
   if(!item || c.answer)return false;
   const exam=item.lane==='test'?activeExams(today)[0]:null, pools=exam?[dailyPool(exam.sids,'',today,true)]:lanePools(item.lane,dayNumber(today),today,true);
   const skipped=[...save_.skipped,item.key].slice(-24), used=new Set([...save_.asked,item.key]);
-  const found=[...pools.map(tapPool),...pools].map(pool=>takeKey(pool,whyOrder(0,true),used,skipped)).find(Boolean);
+  const found=[...pools.map(tapPool),...pools].map(pool=>takeKey(pool,['review','next','again','spare'],used,skipped)).find(Boolean);
   if(!found){toast('ほかに出せる問題が、いまはなかったよ。');return false;}
   save_.items[c.i]={...found,lane:item.lane};save_.asked.push(found.key);save_.skipped=skipped;
   c.list[c.i]=questionFromKey(found.key);c.draft=[];c.choiceOrder=choiceOrderFor(c.list[c.i]);
