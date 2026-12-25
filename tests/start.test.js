@@ -33,12 +33,15 @@ test('何も指定していない初回でも、最初の候補と教材一覧�
   const candidates=startCandidates(AFTER_TESTS);
   assert.ok(candidates.length>=1 && candidates.length<=4);
   assert.equal(candidates[0].reason,'new');
-  assert.equal(candidates[0].sid,'mr1');
-  assert.equal(candidates[0].href,'#/lesson/mr1');
+  assert.equal(candidates[0].sid,'mz1','はじめての人は、中学のあなうめから');
+  assert.equal(candidates[0].href,'#/lesson/mz1');
   assert.equal(new Set(candidates.map(item=>item.subjectTitle)).size,candidates.length,'初回は教科を重ねずに並べる');
   assert.match(dungeonBannerHtml(AFTER_TESTS),/id="dungeonEnter" type="button" data-hall="subject:📐 数学Ⅰ"/);
   assert.equal(startPanelHtml(0),'','途中の問題も復習もなければ何も出さない');
-  assert.match(startPanelHtml(7),/id="reviewBtn"[^>]*>🔁 今日の復習（7問）/);
+  // 何日か休んで復習がたまっていても、出すのは5問まで。たまった数は見せない。
+  assert.match(startPanelHtml(3),/id="reviewBtn"[\s\S]*復習を3問だけ/);
+  assert.match(startPanelHtml(70),/id="reviewBtn"[\s\S]*復習を5問だけ/);
+  assert.doesNotMatch(startPanelHtml(70),/70/);
   const shelf=hallShelfHtml(AFTER_TESTS);
   assert.ok(shelf.includes(`href="${subjectHash('📐 数学Ⅰ')}"`));
   assert.ok(shelf.includes(`href="${subjectHash('📘 LEAP Basic 必携英単語')}"`));

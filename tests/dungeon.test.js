@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import * as D from '../_site/js/dungeon.js';
 import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
-import { QUESTIONS } from '../_site/js/content.js';
+import { QUESTIONS, isRetiredStage } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
-import { dungeonSave, dungeonBannerHtml, hallShelfHtml, hallCardHtml, featHtml, routeLineHtml } from '../_site/js/views/dungeon.js';
+import { aidLessonHtml, dungeonSave, dungeonBannerHtml, hallShelfHtml, hallCardHtml, featHtml, routeLineHtml } from '../_site/js/views/dungeon.js';
 import { testPrepCategories, examUnitCategories } from '../_site/js/views/home.js';
+import { isGuided } from '../_site/js/feedback.js';
+import { questionFromKey } from '../_site/js/session.js';
 import { activeExams, pickTheme, hallList, hallById, hallOf, hallProgress, currentStage, suggestedHall, scopeSids, stageProgress, reviewFoes, pickQuestionKey, floorOptions, themeIsStale, easierKey, syncStageClear, isPlayableStage, themeOf } from '../_site/js/views/dungeon-study.js';
 import { createLocalStorage } from './helpers/env.js';
 
@@ -235,6 +237,23 @@ test('確かめ問題は同じ単元の別の問題で、全問に正解した�
   for(let i=0;i<total;i++){assert.equal(syncStageClear('m1s1'),false);state.qStats['m1s1-'+i]={seen:1,correct:1,box:1,due:TODAY};}
   assert.equal(syncStageClear('m1s1'),true);assert.equal(state.stageCleared.m1s1,true);
 });
+test('一行ずつの解き方がある単元では、すぐ手前のやさしい問題で確かめる',()=>{
+  const at=key=>Number(key.split('-')[1]);
+  for(const [sid,unit] of Object.entries(QUESTIONS).filter(([id])=>isGuided(id)))unit.data.forEach((_,index)=>{
+    const easy=at(easierKey(sid+'-'+index));
+    if(index>=3)assert.ok(easy<index && index-easy<=6,`${sid}-${index} → ${easy}`);
+  });
+  assert.equal(easierKey('ew1-9'),'ew1-8','並べかえの確かめは、並べかえで');
+  assert.equal(easierKey('mak1-1'),'mak1-0');
+});
+test('賢者のページの「きほん」は、読んだことがあればたたみ、読み直しに来たときは開く',()=>{
+  const q=questionFromKey('mak1-1');
+  assert.match(aidLessonHtml(q),/^<section/,'はじめてなら、開いて見せる');
+  state.lessonSeen={mak1:true};
+  assert.match(aidLessonHtml(q),/^<details class="dgPoint"><summary>/);
+  assert.match(aidLessonHtml(q,1),/^<section/);
+  state.lessonSeen={};
+});
 test('水面や星空は見通せるが歩けない。奥をタップすると、行ける一番近い場所まで歩く',()=>{
   let pools=0;
   for(let seed=1;seed<=60;seed++){
@@ -287,7 +306,8 @@ test('遊べる単元は、どれも教材の迷宮のどれか1つに入って�
   assert.equal(new Set(halls.map(hall=>hall.id)).size,halls.length);
   assert.ok(halls.every(hall=>hall.sids.length && hall.sids.every(isPlayableStage)));
   const hidden=new Set(testPrepCategories(TODAY).filter(item=>item.hidden).map(item=>item.subject));
-  const missing=Object.keys(QUESTIONS).filter(sid=>isPlayableStage(sid) && !all.includes(sid));
+  assert.ok(!all.some(isRetiredStage),'置きかえた単元は、迷宮に出さない');
+  const missing=Object.keys(QUESTIONS).filter(sid=>isPlayableStage(sid) && !isRetiredStage(sid) && !all.includes(sid));
   assert.deepEqual(missing.filter(sid=>!hidden.has(QUESTIONS[sid].subject)),[]);
   assert.equal(hallOf('hfs1',TODAY).id,'group:hfs1');assert.equal(hallOf('s1',TODAY).id,'subject:📜 歴史総合');
 });
@@ -393,21 +413,21 @@ test('単元の攻略で、かけらのごほうびと、次の強化の画面�
   assert.equal(dungeonSave().run.feat.sid,'m1s1','途中で閉じても、お祝いは残る');
 });
 
-test('単元の中での進み具合が、ホームと強化の画面に出る',()=>{
+test('単元の中での進み具合が、強化の画面に出る。ホームの入口には残りの数を出さない',()=>{
   const hall=hallById('group:hfs1',TODAY);
   state.qStats={'hfs1-0':{seen:1,correct:1,box:1,due:'2099-01-01'},'hfs1-1':{seen:2,correct:0,box:0,due:'2099-01-01'}};
   assert.deepEqual(stageProgress('hfs1'),{right:1,total:10});
   state.dungeon=null;const save_=dungeonSave();D.moveToHall(save_,hall.id);
-  assert.match(dungeonBannerHtml(TODAY),/いまの単元 1\/10問/);
+  assert.ok(dungeonBannerHtml(TODAY).includes('data-hall="'+hall.id+'"'));
+  assert.doesNotMatch(dungeonBannerHtml(TODAY),/\d+\/\d+問|あと\d/);
   save_.run=newRun(1);
   assert.match(routeLineHtml(save_.run),/正解 1\/10問/);
 });
 
-test('復習の日が来た問題は、その教材のカードに数が出て、たまると「わすれんぼう」が増える',()=>{
+test('復習の日が来た問題がたまると「わすれんぼう」が増える。たまった数はカードに出さない',()=>{
   const hall=hallById('group:hfs1',TODAY);
-  assert.doesNotMatch(hallCardHtml(hall,TODAY),/復習の日が来た問題/);
   for(let i=0;i<5;i++)state.qStats['hfs1-'+i]={seen:1,correct:1,box:1,due:'2026-01-01'};
-  assert.match(hallCardHtml(hall,TODAY),/復習の日が来た問題 5問/);
+  assert.doesNotMatch(hallCardHtml(hall,TODAY),/復習の日が来た/);
   assert.deepEqual([0,1,3,4,9].map(reviewFoes),[0,1,1,2,2]);
   assert.equal(newRun(3,1,{review:2}).map.mobs.filter(mob=>mob.role==='review').length,2);
 });

@@ -7,6 +7,7 @@ import { hasLesson } from '../lesson.js';
 import { renderHome } from './home.js';
 import { hallLinkHtml, bindHallLink } from './dungeon.js';
 import { openStage } from './subject.js';
+import { unitLearningOrder, unitNextStage } from './start.js';
 import { renderLesson } from './lesson.js';
 import { resumePanel, startBoss } from './quiz.js';
 
@@ -66,8 +67,9 @@ export function renderMathHome(chapterId=''){
   const progress=chapter?mathChapterProgress(chapter):null;
   const cleared=subjectClearedCount(MATH1_SUBJECT);
   const prepAvailable=studyUnitList(MATH1_PREP_SUBJECT).some(unit=>studyMaterialStatus(unit.id)!=='completed');
-  const learningOrder=chapter?.id==='trigonometry'?[...progress.sids.slice(1),progress.sids[0]]:progress?.sids;
-  const next=chapter?learningOrder.find(sid=>!state.stageCleared[sid])||learningOrder[0]:'njz1';
+  // 前に取り組んだ所があれば、その続き。まだなら、章のはじめから。
+  const unit=chapter && {id:'math1:'+chapter.id,sids:progress.sids};
+  const next=unit?unitNextStage(unit)||unitLearningOrder(unit)[0]:'njz1';
   let index=0;
   const body=chapter?`<nav class="mathChapterNav" aria-label="数学Ⅰの章">${MATH1_CHAPTERS.filter(item=>item.id===chapter.id || studyMaterialStatus('math1:'+item.id)!=='completed').map(item=>`<a href="${mathChapterHash(item.id)}"${item.id===chapter.id?' aria-current="page"':''}>${escapeHtml(item.title)}</a>`).join('')}</nav>
     <section class="card mathCourseIntro"><h1>${escapeHtml(chapter.title)}</h1><p>${escapeHtml(chapter.desc)}</p>

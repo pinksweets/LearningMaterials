@@ -44,6 +44,7 @@ test("save(): localStorage に書き込む JSON のキー集合が仕様どお�
       "studyMaterials",
       "lessonSeen",
       "stageLastAt", "dungeon", "testDates", "wordTests", "contentRev",
+      "daily", "wins", "settingsRev",
       "currentSession",
     ])
   );

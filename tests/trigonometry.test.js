@@ -28,7 +28,7 @@ function number(s) {
 }
 test('三角比9単元は各10問、3枚の図解レッスンと答えを隠した確認問題を持つ',()=>{
   assert.equal(units.length,9);
-  assert.deepEqual(MATH1_CHAPTERS.find(c=>c.id==='trigonometry').sections.flatMap(s=>s.sids),units.map(u=>u.id));
+  assert.deepEqual(MATH1_CHAPTERS.find(c=>c.id==='trigonometry').sections.flatMap(s=>s.sids).filter(sid=>sid.startsWith('tr')),units.map(u=>u.id));
   for(const u of units){
     assert.equal(u.questions.length,10);
     assert.equal(u.lesson.length,3);
