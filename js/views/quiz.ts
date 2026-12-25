@@ -229,7 +229,7 @@ export function renderQuestion(){
     // 追加機能（数学統合）：複数穴埋め（ラベル付き入力欄N個）
     const rows=q.blanks.map((label,idx)=>`
       <div class="blk" style="margin:8px 0">
-        <small style="color:var(--muted);font-size:.78rem">${rich(label)}</small>
+        <small class="fillLabel">${rich(label)}</small>
         <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${canUseKeypad(q)?' inputmode="none"':''}${String(q.a[idx]).includes('/')?' placeholder="例：1/2"':''}${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
       </div>`).join("");
     body=`<div class="qtext">${q.q}</div>${rows}${canUseKeypad(q)?keypadHtml():''}

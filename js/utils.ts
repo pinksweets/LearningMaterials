@@ -11,6 +11,8 @@ export function escapeHtml(s: unknown){
   }[ch]));
 }
 export const escapeAttr=escapeHtml;
+/* 数式の分数。数式用の書体がない端末では、まん中の線が消えることがあるので、太さをここで決める。 */
+export function mfrac(top: string,bottom: string){return `<mfrac linethickness="0.09em">${top}${bottom}</mfrac>`;}
 
 // ハッシュだけを更新し、Pagesの配信サブパス・クエリ文字列を保つ。
 export const NAV={restoring:false,scroll:{} as Record<string, number>,current:''};

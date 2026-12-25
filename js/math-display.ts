@@ -1,4 +1,4 @@
-import { escapeHtml } from './utils.js';
+import { escapeHtml, mfrac } from './utils.js';
 
 type Interval = [number | null, number | null, boolean, boolean];
 export interface QuadraticSpec {
@@ -49,7 +49,7 @@ export function mathMarkup(source: string){
     while(i<end){
       if(OPERATORS.includes(tokens[i])){out+='<mo>'+escapeHtml(tokens[i++])+'</mo>';continue;}
       let item=tokens[(pairs.get(i) ?? NaN)+1]==='/'?part():atom();
-      while(tokens[i]==='/' && i+1<end){i++;item='<mfrac>'+item+part()+'</mfrac>';}
+      while(tokens[i]==='/' && i+1<end){i++;item=mfrac(item,part());}
       out+=item;
     }
     return out;
