@@ -128,6 +128,19 @@ test('候補は、使った問題を飛ばし、外した問題は最後の手�
   assert.equal(takeKey(pool,order,new Set(['a-1','a-2','a-3','a-4'])),null);
 });
 
+test('1つの教科やテストの範囲だけから出すときも、1問目は選ぶだけの問題になる',()=>{
+  // 数字で答える問題ばかりが先に並ぶようにして、選ぶだけの問題を探しに行くことを確かめる。
+  for(const [id,scope] of [['math1',[]],['mathA',[]],['test',['group:mafs1','2026-12-28']]]){
+    state.testDates=scope.length?Object.fromEntries([scope]):{};state.qStats={};state.studyLog={'2026-12-24':{answered:3,correct:3,subjects:{},modes:{}}};
+    for(let round=0;round<12;round++){
+      const save_=buildDaily('2026-12-25',round,scope.length?'':id), keys=save_.items.map(item=>item.key);
+      assert.ok(save_.items.every(item=>item.lane===id),id);
+      assert.ok(isTapQuestion(questionFromKey(keys[0])),id+' '+round+' '+keys);
+      keys.forEach(key=>{state.qStats[key]={seen:1,correct:1,box:1,due:'2027-01-09'};});
+    }
+  }
+});
+
 test('テストの7日前からは、その範囲だけから3問とも出す。教科を自分でしぼったら、そちらを優先する',()=>{
   const today='2026-12-25';
   state.testDates={'group:mafs1':addDays(today,7)};
@@ -212,7 +225,7 @@ test('日付が変わると新しい3問になる。前の日の問題は、解�
   assert.equal(starCount(),2,'日付が変わってから答えた分は、その日の星になる');
   renderHome();
   assert.equal(currentDaily().date,'2026-12-26');
-  assert.ok(!currentDaily().items.some(item=>old.slice(0,2).includes(item.key)));
+  assert.ok(!currentDaily().items.some(item=>item.key===old[1]),'その日に答えた問題は、もう一度出さない');
 });
 
 test('開いたまま次の日になったら、戻ってきたときに新しい1問目を出す。途中の問題は、そのまま続けられる',async()=>{

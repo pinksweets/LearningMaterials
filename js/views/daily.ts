@@ -29,10 +29,12 @@ export function dailyPool(sids: string[],at: string,today=todayStr(),gentle=fals
     if(stat?.seen>0 && canAskDaily(q))seen.push({key,box:stat.box,due:stat.due,miss:stat.seen-stat.correct});
   }));
   // つぎの新しい問題は、いまの単元から並び順に。使えない形の問題しか残っていない単元は通りすぎる。
+  // 「この1問をかえる」を何度押しても別の問題が出るように、選ぶだけの問題が30問たまるまで集める。
   const from=Math.max(0,sids.indexOf(at));
+  let taps=0;
   for(const sid of [...sids.slice(from),...sids.slice(0,from)]){
-    if(next.length>=30)break;
-    QUESTIONS[sid].data.forEach((q,index)=>{if(canAskDaily(q) && !(state.qStats[sid+'-'+index]?.seen>0))next.push(sid+'-'+index);});
+    if(taps>=30)break;
+    QUESTIONS[sid].data.forEach((q,index)=>{if(canAskDaily(q) && !(state.qStats[sid+'-'+index]?.seen>0)){next.push(sid+'-'+index);taps+=Number(isTapQuestion(q));}});
   }
   const byDue=(a: { due: string },b: { due: string })=>a.due<b.due?-1:a.due>b.due?1:0, keys=(list: typeof seen)=>list.map(item=>item.key);
   return {
@@ -59,7 +61,9 @@ export function studyDays(){return Object.entries(state.studyLog||{}).map(([date
 export function buildDaily(today=todayStr(),round=0,lane='',before: { asked?: string[]; skipped?: string[] }={}): DailySave {
   const gentle=needsGentle(today,studyDays()), turn=dayNumber(today)+round, used=new Set(before.asked||[]), skipped=before.skipped||[], picked: DailyItem[]=[];
   const add=(pools: DailyPool[],id: string,at: number)=>{
-    for(const pool of gentle?[...pools.map(tapPool),...pools]:pools){
+    // 1問目は選ぶだけの問題にしたいので、最後の1つになってもまだなければ、その中から先に探す。
+    const tapFirst=gentle || (picked.length===DAILY_COUNT-1 && !picked.some(item=>isTapQuestion(questionFromKey(item.key))));
+    for(const pool of tapFirst?[...pools.map(tapPool),...pools]:pools){
       const found=picked.length<DAILY_COUNT && takeKey(pool,whyOrder(turn+at,gentle),used,skipped);
       if(found){used.add(found.key);picked.push({...found,lane:id});return true;}
     }
@@ -251,7 +255,7 @@ export function swapDaily(){
   if(!item || c.answer)return false;
   const exam=item.lane==='test'?activeExams(today)[0]:null, pools=exam?[dailyPool(exam.sids,'',today,true)]:lanePools(item.lane,dayNumber(today),today,true);
   const skipped=[...save_.skipped,item.key].slice(-24), used=new Set([...save_.asked,item.key]);
-  const found=pools.map(pool=>takeKey(tapPool(pool),whyOrder(0,true),used,skipped)).find(Boolean);
+  const found=[...pools.map(tapPool),...pools].map(pool=>takeKey(pool,whyOrder(0,true),used,skipped)).find(Boolean);
   if(!found){toast('ほかに出せる問題が、いまはなかったよ。');return false;}
   save_.items[c.i]={...found,lane:item.lane};save_.asked.push(found.key);save_.skipped=skipped;
   c.list[c.i]=questionFromKey(found.key);c.draft=[];c.choiceOrder=choiceOrderFor(c.list[c.i]);
