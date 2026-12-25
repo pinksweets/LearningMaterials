@@ -1,7 +1,7 @@
 import { el, app, toast, escapeHtml, escapeAttr } from "../utils.js";
 import { stopTimer } from "../timer.js";
 import { stopBossTension, stopSpeech, playBossResultSound } from "../audio.js";
-import { state, save, evalTitle, masteredCount, studyMaterialStatus } from "../state.js";
+import { PASS_PCT, REVIEW_SIZE, state, save, dueList, evalTitle, masteredCount, starCount, studyMaterialStatus } from "../state.js";
 import { QUESTIONS, STAGE_ORDER, isWordTestStage, CARDS, MATH1_PREP_SUBJECT, displaySubjectForStage, studyUnitForStage } from "../content.js";
 import { renderHome } from "./home.js";
 import { renderStageHome } from "./subject.js";
@@ -12,7 +12,7 @@ import { renderSeptemberHome, startSeptemberReview } from "./september.js";
 import { syncScreenHash } from '../utils.js';
 import { sessionHash } from '../session.js';
 import { reportCompletion, appendReportingStatus } from './reporting.js';
-import { nextStageAfter } from './start.js';
+import { nextStageAfter, stepBack, stepReturn } from './start.js';
 import { mathADiagram } from '../ma26-display.js';
 import { isMockExam, examTotal, examBreakdown, examAnswer } from '../mock-exam.js';
 
@@ -108,8 +108,9 @@ export function renderResult(){
   if(pct>=90){rank="S";msg="かんぺき！この調子なら赤点なんて心配なし！";}
   else if(pct>=75){rank="A";msg="よくできました！合格ラインは十分こえてるよ。";}
   else if(pct>=60){rank="B";msg="いい感じ！あと少しで安心圏。復習でつめよう。";}
-  else if(pct>=40){rank="C";msg="ここからが伸びどころ。まちがえた問題を復習しよう！";}
-  else{rank="D";msg="大丈夫、解説を読み直せば必ず伸びる。もう一回いこう！";}
+  else{rank="";msg="まちがえたところが、次にのびるところ。解説を読んだら、今日はここまででもOK。";}
+  const review=c.mode==='review' && !c.september15Review && !c.septemberReview;
+  if(review)msg=c.wrongThisRun.length?'まちがえた問題は、また何日かしたら出てくるよ。':'全部、覚えていたね。次はもう少しあとに出てくるよ。';
   if(mock)msg=pct>=80?'目標の80点相当を達成！間違えた分野を確認して仕上げよう。':'分野別の得点を見て、苦手なステージを復習してから再挑戦しよう。';
 
   // ステージクリア＆ベスト更新（復習はSRSで管理するのでプール操作は不要）
@@ -132,8 +133,7 @@ export function renderResult(){
   if(newlyCleared)addBadge(c.title+' クリア');
   if(STAGE_ORDER.every(sid=>isWordTestStage(sid) || state.stageCleared[sid]))addBadge('全ステージ制覇');
   // 継続・習熟・収集のバッジ
-  if(state.streak>=7)addBadge('7日連続学習');
-  if(state.streak>=30)addBadge('30日連続学習');
+  [7,30,100].forEach(days=>{if(starCount()>=days)addBadge(days+'日ぶんの星');});
   if(masteredCount()>=50)addBadge('50問マスター');
   if(state.cards.size===CARDS.length)addBadge('図鑑コンプリート');
   // 称号の再評価（昇格時はevalTitle内でトースト）
@@ -143,28 +143,35 @@ export function renderResult(){
     ? `<div class="badges">${newBadges.map(b=>`<div class="badge">🏅 ${b} GET!</div>`).join("")}</div>` : "";
 
   const wrongList = c.wrongThisRun.length
-    ? `<div class="muted" style="margin-top:14px">今回まちがえた問題：${c.wrongThisRun.length}問。ホームの「今日の復習」でちょうどよいタイミングにまた出るよ。</div>`
+    ? `<div class="muted" style="margin-top:14px">まちがえた${c.wrongThisRun.length}問は、ちょうどよいころに「復習」で出てくるよ。</div>`
     : `<div class="muted" style="margin-top:14px">まちがい0問！すばらしい！</div>`;
+  // 点が低いときや復習では、アルファベットや％より先に、できた数を見せる。
+  const plain=!mock && (review || !rank), more=review?Math.min(REVIEW_SIZE,dueList().length):0;
 
   save();
+  // 点が低いときは、前にもどる単元を1つだけすすめる。土台ができたら、前にむずかしかった単元へ帰る道を先に見せる。
+  const staged=c.mode==='stage' && !mock, back=staged && total>=5 && pct<PASS_PCT?stepBack(c.sid):null, step=back || (staged && pct>=PASS_PCT?stepReturn(c.sid):null);
+  if(back)msg='大丈夫。先に土台を1つ確かめると、ぐっと楽になるよ。';
   // 一覧へ戻らなくても、そのまま次のステージへ進める。正答率が低いときは「もう一度」を目立たせる。
-  const next=c.mode==='stage' && !c.partial && !mock?nextStageAfter(c.sid):null;
+  const next=staged && !c.partial && !step?nextStageAfter(c.sid):null;
 
   app().innerHTML="";
   app().appendChild(el(`<div class="card center">
     <div class="muted">${c.title}　${c.mode==='practice'?'共有された1問の結果':c.partial?'途中から練習した問題の結果':'結果'}</div>
-    <div class="rankbig">${rank}</div>
-    <div style="font-size:1.3rem;font-weight:800">${mock?`得点 ${c.score} / ${maxPoints}点`:`正答率 ${pct}%`}</div>
+    ${plain?`<div class="rankbig plain">${c.correct}<small>問できた</small></div>`:`${mock && !rank?'':`<div class="rankbig">${rank}</div>`}
+    <div style="font-size:1.3rem;font-weight:800">${mock?`得点 ${c.score} / ${maxPoints}点`:`正答率 ${pct}%`}</div>`}
     <div class="muted">${c.correct} / ${total} 問正解${mock?'　｜　配点どおりに採点（ボーナスなし）':`　｜　最大コンボ ${c.maxCombo}　｜　獲得 ${c.score}点`}</div>
-    ${mock?'':`<div class="muted">フィーバー ${c.feverCount||0}回</div>`}
+    ${mock || !c.feverCount?'':`<div class="muted">フィーバー ${c.feverCount}回</div>`}
     <div style="margin:10px 0;font-weight:700">${msg}</div>
     ${badgeHtml}
     ${wrongList}
     ${mock?examResultHtml(c):''}
+    ${step?`<section class="stepCard"><small>${back?'つまずきのもとは、ここかも':'土台ができたね。前にむずかしかった単元も、今なら解けるかも'}</small><b>${escapeHtml(step.title)}</b>${back?`<p>土台になるのは、${escapeHtml(back.gives)}。</p>`:''}
+      <a class="btn" id="stepBtn" href="${escapeAttr(step.href)}">${back?'この単元を先にやってみる':'もう一度ちょうせんする'} →</a></section>`:''}
     ${next?`<a class="btn${pct<60?' secondary':''} nextStageBtn" id="nextStageBtn" href="${escapeAttr(next.href)}">${next.sameUnit?'次のステージへ':'次のおすすめへ'}：${escapeHtml(next.title)} →</a>`:''}
     <div class="row" style="margin-top:${next?8:16}px">
-      <button class="btn${next && pct<60?'':' secondary'}" id="retryBtn">もう一度</button>
-      <button class="btn${next?' secondary':''}" id="homeBtn">${escapeHtml(resultHomeLabel(c))}</button>
+      ${review?more?`<button class="btn secondary" id="retryBtn">もう${more}問だけ</button>`:'':`<button class="btn${next && pct<60?'':' secondary'}" id="retryBtn">もう一度</button>`}
+      <button class="btn${next || step?' secondary':''}" id="homeBtn">${escapeHtml(resultHomeLabel(c))}</button>
     </div>
   </div>`));
 
@@ -176,7 +183,7 @@ export function renderResult(){
     if(c.mode==='review') renderHome();
     else renderStageHome(c.sid);
   });
-  document.getElementById('retryBtn').addEventListener('click',()=>{
+  document.getElementById('retryBtn')?.addEventListener('click',()=>{
     if(c.september15Review){startSeptember15Review();return;}
     if(c.septemberReview){startSeptemberReview();return;}
     if(c.mode==='review')startReview();

@@ -5,10 +5,12 @@ import { QUESTIONS, displaySubjectForStage, studyUnitById } from '../content.js'
 import { state, dueList, stagesOfSubject, stageLastStudied, subjectList, isLessonSeen, stageMastery } from '../state.js';
 import { questionFromKey } from '../session.js';
 import { hasLesson } from '../lesson.js';
+import { isGuided } from '../feedback.js';
 import { addDays, todayStr, subjectHash } from '../utils.js';
 import { testPrepCategories } from './home.js';
-import { startCandidates } from './start.js';
+import { startCandidates, stepReturn } from './start.js';
 import type { Hall, Mob, Rng, Run, Theme } from '../dungeon.js';
+import type { Question } from '../types.js';
 
 /* 配点付きの模擬テストは、通して受けるものなので迷宮には出さない。 */
 export function isPlayableStage(sid: string){
@@ -72,11 +74,14 @@ export function hallProgress(hall: HallInfo){return {cleared:hall.sids.filter(si
 /* 「単元を整理する」で完了にした単元。迷宮でも先に進んだものとして扱う。 */
 export function finishedStages(){return new Set(Object.entries(state.studyMaterials||{}).filter(([,status])=>status==='completed').flatMap(([id])=>studyUnitById(id)?.sids || []));}
 export function hallIsClosed(hall: HallInfo){const done=finishedStages();return hall.sids.every(sid=>done.has(sid));}
-/* いま攻略する単元。前回の続きから順に進み、クリアしたら次の未クリアへ。全部終えたら空文字。 */
+/* いま攻略する単元。前回の続きから順に進み、クリアしたら次の未クリアへ。全部終えたら空文字。
+   土台の単元にもどって攻略したときは、前にむずかしかった単元へ帰る。 */
 export function currentStage(hall: HallInfo,at=''){
   const done=finishedStages();
   const isOpen=(sid: string)=>!state.stageCleared[sid] && !done.has(sid);
   if(at && hall.sids.includes(at) && isOpen(at))return at;
+  const back=at && state.stageCleared[at]?stepReturn(at):null;
+  if(back && hall.sids.includes(back.sid) && isOpen(back.sid))return back.sid;
   const latest=hall.sids.reduce((best,sid,index)=>stageLastStudied(sid)>stageLastStudied(hall.sids[best])?index:best,0);
   const from=hall.sids.includes(at)?hall.sids.indexOf(at):latest;
   return [...hall.sids.slice(from),...hall.sids.slice(0,from)].find(isOpen) || '';
@@ -124,12 +129,6 @@ export function dueKeys(theme: Theme,today=todayStr()){
 }
 /* 復習がたまっているときは、「わすれんぼう」を2体にする。 */
 export function reviewFoes(due: number){return due>=4?2:due?1:0;}
-/* 迷宮ごとの、復習の日が来ている問題の数。 */
-export function dueBySid(){
-  const out: Record<string, number>={};
-  dueList().forEach(q=>{if(!q.points){const sid=q._key.split('-')[0];out[sid]=(out[sid]||0)+1;}});
-  return out;
-}
 /* 単元の中での進み具合：一度でも正解した問題の数。 */
 export function stageProgress(sid: string){
   const data=QUESTIONS[sid].data;
@@ -153,23 +152,27 @@ export function pickQuestionKey(run: Run,mob: Mob,rng: Rng,today=todayStr()): st
     const key=pickFrom(missed) || pickFrom(dueKeys(theme,today));
     if(key)return key;
   }
+  // 「まなぶ」のある単元は、やさしい問題から順に並べてある。はじめて解く問題は、その順に出す。
+  const inOrder=hasLesson(QUESTIONS[theme.sid]);
   const score=(key: string)=>{
-    const stat=state.qStats[key], weak=stat?.seen>0 && stat.box===0;
-    return (recent.has(key)?100+run.recent.indexOf(key):0)+(weak?(theme.exam?.days<=3?-3:1):stat?.seen>0?2+stat.box*2:0)+rng()*1.5;
+    const stat=state.qStats[key], weak=stat?.seen>0 && stat.box===0, fresh=!(stat?.seen>0);
+    return (recent.has(key)?100+run.recent.indexOf(key):0)+(weak?(theme.exam?.days<=3?-3:1):fresh?0:2+stat.box*2)+(fresh && inOrder?Number(key.split('-')[1])/100:rng()*1.5);
   };
   const keys=QUESTIONS[theme.sid].data.map((q,index)=>({key:theme.sid+'-'+index,skip:!!q.points})).filter(item=>!item.skip).map(item=>item.key);
   const scored=keys.map(key=>({key,score:score(key)})).sort((a,b)=>a.score-b.score);
   return scored[0].key;
 }
-/* 同じ単元の、近い位置にあるやさしい問題。理解の確かめに使う。 */
+/* 同じ単元の、近い位置にあるやさしい問題。理解の確かめに使う。
+   一行ずつの解き方がある単元は、やさしい順に並んでいるので、すぐ手前の問題から選ぶ。同じ答え方の問題か、選ぶだけの問題を先にする。 */
 export function easierKey(key: string,exclude: string[]=[]): string | null {
-  const [sid,raw]=key.split('-'), index=Number(raw);
-  const rate=(i: number)=>{
-    const q=QUESTIONS[sid].data[i];
-    return Math.abs(i-index)+(q.lv==='基礎'?0:4)+(['yon','maru','ana'].includes(q.type)&&!q.forceInput?0:6);
-  };
-  const list=(QUESTIONS[sid]?.data||[]).map((_,i)=>i).filter(i=>i!==index && !exclude.includes(sid+'-'+i) && !QUESTIONS[sid].data[i].points).sort((a,b)=>rate(a)-rate(b));
-  return list.length?sid+'-'+list[0]:null;
+  const [sid,raw]=key.split('-'), index=Number(raw), list=QUESTIONS[sid]?.data||[], guided=isGuided(sid);
+  const choosing=(q: Question)=>['yon','maru','ana'].includes(q.type)&&!q.forceInput;
+  const effort=(q: Question)=>choosing(q) || q.type===list[index].type&&!q.forceInput===!list[index].forceInput?0:q.type==='suji'||q.forceInput?2:4;
+  const rate=(i: number)=>guided
+    ? Math.abs(i-index)+(i>index?6:0)+(list[i].lv==='基礎'?0:2)+effort(list[i])
+    : Math.abs(i-index)+(list[i].lv==='基礎'?0:4)+(choosing(list[i])?0:6);
+  const near=list.map((_,i)=>i).filter(i=>i!==index && !exclude.includes(sid+'-'+i) && !list[i].points).sort((a,b)=>rate(a)-rate(b) || Math.abs(a-index)-Math.abs(b-index));
+  return near.length?sid+'-'+near[0]:null;
 }
 export function relatedKeys(key: string,count=2){
   const out: string[]=[];

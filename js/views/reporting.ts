@@ -25,7 +25,7 @@ export function appendReportingStatus(c: Session){
 export function updateReportingStatus(){
   document.querySelectorAll<HTMLElement>('[data-report-status]').forEach(node=>{node.textContent=reportingStatus(node.dataset.reportStatus==='settings'?null:state.cur);});
 }
-export function appendReportingSettings(){
+export function appendReportingSettings(parent: Element=app()){
   const config=reportConfig();
   const on=!!config.enabled;
   const panel=el(`<details class="card reportSettings"><summary>📤 学習実績の自動送信：<span data-report-state="">${on?'ON':'OFF'}</span></summary>
@@ -53,5 +53,5 @@ export function appendReportingSettings(){
     }catch(error){toast(error instanceof Error ? error.message : String(error));}
   });
   panel.querySelector<HTMLElement>('[data-retry]').addEventListener('click',()=>{void flushReports();});
-  app().appendChild(panel);updateReportingStatus();
+  parent.appendChild(panel);updateReportingStatus();
 }

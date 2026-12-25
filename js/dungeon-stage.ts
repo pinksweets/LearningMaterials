@@ -3,13 +3,16 @@
 import { ART, ART_STATE, drawArt, frameOf } from './dungeon-art.js';
 import { BAYER, LOOKS, bakeHall, canvasOf, floorPixel, hash, shade, smooth } from './dungeon-terrain.js';
 import { burst, clamp01, drawGlow, drawHalo, drawIris, drawParticles, drawShadow, drawSky, ease, makeSky, prune, reducedMotion, stepLight } from './dungeon-scene.js';
+import { plotStars, skyOf, starPlace } from './stars.js';
 import type { Look } from './dungeon-terrain.js';
 import type { Particle, Scene } from './dungeon-scene.js';
 
 export type StageKind = 'battle' | 'aid' | 'tablet' | 'camp' | 'gate' | 'boon' | 'fallen';
-export interface StageOptions { kind: StageKind; biome: number; foe?: { sprite: string; role: string; pack?: number } | null; combo?: number; chest?: 'closed' | 'ready' | 'open'; headroom?: number; quiet?: boolean; sage?: boolean }
+export interface StageOptions { kind: StageKind; biome: number; foe?: { sprite: string; role: string; pack?: number } | null; combo?: number; chest?: 'closed' | 'ready' | 'open'; headroom?: number; quiet?: boolean; sage?: boolean; /* 夜空にともす星の数（勉強した日）。hold＝最後の1つは shine() までともさない。words＝空に重ねた文字の右下の位置（画面のpx）。 */ stars?: number; hold?: boolean; words?: { right: number; bottom: number } }
 export interface StrikeResult { correct: boolean; damage: number; taken: number; killed: boolean; guarded: boolean; combo: number; shards: number; down: boolean; pack: number }
 interface Lamp { x: number; y: number; r: number; color: string; power: number; flicker: number }
+interface SkyStar { x: number; y: number; size: number; lit: boolean; seed: number }
+interface SkyFigure { stars: SkyStar[]; lines: [number, number][]; past: boolean }
 interface Floater { text: string; x: number; y: number; at: number; color: string; big: boolean }
 const NIGHT: Look={...LOOKS[2],ground:[0x1d3029,0x2a4434,0x35553b,0x466b45],ambient:'#7480b8'};
 
@@ -22,9 +25,13 @@ export class StageScene implements Scene {
   /* 小さな敵は群れで現れ、正解するたびに1体ずつ減る。 */
   private pack=0; private crowd=false;
   private aim=0; private struck=-1; private dying=-1;
+  /* 星座。rise＝たき火から空へ昇っていく火の粉。 */
+  /* 絵の1ドットが、画面の何pxか。 */
+  private unit=1;
+  private figures: SkyFigure[]=[]; private fresh: SkyStar | null=null; private held=false; private rise: { at: number; done: ()=>void } | null=null; private shone=-9;
   private claw=-9; private gone=-1; private down=-1; private cheer=-9; private chestAt=-9; private wasOpen=false;
   constructor(options: StageOptions){
-    this.options=options;this.pack=options.foe&&ART[options.foe.sprite][3]<=20?Math.min(2,options.foe.pack||0):0;this.crowd=this.pack>0;this.look=options.kind==='camp'||options.kind==='gate'?NIGHT:LOOKS[options.biome];this.wasOpen=options.chest==='open';
+    this.options=options;this.pack=options.foe&&ART[options.foe.sprite][3]<=20?Math.min(2,options.foe.pack||0):0;this.crowd=this.pack>0;this.look=options.kind==='camp'||options.kind==='gate'?NIGHT:LOOKS[options.biome];this.wasOpen=options.chest==='open';this.held=!!options.hold;
   }
   private get outdoors(){return this.options.kind==='camp'||this.options.kind==='gate';}
   private later(delay: number,run: ()=>void){this.jobs.push({at:this.now+delay,run});}
@@ -70,6 +77,97 @@ export class StageScene implements Scene {
   }
   /* 賢者の書庫で正解したとき。 */
   bless(){this.cheer=this.now;burst(this.particles,this.heroX(),this.ground-18,['#fff6d0','#ffd35a','#9fe9ff'],this.calm?6:26,60,{g:-14,life:1.1});}
+  /* たき火の火の粉が空へ昇り、今日の星になる。 */
+  shine(done: ()=>void=()=>{}){
+    if(!this.held || this.rise)return;
+    this.cheer=this.now;this.rise={at:this.now,done};
+  }
+  private kindle(){
+    const star=this.fresh, {done}=this.rise;
+    this.rise=null;this.held=false;this.shone=this.now;
+    if(star){star.lit=true;burst(this.particles,star.x,star.y,['#ffffff','#fff0c0','#ffd35a'],this.calm?6:22,34,{g:0,life:.9});}
+    done();
+  }
+  /* 勉強した日の数だけ、本物の星座の形に星を並べる。いまの星座をまん中に、できあがった星座をまわりに置く。 */
+  private placeStars(w: number){
+    this.figures=[];this.fresh=null;
+    if(this.options.stars===undefined)return;
+    const total=this.options.stars, last=starPlace(total), sky=skyOf(total), low=Math.round(this.ground*.6);
+    // 空に重ねた文字をよける。文字の右と下のうち、星座を大きくかけるほうに置く。
+    const {right=0,bottom=0}=this.options.words||{}, wx=Math.ceil(right/this.unit), wy=Math.ceil(bottom/this.unit);
+    const beside={x:wx,y:4,w:w-wx,h:low-4}, below={x:0,y:wy+2,w,h:Math.max(18,low-wy-2)}, reach=(box: typeof beside,rate: number)=>Math.round(Math.min(46,box.h-6,box.w*rate));
+    const right_=!wx || reach(beside,.5)>=reach(below,.36), area=right_?beside:below;
+    // 最後の星をともす直前と、ともした日は、その星が入っている星座をまん中に見せる。
+    const now=last.item&&(this.held||last.complete)?last.item:sky.now, done=sky.done.filter(item=>item!==now), lit=now&&now===last.item?last.index+1:sky.lit;
+    const add=(item: NonNullable<typeof now>,x: number,y: number,bw: number,bh: number,count: number,past: boolean)=>{
+      const stars=plotStars(item,bw,bh).map((point,index)=>({x:Math.round(x-bw/2+point.x),y:Math.round(y-bh/2+point.y),size:past?Math.min(2,point.size):point.size,lit:index<count,seed:hash(index,bw,past?5:9)*20}));
+      this.figures.push({stars,lines:item.lines,past});return stars;
+    };
+    const tall=reach(area,right_&&wx?.5:.36), wide=now?Math.round(Math.min(tall*1.5,area.w-8)):0, cx=Math.round(area.x+area.w/2), high=area.h>tall+30, cy=Math.round(high?area.y+area.h-tall/2-3:area.y+area.h/2);
+    if(now){
+      const stars=add(now,cx,cy,wide,tall,lit,false);
+      if(this.held&&last.item===now){this.fresh=stars[last.index];this.fresh.lit=false;}
+    }
+    // できあがった星座は、新しいものから左右に。縦に空きがあれば、上にも並べる。
+    const side=Math.min(30,Math.floor((area.w-wide)/2)-7), spots: { x: number; y: number }[]=[];
+    if(side>=16)for(let step=0;(step+1)*(side+9)<=(area.w-wide)/2;step++){const gap=wide/2+(step+.5)*(side+9);spots.push({x:cx-gap,y:cy+(step%2?-3:4)},{x:cx+gap,y:cy+(step%2?4:-3)});}
+    if(high)[.24,.76].forEach((rate,index)=>spots.push({x:area.x+area.w*rate,y:area.y+13+index*4}));
+    if(right_&&wx&&low-wy>=16)[.3,.75].forEach((rate,index)=>spots.push({x:wx*rate,y:(wy+low)/2+3-index*3}));
+    done.slice(-spots.length || done.length).reverse().forEach((item,index)=>{const spot=spots[index];if(spot)add(item,Math.round(spot.x),Math.round(spot.y),side>=16?side:26,Math.min(20,area.h-6,spot.x<wx?low-wy-2:20),item.stars.length,true);});
+    // 全部の星座ができたあとは、ななめに流れる天の川に星をふやす。
+    if(sky.river){
+      const river: SkyStar[]=[];
+      for(let i=0;i<Math.min(400,sky.river);i++){const t=hash(i,3,77), off=(hash(i,5,78)+hash(i,7,79)-1)*low*.34;river.push({x:Math.round(t*w),y:Math.round(Math.max(2,Math.min(low,low*(.86-t*.62)+off))),size:1+Number(hash(i,9,80)>.82),lit:true,seed:i*1.7});}
+      this.figures.push({stars:river,lines:[],past:false});
+      if(this.held&&!last.item){this.fresh=river[river.length-1];this.fresh.lit=false;}
+    }
+  }
+  private paintStars(context: CanvasRenderingContext2D,time: number){
+    const now=this.now;
+    for(const figure of this.figures){
+      const joined=!this.calm&&now-this.shone<.7?clamp01((now-this.shone-.1)/.6):1;
+      context.fillStyle=figure.past?'#5d63a8':'#8b92e0';
+      for(const [from,to] of figure.lines){
+        const a=figure.stars[from], b=figure.stars[to];
+        if(!a.lit||!b.lit){
+          // まだの所は、点線で形だけを見せる。
+          const steps=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));
+          context.globalAlpha=.42;
+          for(let i=4;i<=steps-4;i+=3)context.fillRect(Math.round(a.x+(b.x-a.x)*i/steps),Math.round(a.y+(b.y-a.y)*i/steps),1,1);
+          continue;
+        }
+        // いまともった星からのびる線だけ、少しずつ引く。
+        const grow=a===this.fresh||b===this.fresh?joined:1, start=b===this.fresh?b:a, end=start===a?b:a, steps=Math.max(Math.abs(end.x-start.x),Math.abs(end.y-start.y));
+        context.globalAlpha=figure.past?.5:.62;
+        for(let i=2;i<=steps*grow-2;i++)context.fillRect(Math.round(start.x+(end.x-start.x)*i/steps),Math.round(start.y+(end.y-start.y)*i/steps),1,1);
+      }
+      for(const star of figure.stars){
+        const beat=this.calm?1:.82+.18*Math.sin(time*1.7+star.seed), glad=star===this.fresh&&now-this.shone<1.4&&!this.calm?1-(now-this.shone)/1.4:0;
+        if(!star.lit){
+          // つぎにともる星は、金色でゆっくり明滅して待っている。
+          const next=star===this.fresh, {x,y}=star;
+          context.globalAlpha=next?(this.calm?.9:.6+.4*Math.sin(time*2.6)):.8;context.fillStyle=next?'#ffcf6b':'#9095dc';
+          context.fillRect(x-1,y,1,1);context.fillRect(x+1,y,1,1);context.fillRect(x,y-1,1,1);context.fillRect(x,y+1,1,1);
+          continue;
+        }
+        if(!figure.past||glad){context.globalCompositeOperation='lighter';drawHalo(context,'#ffd98a',star.x,star.y,4+star.size*2+glad*12,(figure.past?.3:.5)*beat+glad*.5);context.globalCompositeOperation='source-over';}
+        context.globalAlpha=figure.past?.8*beat:beat;context.fillStyle=figure.past?'#d9d3ee':'#fff6d8';
+        const s=star.size;
+        if(s===1)context.fillRect(star.x,star.y,1,1);
+        else if(s===2){context.fillRect(star.x-1,star.y,3,1);context.fillRect(star.x,star.y-1,1,3);}
+        else{context.fillRect(star.x-1,star.y-1,3,3);context.fillRect(star.x-2,star.y,5,1);context.fillRect(star.x,star.y-2,1,5);}
+      }
+    }
+    context.globalAlpha=1;
+    if(this.rise){
+      const span=this.calm?.01:1.25, t=clamp01((now-this.rise.at)/span), star=this.fresh, x0=this.w>>1, y0=this.ground-8;
+      if(t>=1||!star){this.kindle();return;}
+      const k=ease.inOut(t), sway=Math.sin(t*Math.PI*2)*6*(1-t), x=x0+(star.x-x0)*k+sway, y=y0+(star.y-y0)*k;
+      context.globalCompositeOperation='lighter';drawHalo(context,'#ffb648',x,y,9,.8);context.globalCompositeOperation='source-over';
+      context.fillStyle='#fff0c0';context.fillRect(Math.round(x)-1,Math.round(y),3,1);context.fillRect(Math.round(x),Math.round(y)-1,1,3);
+      if(Math.random()<.7)this.particles.push({x,y:y+1,vx:(Math.random()-.5)*8,vy:6,g:10,life:.6,age:0,size:1,color:Math.random()<.5?'#ffd35a':'#ff9a45',glow:true});
+    }
+  }
   openChest(){this.chestAt=this.now;this.cheer=this.now;this.later(.12,()=>burst(this.particles,this.spot('chest'),this.ground-8,['#7fe8f2','#fff6d0','#5698cc','#ffd35a'],this.calm?8:34,95,{life:1}));}
   private spot(name: string){return this.props.find(prop=>prop.sprite===name)?.x ?? this.w/2;}
   /* 入口の絵では、左に文字を置けるよう門を右へ寄せる。 */
@@ -105,7 +203,7 @@ export class StageScene implements Scene {
     const ground=this.ground-(kind==='battle'?(tall?9:6):0), mid=Math.round(w/2);
     this.light=canvasOf(Math.ceil(w/2),Math.ceil(h/2));this.lightInk=this.light.getContext('2d',{willReadFrequently:true});this.lightKey='';
     this.stepped=canvasOf(w,h);this.steppedImage=this.stepped.getContext('2d').createImageData(w,h);
-    if(this.outdoors){this.buildNight(w,h);return;}
+    if(this.outdoors){this.buildNight(w,h);this.placeStars(w);return;}
     this.back=bakeHall(w,h,ground,this.look,biome*31+7);
     const context=this.back.getContext('2d'), tower=this.look.floor==='star';
     if(tower){this.sky=makeSky(w,h,this.look,17);}
@@ -215,9 +313,10 @@ export class StageScene implements Scene {
 
   /* ---------- 1コマ ---------- */
   draw(context: CanvasRenderingContext2D,width: number,height: number,time: number,step: number,dpr: number){
-    const {options}=this, narrow=this.outdoors?120:options.kind==='battle'?(options.foe&&ART[options.foe.sprite][2]>16?84:68):104;
-    const z=Math.max(2,Math.floor(Math.min(width/narrow,height/(options.kind==='gate'?58:options.kind==='fallen'||options.kind==='boon'?46:62),6*dpr))), w=Math.ceil(width/z), h=Math.ceil(height/z);
-    if(this.size!==w+'x'+h){this.size=w+'x'+h;this.build(w,h);}
+    // 星空を見せる場面では、人物を小さめにして空を広くとる。
+    const {options}=this, starry=options.stars!==undefined, narrow=starry?132:this.outdoors?120:options.kind==='battle'?(options.foe&&ART[options.foe.sprite][2]>16?84:68):104;
+    const z=Math.max(2,Math.floor(Math.min(width/narrow,height/(starry?90:options.kind==='gate'?58:options.kind==='fallen'||options.kind==='boon'?46:62),6*dpr))), w=Math.ceil(width/z), h=Math.ceil(height/z);
+    if(this.size!==w+'x'+h){this.size=w+'x'+h;this.unit=z/dpr;this.build(w,h);}
     if(this.started<0)this.started=time;
     // 当たった瞬間だけ時間を止め、手ごたえを出す。
     if(this.freeze>0){this.freeze-=step;step=0;}else this.now+=step;
@@ -292,6 +391,7 @@ export class StageScene implements Scene {
     for(const prop of this.props)if(prop.sprite==='torch'){drawArt(context,'torch',this.calm?0:Math.floor(time*8+prop.x)%4,prop.x,prop.y);if(!this.calm&&Math.random()<step*1.3)this.particles.push({x:prop.x+(Math.random()-.5)*4,y:prop.y-12,vx:(Math.random()-.5)*5,vy:-13,g:-6,life:.9,age:0,size:1,color:'#ffb648',glow:true});}
     if(options.kind==='camp'&&!this.calm&&Math.random()<step*7)this.particles.push({x:this.w/2+(Math.random()-.5)*8,y:ground-6,vx:(Math.random()-.5)*8,vy:-18-Math.random()*14,g:-4,life:1.3,age:0,size:1,color:Math.random()<.5?'#ffd35a':'#ff8a3a',glow:true,sway:Math.random()*6});
     if(!this.calm&&Math.random()<step*(this.outdoors?2.2:3.5))this.particles.push({x:Math.random()*this.w,y:this.outdoors?ground-Math.random()*22:Math.random()*ground,vx:(Math.random()-.5)*4,vy:options.kind==='fallen'?-7:-2,g:0,life:3+Math.random()*2,age:0,size:1,color:this.outdoors?'#d8ff8a':this.look.mote,glow:true,sway:1+Math.random()*6});
+    if(starry)this.paintStars(context,time);
     this.paintBolts(context,now);
     this.paintGuard(context,heroX,now);
     this.paintClaw(context,heroX+2,now);

@@ -3,7 +3,7 @@
 /* ---------- ユーティリティ ---------- */
 export function shuffle<T>(arr: readonly T[]){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 export function el(html: string){const d=document.createElement('div');d.innerHTML=html.trim();return d.firstChild as HTMLElement;}
-export function toast(msg: string){const t=document.getElementById('toast') as HTMLElement & {_t?: ReturnType<typeof setTimeout>};t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
+export function toast(msg: string){const t=document.getElementById('toast') as HTMLElement & {_t?: ReturnType<typeof setTimeout>} | null;if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
 export const app=()=>document.getElementById('app');
 export function escapeHtml(s: unknown){
   return String(s==null?"":s).replace(/[&<>"']/g,ch=>({
@@ -11,6 +11,8 @@ export function escapeHtml(s: unknown){
   }[ch]));
 }
 export const escapeAttr=escapeHtml;
+/* 数式の分数。数式用の書体がない端末では、まん中の線が消えることがあるので、太さをここで決める。 */
+export function mfrac(top: string,bottom: string){return `<mfrac linethickness="0.09em">${top}${bottom}</mfrac>`;}
 
 // ハッシュだけを更新し、Pagesの配信サブパス・クエリ文字列を保つ。
 export const NAV={restoring:false,scroll:{} as Record<string, number>,current:''};
@@ -40,6 +42,8 @@ export function parseRoute(hash: string){
     if(parts.length===5 && parts[1]==='learn' && ['2026-09-11','2026-09-15'].includes(parts[2]) && /^[0-3]$/.test(parts[3]) && /^[0-4]$/.test(parts[4]))return {type:'learn',date:parts[2],group:Number(parts[3]),index:Number(parts[4])};
     if(hash==='#/dungeon')return {type:'dungeon'};
     if(hash==='#/dungeon/camp')return {type:'dungeon-camp'};
+    if(hash==='#/today')return {type:'today'};
+    if(hash==='#/sky')return {type:'sky'};
     if(['#/collection','#/session','#/result','#/practice-result'].includes(hash))return {type:hash.slice(2)};
   }catch{/* Malformed percent encoding is an invalid link. */}
   return {type:'invalid'};

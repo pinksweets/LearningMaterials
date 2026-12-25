@@ -64,8 +64,8 @@ function findTopLevelOffenders(src) {
   return offenders;
 }
 
-test("leaf モジュール（utils/answers/timer/fever）は他モジュールを import しない", () => {
-  for (const f of ["js/utils.js", "js/stage-merge.js", "js/answers.js", "js/timer.js", "js/fever.js"]) {
+test("leaf モジュール（utils/answers/timer/fever/stars/keypad/carry）は他モジュールを import しない", () => {
+  for (const f of ["js/utils.js", "js/stage-merge.js", "js/answers.js", "js/timer.js", "js/fever.js", "js/stars.js", "js/keypad.js", "js/carry.js"]) {
     const imports = extractImports(readSrc(f));
     assert.deepEqual(imports, [], `${f} は import 0件のはずが: ${JSON.stringify(imports)}`);
   }
@@ -79,6 +79,10 @@ test("js/content.js は ../data/index.js と、まとめ方の表（stage-merge�
 test("js/state.js は content/utils とセッション復元・教材のまとめ方・小テスト対策のモジュールのみを import する", () => {
   const imports = new Set(extractImports(readSrc("js/state.js")));
   assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js", "./stage-merge.js", "./word-tests.js"]));
+});
+
+test("js/daily.js（今日の3問の規則）は ./keypad.js のみを import し、画面にも保存にも触れない", () => {
+  assert.deepEqual(extractImports(readSrc("js/daily.js")), ["./keypad.js"]);
 });
 
 test("js/audio.js は ./state.js と ./utils.js のみを import する", () => {
@@ -131,19 +135,33 @@ test("views 以外のモジュール（main.js を除く）から js/views/ を 
   }
 });
 
-test("data/*.js（index.js・_registry.js以外）は ./_registry.js のみを import する（解説だけの basic_lessons.js は import なし）", () => {
+/* 先頭が _ のファイルは、単元を書くための道具（登録と、つまずき解説つきの問題の書き方）。 */
+const isTool = (file) => file.startsWith("_");
+
+/* 単元を持たないファイル（今ある単元の「まなぶ」カードと、もどり先の地図）。 */
+const withoutUnits = ["basic_lessons.js", "prerequisites.js"];
+
+test("data/*.js は ./_registry.js と問題づくりの道具（./_kit.js）だけを import する（単元を持たないファイルは import なし）", () => {
   const dataDir = path.join(ROOT, "data");
   for (const file of readdirSync(dataDir)) {
-    if (!file.endsWith(".js") || file === "index.js" || file === "_registry.js") continue;
+    if (!file.endsWith(".js") || file === "index.js") continue;
     const imports = extractImports(readSrc(`data/${file}`));
-    assert.deepEqual(imports, file === "basic_lessons.js" ? [] : ["./_registry.js"], `data/${file}`);
+    if (isTool(file) || withoutUnits.includes(file)) assert.deepEqual(imports, [], `data/${file}`);
+    else if (file.startsWith("stumbles_")) assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), [], `data/${file}`);
+    else assert.deepEqual(imports.filter((i) => i !== "./_kit.js"), ["./_registry.js"], `data/${file}`);
   }
 });
 
-test("data/index.js は data/ 直下の全12単元ファイル（_registry.js・index.js 以外）を import している", () => {
+test("図・文の表示・答えたあとの説明のモジュールは、画面にも保存にも依存しない", () => {
+  assert.deepEqual(extractImports(readSrc("js/rich-text.js")), ["./utils.js"]);
+  assert.deepEqual(extractImports(readSrc("js/figures.js")), ["./utils.js", "./rich-text.js"]);
+  assert.deepEqual(new Set(extractImports(readSrc("js/feedback.js"))), new Set(["./utils.js", "./answers.js", "./content.js", "./figures.js", "./rich-text.js"]));
+});
+
+test("data/index.js は data/ 直下の全単元ファイル（道具と index.js 以外）を import している", () => {
   const dataDir = path.join(ROOT, "data");
   const expected = readdirSync(dataDir)
-    .filter((f) => f.endsWith(".js") && f !== "index.js" && f !== "_registry.js")
+    .filter((f) => f.endsWith(".js") && f !== "index.js" && !isTool(f))
     .map((f) => `./${f}`)
     .sort();
   const imports = extractImports(readSrc("data/index.js")).sort();

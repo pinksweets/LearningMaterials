@@ -27,7 +27,6 @@ export const LEAP_BASIC_SUBJECT = "📘 LEAP Basic 必携英単語";
 /* 小テストの範囲だけを集めた単元（js/word-tests.ts）。問題の形は LEAP と同じ。 */
 export const WORD_TEST_SUBJECT = "📝 英単語の小テスト";
 export const LEAP_SESSION_SECONDS = 180;
-export const LEAP_DAILY_TARGET = 3;
 
 export function countsAsLeapDailySession(reason: string) {
   return reason === "time" || reason === "complete";

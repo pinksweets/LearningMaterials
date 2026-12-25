@@ -1,5 +1,5 @@
 import type { MaterialSubjectPanel, TestPrepItem } from "../types.js";
-import { el, app, toast, escapeAttr, escapeHtml, todayStr, addDays, syncScreenHash, subjectHash, studyUnitHash } from "../utils.js";
+import { el, app, toast, escapeAttr, escapeHtml, todayStr, syncScreenHash, subjectHash, studyUnitHash } from "../utils.js";
 import { stopTimer } from "../timer.js";
 import { appendReportingSettings } from './reporting.js';
 import { stopBossTension, stopSpeech, playAnswerSound, BGM, startYouTubeBgm, stopYouTubeBgm } from "../audio.js";
@@ -9,25 +9,26 @@ import {
   save,
   evalTitle,
   dueList,
+  starCount,
   subjectClearedCount,
   studyMaterialProgress,
   studyMaterialStatus,
-  getStudyDay,
   normalizeDailyGoal,
-  studyVolumeLevel,
-  weeklyStudySummary,
   leapSessionsOn,
   refreshWordTests,
   stagesOfSubject,
   stageLastStudied
 } from "../state.js";
-import { CARDS, QUESTIONS, STAGE_ORDER, totalQuestionCount, MATH1_PREP_SUBJECT, studyUnitList } from "../content.js";
-import { LEAP_DAILY_TARGET, LEAP_BASIC_SUBJECT } from "../leap-study.js";
+import { QUESTIONS, STAGE_ORDER, totalQuestionCount, MATH1_PREP_SUBJECT, studyUnitForStage, studyUnitList } from "../content.js";
+import { LEAP_BASIC_SUBJECT } from "../leap-study.js";
+import { icon } from '../dungeon-art.js';
 import { activeStudyMaterials, studyMaterialsHtml, materialManagerHtml, materialManagerClosedHtml, bindMaterialActions } from './materials.js';
-import { renderCollection } from "./collection.js";
 import { startReview } from "./quiz.js";
 import { startPanelHtml } from './start.js';
-import { dungeonBannerHtml, hallShelfHtml, bindDungeonBanner } from './dungeon.js';
+import { dungeonBannerHtml, hallShelfHtml, bindDungeonBanner, leaveDungeonQuestion } from './dungeon.js';
+import { activeExams } from './dungeon-study.js';
+import { bindDailyCard, dailyCardHtml } from './daily.js';
+import { bindCarry, carrySettingsHtml, carryWelcomeHtml } from './carry.js';
 import { septemberSubject } from "./september.js";
 import { september15Subject } from "./september15.js";
 
@@ -86,117 +87,37 @@ export function renderTestPrepPanel(today=todayStr()){
     }).join('')}</div></details>`;
 }
 
-export function dateParts(dateStr){
-  return dateStr.split('-').map(Number);
-}
-export function dayOfWeek(dateStr){
-  const [y,m,d]=dateParts(dateStr);
-  return new Date(y,m-1,d).getDay();
-}
-export function formatDateShort(dateStr){
-  const [,m,d]=dateParts(dateStr);
-  return m+'/'+d;
-}
-export function formatDateLong(dateStr){
-  const [,m,d]=dateParts(dateStr);
-  return m+'月'+d+'日';
-}
-export function accuracyLabel(day){
-  return day.answered ? Math.round(day.correct/day.answered*100)+'%' : '-';
-}
-export function subjectSummary(subjects: Record<string, number>){
-  const entries=Object.entries(subjects||{}).sort((a,b)=>b[1]-a[1]);
-  if(!entries.length)return "科目記録なし";
-  return entries.slice(0,3).map(([name,count])=>name+' '+count+'問').join('、');
-}
-export function studyDetailHtml(dateStr,day){
-  return `<div class="studyDetailDate">${formatDateLong(dateStr)}</div>
-    <div>回答 ${day.answered}問　正解 ${day.correct}問　正答率 ${accuracyLabel(day)}</div>
-    <div>${escapeHtml(subjectSummary(day.subjects))}</div>`;
-}
-export function renderStudyGrass(today){
-  const weeks=14;
-  const start=addDays(today,-((weeks-1)*7+dayOfWeek(today)));
-  let cells="";
-  for(let i=0;i<weeks*7;i++){
-    const date=addDays(start,i);
-    const future=date>today;
-    const day=future ? {answered:0,correct:0,subjects:{},modes:{}} : getStudyDay(date);
-    const level=studyVolumeLevel(day.answered);
-    const label=future
-      ? `${formatDateShort(date)} これから`
-      : `${formatDateShort(date)} ${day.answered}問 正答率 ${accuracyLabel(day)}`;
-    cells += `<button class="grassDay l${level}${date===today?' today selected':''}${future?' future':''}" type="button"
-        data-study-date="${date}" title="${escapeAttr(label)}" aria-label="${escapeAttr(label)}"${future?' disabled':''}></button>`;
-  }
-  return `<div class="grassWrap">
-      <div class="grassGrid" aria-label="直近14週間の学習量">${cells}</div>
-      <div class="grassLegend"><span>少</span><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>多</span></div>
-    </div>`;
-}
-export function renderStudyPanel(){
-  const today=todayStr();
-  const todayLog=getStudyDay(today);
-  const goal=normalizeDailyGoal(state.settings&&state.settings.dailyGoal);
-  const goalPct=Math.min(100,Math.round(todayLog.answered/goal*100));
-  const week=weeklyStudySummary(today);
-  const weekGoal=goal*7;
-  const weekPct=Math.min(100,Math.round(week.answered/weekGoal*100));
-  const goalButtons=DAILY_GOAL_OPTIONS.map(value=>
-    `<button class="goalChoice ${value===goal?'active':''}" type="button" data-goal="${value}">${value}問</button>`
-  ).join("");
-  return `<section class="studyPanel" aria-label="学習ログ">
-    <div class="studyPanelTop">
-      <div>
-        <div class="studyLabel">今日の目標</div>
-        <div class="studyMain">${todayLog.answered}<span>/${goal}問</span></div>
-      </div>
-      <div class="goalChoices">${goalButtons}</div>
-    </div>
-    <div class="goalBar"><i style="width:${goalPct}%"></i></div>
-    <div class="weeklyBar"><span>今週 ${week.answered}/${weekGoal}問</span><i style="width:${weekPct}%"></i></div>
-    <div class="weeklyStats">
-      <div><b>${week.answered}</b><span>回答</span></div>
-      <div><b>${week.activeDays}</b><span>学習日</span></div>
-      <div><b>${week.accuracy}%</b><span>正答率</span></div>
-    </div>
-    ${renderStudyGrass(today)}
-    <div class="studyDetail" id="studyLogDetail">${studyDetailHtml(today,todayLog)}</div>
-  </section>`;
+/* LEAPの高速周回への近道。使っている人にだけ出す。回数の目標は決めない。 */
+export function leapShortcutHtml(active: { subject: string; href: string }[]){
+  // Weekを学習中に指定しているか、直近2週間に取り組んでいれば出す。行き先は、指定したWeekか最後に開いたWeek。
+  const latest=stagesOfSubject(LEAP_BASIC_SUBJECT).reduce((best,sid)=>stageLastStudied(sid)>(best?stageLastStudied(best):0)?sid:best,'');
+  const chosen=active.find(item=>item.subject===LEAP_BASIC_SUBJECT), recent=!!latest && stageLastStudied(latest)>Date.now()-14*86400000;
+  if(!chosen && !recent)return '';
+  const today=leapSessionsOn(), href=chosen?.href || studyUnitHash(studyUnitForStage(latest).id);
+  return `<a class="leapDailyPanel" href="${escapeAttr(href)}"><strong>⚡ LEAP Basic の高速周回</strong><span>${today?`今日は ${today}回できたよ。`:'1回3分。思い出すだけの、かるい練習。'}</span></a>`;
 }
 
 /* ============================================================
-   ホーム：開いてすぐ1タップで始められる画面
-   上から「いまの迷宮の続き」→ 途中の問題・復習 → 教材ごとの迷宮 → 学習ログ・設定。
-   単元の「学習中にする／完了にする」は任意の整理機能として下に置く。
+   ホーム：開いたら1問目がもう出ている画面
+   上から「今日の3問」→ いまの迷宮の続き → 途中の問題・復習 → 学習中に指定した単元 → 迷宮の一覧・設定。
+   すぐに使わないもの（一覧・設定・単元の整理）は、たたんで下に置く。
 ============================================================ */
 export function renderHome(options: { manageMaterials?: boolean; completedMaterials?: boolean; search?: string; openSubjects?: string[] }={}){
+  leaveDungeonQuestion();
   syncScreenHash('#home');
   stopTimer(); // ホームに戻る全経路でタイマーを確実に止める（防御的）
   stopBossTension();
   stopSpeech();
   refreshWordTests();
   if(!state.title)evalTitle();   // 初回は現在の称号を確定
-  const settingsOpen=!!document.querySelector<HTMLDetailsElement>('.homeSettings')?.open;
+  // 描きなおしても、開いていた欄は開いたままにする。
+  const opened=new Set([...document.querySelectorAll<HTMLDetailsElement>('.homeFold')].filter(fold=>fold.open).map(fold=>fold.id));
   const activeMaterials=activeStudyMaterials();
 
   const today=todayStr();
-  const dueN=dueList().length;
-
-  const collBtn = `<button class="btn secondary" id="collBtn">📖 学習図鑑（${state.cards.size}/${CARDS.length}）</button>`;
-
-  const badgesHtml = state.badges.size
-    ? `<div class="badges">${[...state.badges].map(b=>`<div class="badge">🏅 ${b}</div>`).join("")}</div>` : "";
-  const studyPanelHtml = renderStudyPanel();
-  const leapToday=leapSessionsOn();
-  const leapComplete=leapToday>=LEAP_DAILY_TARGET;
-  // LEAPの日課は、Weekを学習中に指定しているか、直近2週間に取り組んでいれば出す。
-  const leapRecent=stagesOfSubject(LEAP_BASIC_SUBJECT).some(sid=>stageLastStudied(sid)>Date.now()-14*86400000);
-  const leapGoalHtml=activeMaterials.some(item=>item.subject===LEAP_BASIC_SUBJECT) || leapRecent?`<section class="leapDailyPanel" aria-label="LEAP Basic 今日の高速周回ノルマ">
-    <div class="leapDailyTop"><div><strong>⚡ LEAP Basic 3分×3</strong><span>毎日短時間で、思い出す練習を積もう</span></div><b>${Math.min(leapToday,LEAP_DAILY_TARGET)}/${LEAP_DAILY_TARGET}回</b></div>
-    <div class="leapDailyBar"><i style="width:${Math.min(100,Math.round(leapToday/LEAP_DAILY_TARGET*100))}%"></i></div>
-    <div class="leapDailyMessage">${leapComplete?'🎊 今日の3回達成！すごい継続力だね。':'LEAP Basicの教科ホームで、Weekごとの「⚡ 高速」から始められるよ。'}</div>
-  </section>`:'';
+  const dueN=dueList().length, stars=starCount();
+  // テストが近いときは、その迷宮がすぐ見えるように、一覧を開いておく。
+  const foldAttr=(id: string,open=false)=>`class="homeFold" id="${id}"${open || opened.has(id)?' open':''}`;
 
   // 追加機能：眠気対策の設定トグル（タイムアタック／記述モード／サウンド）
   const ta = !!(state.settings&&state.settings.timeAttack);
@@ -221,42 +142,32 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
       </div>
     </div>`;
 
-  const todayLog=getStudyDay(today);
   const goal=normalizeDailyGoal(state.settings&&state.settings.dailyGoal);
+  const goalHtml=`<div class="goalRow"><span>1日に何問解いたら、宝箱を開ける？</span><div class="goalChoices">${DAILY_GOAL_OPTIONS.map(value=>
+    `<button class="goalChoice ${value===goal?'active':''}" type="button" data-goal="${value}" aria-pressed="${value===goal}">${value}問</button>`).join('')}</div></div>`;
   app().innerHTML = "";
   app().appendChild(el(`<div class="homeScreen">
     <header class="homeHead">
-      <h1>🏰 学習クエスト</h1>
-      <div class="homeHud">
-        <span class="titleBadge">🎖 ${state.title}</span>
-        <span class="chip"><span class="fire">🔥</span> 連続 <span class="em">${state.streak}</span>日</span>
-        <span class="chip">今日 <span class="em">${todayLog.answered}</span>/${goal}問</span>
-      </div>
+      <h1>学習クエスト</h1>
+      <a class="homeStars" href="#/sky">${icon('star',1.5)}${stars?`<b>${stars}</b>`:''}<span>星の記録</span></a>
     </header>
+    ${dailyCardHtml(today)}
+    ${carryWelcomeHtml()}
     ${dungeonBannerHtml(today)}
     ${startPanelHtml(dueN)}
     ${activeMaterials.length?studyMaterialsHtml(today):''}
-    ${hallShelfHtml(today)}
-    <div class="card homeStats">
-      <div class="hud">
-        <span class="chip">合計スコア <span class="em">${state.totalScore}</span></span>
-        <span class="chip"><span class="fire">🔥</span> 連続 <span class="em">${state.streak}</span>日</span>
-        <span class="chip">バッジ <span class="em">${state.badges.size}</span></span>
-      </div>
-      <div class="muted">まちがえた問題は「今日の復習」でちょうどよいタイミングにまた出るから大丈夫！</div>
-      ${studyPanelHtml}
-      ${leapGoalHtml}
-      ${collBtn}
-      ${badgesHtml}
-      <details class="homeSettings"${settingsOpen?' open':''}><summary>⚙️ 学習の設定</summary>${settingsHtml}${bgmHtml}</details>
-      <div class="sub homeAbout">高校の教科と英単語｜解説つきの全${totalQuestionCount()}問</div>
-    </div>
+    ${leapShortcutHtml(activeMaterials)}
+    <details ${foldAttr('hallFold',activeExams(today).length>0)}><summary>${icon('map',1.5)}ほかの迷宮をえらぶ<small>ふだんの学習・テスト対策</small></summary>${hallShelfHtml(today)}</details>
+    <details ${foldAttr('settingsFold')}><summary>${icon('menu',1.5)}設定</summary><div class="homeSettings" id="homeSettings">${settingsHtml}${goalHtml}${bgmHtml}${carrySettingsHtml()}
+      <p class="muted">高校の教科と英単語｜解説つきの全${totalQuestionCount()}問</p></div></details>
     ${options.manageMaterials?materialManagerHtml(today,true,!!options.completedMaterials,options):materialManagerClosedHtml()}
   </div>`));
   const closedManager=options.manageMaterials?null:(document.getElementById('materialManager') as HTMLDetailsElement | null);
   if(closedManager)closedManager.addEventListener('toggle',()=>{if(closedManager.open)renderHome({manageMaterials:true});});
 
-  appendReportingSettings();
+  appendReportingSettings(document.getElementById('homeSettings') || app());
+  bindDailyCard(()=>renderHome());
+  bindCarry(()=>renderHome());
   bindDungeonBanner();
   bindMaterialActions(({id,status})=>{
     const completedMaterials=!!(document.getElementById('completedMaterials') as HTMLDetailsElement | null)?.open;
@@ -276,22 +187,11 @@ export function renderHome(options: { manageMaterials?: boolean; completedMateri
   });
   const rb=document.getElementById('reviewBtn');
   if(rb) rb.addEventListener('click',startReview);
-  const cb=document.getElementById('collBtn');
-  if(cb) cb.addEventListener('click',renderCollection);
   document.querySelectorAll<HTMLElement>('[data-goal]').forEach(btn=>{
     btn.addEventListener('click',()=>{
       state.settings.dailyGoal=normalizeDailyGoal(btn.dataset.goal);
       save();
       renderHome();
-    });
-  });
-  document.querySelectorAll<HTMLElement>('[data-study-date]').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      const date=btn.dataset.studyDate;
-      document.querySelectorAll('.grassDay.selected').forEach(node=>node.classList.remove('selected'));
-      btn.classList.add('selected');
-      const detail=document.getElementById('studyLogDetail');
-      if(detail)detail.innerHTML=studyDetailHtml(date,getStudyDay(date));
     });
   });
 

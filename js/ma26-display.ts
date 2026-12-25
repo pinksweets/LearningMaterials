@@ -1,5 +1,8 @@
+import { figureHtml, isFigure } from './figures.js';
+
 // 数学A対策の問題条件だけを描く模式図。解答値は含めない。
 export function mathADiagram(spec){
+  if(isFigure(spec))return figureHtml(spec);
   if(spec?.kind==='geometry')return geometryDiagram(spec);
   if(!spec || !['internal','external','parallel','inner','outer','circum','right'].includes(spec.kind))return '';
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

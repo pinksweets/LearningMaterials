@@ -21,7 +21,7 @@ import { startStage, startBoss, resumePanel } from "./quiz.js";
 import { startLeapSpeed } from "./leap.js";
 import { renderLesson } from "./lesson.js";
 import { hasLesson } from "../lesson.js";
-import { LEAP_BASIC_SUBJECT, LEAP_DAILY_TARGET } from "../leap-study.js";
+import { LEAP_BASIC_SUBJECT } from "../leap-study.js";
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
 import { subjectHash, studyUnitHash } from '../utils.js';
@@ -112,10 +112,7 @@ export function renderSubjectHome(subject,unitId=''){
   const leapIntro = subject===LEAP_BASIC_SUBJECT
     ? `<div class="leapSpeedIntro"><strong>⚡ 3分高速周回</strong><span>英単語を見て思い出す→答えを表示→わかった/あやしい。各Weekの「⚡ 高速」から始めよう。</span></div>` : '';
   const leapDailyHtml = subject===LEAP_BASIC_SUBJECT
-    ? (()=>{
-        const today=Math.min(leapSessionsOn(),LEAP_DAILY_TARGET);
-        return `<div class="leapSubjectDaily" aria-label="LEAP Basic 今日の高速周回進捗"><strong>今日の高速周回：${today}/${LEAP_DAILY_TARGET}回</strong><span>1回＝時間切れまたは全件完了。途中終了は今日の回数に加算されません。</span></div>`;
-      })() : '';
+    ? `<div class="leapSubjectDaily" aria-label="LEAP Basic 今日の高速周回"><strong>今日の高速周回：${leapSessionsOn()}回</strong><span>時間切れか、全部の単語を終えると1回。途中でやめても大丈夫。</span></div>` : '';
 
   app().innerHTML = "";
   app().appendChild(el(`<div>

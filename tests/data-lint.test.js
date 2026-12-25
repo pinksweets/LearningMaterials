@@ -41,6 +41,10 @@ test("units: questions は非空配列。各問題は type が既知の8種、ex
   }
 });
 
+test("units: 問題データはJSONにしても失われる所がない（学習履歴のdigestと、改修時の突合で使う）", () => {
+  for (const u of units) assert.deepEqual(JSON.parse(JSON.stringify(u.questions)), u.questions, `単元 "${u.id}" に undefined などがある`);
+});
+
 test("units: 問題タイプ別の形状（yon/ana=choices+a範囲内, maru=boolean, kumi=pairs, nenpyo=items年昇順, suji=文字列配列, fill=blanks/a同長, junban=steps+aは順列）", () => {
   for (const u of units) {
     u.questions.forEach((q, idx) => {
@@ -122,9 +126,9 @@ test("units: q.card（文字列 or 配列）と単元 cards の id が CARD_BY_I
   }
 });
 
-test("合計件数の固定スナップショット（単元811・問題11539・カード93）— 意図的な増減ならこの数値を更新すること", () => {
-  assert.equal(units.length, 811, "単元数が想定と異なる");
+test("合計件数の固定スナップショット（単元856・問題11989・カード93）— 意図的な増減ならこの数値を更新すること", () => {
+  assert.equal(units.length, 856, "単元数が想定と異なる");
   const totalQuestions = units.reduce((n, u) => n + u.questions.length, 0);
-  assert.equal(totalQuestions, 11539, "問題総数が想定と異なる");
+  assert.equal(totalQuestions, 11989, "問題総数が想定と異なる");
   assert.equal(Object.keys(CARD_BY_ID).length, 93, "カード総数（重複除去後）が想定と異なる");
 });
