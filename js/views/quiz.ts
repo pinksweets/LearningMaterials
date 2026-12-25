@@ -25,7 +25,7 @@ import { mathADiagram } from '../ma26-display.js';
 import { bioDiagram } from '../bio-display.js';
 import { isMockExam, examTotal, examAward, examNumericMatch } from '../mock-exam.js';
 import { mountLessonActivities } from '../quadratic-study.js';
-import { explainHtml, isRich, isUntimed, noteOf } from '../feedback.js';
+import { explainHtml, hintLineHtml, isRich, isUntimed, noteOf } from '../feedback.js';
 import { richText } from '../rich-text.js';
 
 /* ============================================================
@@ -246,7 +246,7 @@ export function renderQuestion(){
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
   const {hint,lead}=noteOf(q);
   const hintHtml = hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
-    <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
+    <div class="hintLine" id="hintText" style="display:none"></div>` : "";
 
   body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${lead?`<span class="qlead">${escapeHtml(lead)}</span>`:''}${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
   const subject=QUESTIONS[sourceSid]?displaySubjectForStage(sourceSid):null;
@@ -311,8 +311,7 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    if(isRich(q))ht.innerHTML=(dungeon?'':'💡 ')+richText(hint);
-    else ht.textContent=(dungeon?'':'💡 ')+hint;
+    ht.innerHTML=(dungeon?'':'💡 ')+hintLineHtml(q);
     ht.style.display='block';
     hintBtn.disabled=true;
   });

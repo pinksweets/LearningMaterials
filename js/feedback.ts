@@ -23,6 +23,8 @@ export function noteOf(q: ActiveQuestion): StudyNote {
   const byChoice=q.choices && !q.forceInput && miss && typeof miss==='object' && !Array.isArray(miss)?q.choices.map(choice=>miss[choice] ?? null):miss;
   return {miss:byChoice,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint,exp:extra.exp,after:q.after ?? extra.after,lead:extra.lead,also:extra.also};
 }
+/* ヒントの文。あとから足したヒントと、新しい形の問題のヒントは、分数や太字を使った表示にする。 */
+export function hintLineHtml(q: ActiveQuestion){return (isRich(q) || STUMBLES[q._key]?.hint?richText:escapeHtml)(noteOf(q).hint || '');}
 /* まとめのひとこと。あとから足した問題は、そちらのまとめを使う。 */
 function summaryHtml(q: ActiveQuestion){
   const {exp}=noteOf(q);

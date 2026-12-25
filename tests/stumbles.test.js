@@ -9,7 +9,7 @@ import { isAnswerMatch } from '../_site/js/answers.js';
 import { isTypedCorrect, orderChips } from '../_site/js/views/quiz.js';
 import { MATH1_CHAPTERS } from '../_site/js/content.js';
 import { figureHtml, isFigure } from '../_site/js/figures.js';
-import { explainHtml, isUntimed, noteOf, pitfallsHtml, stumbleText } from '../_site/js/feedback.js';
+import { explainHtml, hintLineHtml, isRich, isUntimed, noteOf, pitfallsHtml, stumbleText } from '../_site/js/feedback.js';
 import { evaluate, numericClaims } from './helpers/arithmetic.js';
 
 const byId=new Map(units.map(unit=>[unit.id,unit]));
@@ -185,4 +185,23 @@ test('約分できる分数で正解したときは、約分した形も伝え�
   assert.match(right('mak8-7',['9/36']),/約分すると <math[\s\S]*だよ。テストでは、約分した形で書こう。/);
   assert.match(right('mak8-9',['45','24','24／45']),/約分すると/);
   for(const [key,inputs] of [['mak8-7',['1/4']],['mak8-7',['0.25']],['mak8-9',['45','24','8/15']],['mak8-5',['10','3','3/10']]])assert.doesNotMatch(right(key,inputs),/約分すると/);
+});
+test('ヒント：太字や分数の印を、文字のまま見せない',()=>{
+  assert.match(hintLineHtml(question('tr2-7')),/<strong>よび名<\/strong>/);
+  assert.match(hintLineHtml(question('qi3-1')),/x＝<math>/);
+  assert.equal(hintLineHtml({...question('m1s1-0'),hint:'a < b'}),'a &lt; b','もとからあるヒントは、文字として見せる');
+  for(const unit of units)unit.questions.forEach((_,index)=>assert.doesNotMatch(hintLineHtml(question(`${unit.id}-${index}`)),/\*\*|undefined/,`${unit.id}-${index}`));
+});
+/* 答えと同じ数が、べつの意味で出てくるだけのヒント。 */
+const SAME_NUMBER_ONLY=new Set(['mak23-3','mak24-3','mak27-9','mak29-1','mak29-2','mak30-8']);
+test('ヒント：数で答える問題の答えを、先に言わない',()=>{
+  const plain=text=>String(text).normalize('NFKC').replace(/−/g,'-');
+  const has=(text,value)=>new RegExp(`(^|[^0-9A-Za-z.])${value.replace(/[^0-9A-Za-z]/g,'\\$&')}(?![0-9A-Za-z.])`).test(text);
+  const told=units.flatMap(unit=>unit.questions.map((_,index)=>question(`${unit.id}-${index}`)))
+    .filter(q=>(q.type==='suji' || q.type==='fill') && (isRich(q) || stumbles[q._key]?.hint) && noteOf(q).hint)
+    .filter(q=>{
+      const hint=plain(noteOf(q).hint), asked=plain([q.q,...(q.blanks || [])].join(' '));
+      return q.a.map(plain).some(value=>has(hint,value) && !has(asked,value));
+    }).map(q=>q._key).filter(key=>!SAME_NUMBER_ONLY.has(key));
+  assert.deepEqual(told,[]);
 });
