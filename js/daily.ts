@@ -14,8 +14,8 @@ export const DAILY_LANES=[
   {id:'mathA',name:'数学A',halls:['subject:📐 数学A']},
   {id:'english',name:'英語',halls:['subject:🇬🇧 総合英語 Harmony','subject:📘 LEAP Basic 必携英単語']}
 ];
-/* 出す理由。again＝前の日までにまちがえた／review＝復習の日が来た／next＝つぎの新しい問題／spare＝もう一度の確かめ。 */
-export type DailyWhy='again' | 'review' | 'next' | 'spare';
+/* 出す理由。again＝前の日までにまちがえた／review＝復習の日が来た／base＝いまの単元がむずかしいときの、土台の単元／next＝つぎの新しい問題／spare＝もう一度の確かめ。 */
+export type DailyWhy='again' | 'review' | 'base' | 'next' | 'spare';
 export type DailyPool=Record<DailyWhy, string[]>;
 export interface DailyItem { key: string; lane: string; why: DailyWhy }
 export interface DailySave {
@@ -60,14 +60,15 @@ export function arrangeDaily<T extends { effort: number; tap: boolean }>(items: 
 }
 /* どの種類から先に探すか。教科ごと・日ごとにずらすので、まちがえた問題には3日ほど間をあけてもう一度会う。
    復習ばかりだと進んだ感じがしないので、出すものがなければ新しい問題へ進む（4〜6割が新しい問題になる）。
+   base（いまの単元が続けてむずかしいときだけある）は、その単元のつづきや、まちがえた問題より先にする。
    gentle＝休み明けや、うまくいっていないとき。前にできた問題 → まちがえた問題 → 新しい問題を、1問ずつにする。
    picked＝その日の3問に、もう選んだ種類。 */
 export function whyOrder(turn: number,gentle=false,picked: DailyWhy[]=[]): DailyWhy[] {
   if(gentle){
-    if(!picked.some(why=>why==='review' || why==='spare'))return ['review','spare','next','again'];
-    return picked.includes('again')?['next','review','again','spare']:['again','next','review','spare'];
+    if(!picked.some(why=>why==='review' || why==='spare'))return ['review','spare','base','next','again'];
+    return picked.includes('again')?['base','next','review','again','spare']:['base','again','next','review','spare'];
   }
-  return ([['again','next','review','spare'],['next','review','again','spare'],['review','next','again','spare']] as DailyWhy[][])[((turn%3)+3)%3];
+  return ([['base','again','next','review','spare'],['base','next','review','again','spare'],['review','base','next','again','spare']] as DailyWhy[][])[((turn%3)+3)%3];
 }
 /* 4日以上あいたとき、はじめてのとき、最近の正解が半分に届かないときは、やさしめにする。 */
 export function needsGentle(today: string,days: { date: string; answered: number; correct: number }[]){
@@ -89,7 +90,7 @@ export function takeKey(pool: DailyPool,order: DailyWhy[],used: Set<string>,skip
 export function normalizeDaily(raw: unknown): DailySave | null {
   const d=raw as Partial<DailySave> | null, keys=(list: unknown)=>Array.isArray(list)?list.filter(key=>typeof key==='string').slice(-60) as string[]:[];
   if(!d || typeof d!=='object' || !isDate(d.date) || !Array.isArray(d.items) || !d.items.length || d.items.length>DAILY_COUNT)return null;
-  if(d.items.some(item=>typeof item?.key!=='string' || !['again','review','next','spare'].includes(item.why)))return null;
+  if(d.items.some(item=>typeof item?.key!=='string' || !['again','review','base','next','spare'].includes(item.why)))return null;
   const count=(value: unknown)=>Number.isInteger(value) && (value as number)>0?value as number:0;
   return {date:d.date,round:count(d.round),lane:DAILY_LANES.some(lane=>lane.id===d.lane)?d.lane:'',items:d.items.map(item=>({key:item.key,lane:String(item.lane||''),why:item.why})),
     session:d.session && typeof d.session==='object'?d.session:null,closed:d.closed===true,sent:{answered:count(d.sent?.answered),correct:count(d.sent?.correct)},

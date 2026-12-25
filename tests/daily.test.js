@@ -2,13 +2,13 @@
 import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { DAILY_COUNT, DAILY_LANES, arrangeDaily, canAskDaily, dayNumber, effort, isTapQuestion, needsGentle, normalizeDaily, takeKey, whyOrder } from '../_site/js/daily.js';
-import { DEFAULT_SETTINGS, REVIEW_SIZE, SAVE_KEY, load, normalizeWins, save, starCount, state, updateQStat } from '../_site/js/state.js';
+import { DEFAULT_SETTINGS, REVIEW_SIZE, SAVE_KEY, isStruggling, load, normalizeWins, save, stageLastStudied, starCount, state, updateQStat } from '../_site/js/state.js';
 import { QUESTIONS } from '../_site/js/content.js';
 import { questionFromKey, restoreSession, snapshotSession } from '../_site/js/session.js';
 import { NAV, addDays, parseRoute, todayStr } from '../_site/js/utils.js';
 import { REPORTING, configureReporting, pendingReports } from '../_site/js/reporting.js';
 import { stopTimer } from '../_site/js/timer.js';
-import { buildDaily, checkDay, closeDaily, currentDaily, dailyCardHtml, dailyGreeting, drillDaily, moreDaily, openDaily, renderDaily, reportDaily, restDaily, restDays, swapDaily, todaysDaily } from '../_site/js/views/daily.js';
+import { buildDaily, checkDay, closeDaily, currentDaily, dailyCardHtml, dailyGreeting, drillDaily, groundOf, moreDaily, openDaily, renderDaily, reportDaily, restDaily, restDays, swapDaily, todaysDaily } from '../_site/js/views/daily.js';
 import { finishQuestion, renderQuestion, reviewSet, startReview, startStage } from '../_site/js/views/quiz.js';
 import { renderHome } from '../_site/js/views/home.js';
 import { renderSky } from '../_site/js/views/sky.js';
@@ -67,6 +67,7 @@ test('どの教科・どの単元から始めても3問そろい、文章を打�
       if(item.why==='again')assert.ok(before.box===0 && before.due<today,item.key);
       if(item.why==='review')assert.ok(before.box>0 && before.due<=today,item.key);
       if(item.why==='next')assert.ok(!before?.seen,item.key);
+      if(item.why==='base')assert.ok(!before?.seen || (before.box===0 && before.due<today),item.key);
       if(item.why==='again')missed++;
       updateQStat(item.key,!wrong);
     });
@@ -115,7 +116,7 @@ test('一度もまちがえていない問題は、1週間たってから戻す�
   assert.equal(checkDay({seen:1,correct:1,box:1}),undefined,'日付のない記録でも止まらない');
 });
 
-test('4日以上休んだあとと、うまくいっていないときは、選ぶだけの問題にして、前にできた問題から始める',()=>{
+test('3日以上休んだあとと、うまくいっていないときは、前にできた問題から始める。選べる問題があれば、それを先にする',()=>{
   const day=(date,answered,correct)=>({date,answered,correct}), today='2026-12-25';
   assert.equal(needsGentle(today,[]),true,'はじめて');
   assert.equal(needsGentle(today,[day('2026-12-24',3,3)]),false);
@@ -123,9 +124,11 @@ test('4日以上休んだあとと、うまくいっていないときは、選�
   assert.equal(needsGentle(today,[day('2026-12-21',3,3)]),true,'3日休んだ');
   assert.equal(needsGentle(today,[day('2026-12-23',3,0),day('2026-12-24',3,1)]),true,'正解が半分に届かない');
   assert.equal(needsGentle(today,[day('2026-12-23',3,3),day('2026-12-24',3,1),day('2026-12-01',9,0)]),false,'見るのは最近の2日');
+  // base は、いまの単元が続けてむずかしいときだけ中身がある。
+  const usual=picked=>whyOrder(5,true,picked).find(why=>why!=='base');
   assert.equal(whyOrder(5,true)[0],'review');
-  assert.equal(whyOrder(5,true,['review'])[0],'again','2問目は、前にまちがえた問題');
-  assert.equal(whyOrder(5,true,['review','again'])[0],'next','3問目は、新しい問題');
+  assert.equal(usual(['review']),'again','2問目は、前にまちがえた問題');
+  assert.equal(usual(['review','again']),'next','3問目は、新しい問題');
   // 10日休んで、数学Ⅰに「前にできた問題」と「まちがえた問題」が両方ある。
   studied('2026-12-14');
   state.qStats['m1s1-0']={seen:1,correct:1,box:1,due:'2026-12-15'};
@@ -190,6 +193,76 @@ test('テストの7日前からは、その範囲だけから3問とも出す。
   assert.ok(buildDaily(today,0,'english').items.every(item=>item.lane==='english'));
   state.testDates={'group:mafs1':addDays(today,8)};
   assert.ok(buildDaily(today).items.every(item=>item.lane!=='test'),'8日前は、いつもの3教科');
+});
+
+/* ---------- 続けてむずかしいとき ---------- */
+/* その日に、単元のまだの問題へ順に答える（正誤の配列）。 */
+function tried(date,sid,...answers){
+  on(date);
+  const left=QUESTIONS[sid].data.map((_,index)=>sid+'-'+index).filter(key=>!state.qStats[key]);
+  answers.forEach((correct,index)=>updateQStat(left[index],correct));
+}
+test('続けてむずかしい単元があると、土台の単元から出す。土台が3つできたら元の単元にもどり、またまちがえたら土台のつづき',()=>{
+  tried('2026-12-10','mak8',false,true,false,false);
+  state.stageLastAt.mak8=Date.now();state.qStats['mak1-0']={seen:1,correct:1,box:1,due:'2026-12-02'};
+  assert.ok(isStruggling('mak8'));
+  const mathA=date=>{on(date);studied(addDays(date,-1),3,3);return buildDaily(date).items.find(item=>item.lane==='mathA');};
+  const days=['2026-12-11','2026-12-12','2026-12-13'];
+  assert.equal(groundOf('mak8'),'mak2');
+  assert.deepEqual(days.map(date=>mathA(date).why).sort(),['base','base','review'],'3日に1日は、前にできた問題');
+  assert.ok(days.map(mathA).filter(item=>item.why==='base').every(item=>item.key.startsWith('mak2-')));
+  tried('2026-12-11','mak2',true);tried('2026-12-12','mak2',false);tried('2026-12-13','mak2',true);
+  assert.equal(groundOf('mak8'),'mak2','まだ2つ');
+  tried('2026-12-14','mak2',true);
+  assert.equal(groundOf('mak8'),'','3つできたので、元の単元にもどる');
+  assert.ok(['2026-12-15','2026-12-16','2026-12-17'].map(mathA).every(item=>item.why!=='base'));
+  tried('2026-12-17','mak8',false);
+  assert.equal(groundOf('mak8'),'mak2','またまちがえたら、同じ土台のつづき');
+  // その土台が固まったら、つぎの土台。ほかの教材の単元でも出せる（数学Aの土台が、数学Ⅰの「中学のあなうめ」にある）。
+  tried('2026-12-18','mak2',true,true,true);tried('2026-12-19','mak8',false);
+  assert.equal(groundOf('mak8'),'mz3');
+  const next=['2026-12-20','2026-12-21','2026-12-22'].map(mathA).filter(item=>item.why==='base');
+  assert.ok(next.length===2 && next.every(item=>item.key.startsWith('mz3-') && item.lane==='mathA'));
+  // できるようになった単元には、土台を出さない。
+  on('2026-12-23');QUESTIONS.mak8.data.forEach((_,index)=>updateQStat('mak8-'+index,true));
+  assert.equal(groundOf('mak8'),'');
+});
+
+test('土台もむずかしければ、さらに手前の土台へ。出せる問題が全部できた土台は、終わったものとして次へ進む',()=>{
+  tried('2026-12-10','njz7',false,false,false,true);
+  assert.equal(groundOf('njz7'),'njz6');
+  tried('2026-12-11','njz6',false,true,false,false);
+  assert.equal(groundOf('njz7'),'njz5');
+  tried('2026-12-12','njz5',true,true,true);
+  assert.equal(groundOf('njz7'),'njz6','手前ができたら、1つずつ帰ってくる');
+  // 英語の「動詞の形」は、10問のうち半分が英文を打つ問題。出せる5問が全部できたら、つぎの土台を見る。
+  tried('2026-12-10','eh1',false,false,false,true);
+  assert.equal(groundOf('eh1'),'eg8');
+  QUESTIONS.eg8.data.forEach((q,index)=>{if(canAskDaily(q))state.qStats['eg8-'+index]={seen:1,correct:1,box:1,due:'2026-12-06'};});
+  assert.equal(groundOf('eh1'),'ew2');
+  assert.equal(groundOf(''),'');
+});
+
+test('土台の問題には理由をそえ、答えても「つづき」の位置は動かない。続けてむずかしい単元の問題は、1問目にしない',()=>{
+  const today='2026-12-25';
+  tried('2026-12-24','mak8',false,false,false,false);
+  state.stageLastAt.mak8=Date.now();on(today);studied('2026-12-24',4,4);
+  moreDaily('mathA');
+  const base=currentDaily().items.find(item=>item.why==='base');
+  assert.ok(base.key.startsWith('mak2-'));
+  assert.notEqual(currentDaily().items[0].key.split('-')[0],'mak8');
+  openDaily();
+  while(state.cur.list[state.cur.i]._key!==base.key){answer(true);view.click('nextBtn');}
+  assert.match(view.screen.innerHTML,/土台をたしかめる問題/);
+  answer(true);
+  assert.equal(stageLastStudied('mak2'),0);
+  assert.ok(stageLastStudied('mak8')>0);
+  closeDaily();
+  assert.match(view.screen.innerHTML,/土台の問題が、1つできた。/);
+  // テストの前は、その範囲だけ。
+  state.testDates={'group:mafs1':addDays(today,3)};
+  tried(today,'mafs1',false,false,false,false);
+  assert.ok(buildDaily(addDays(today,1)).items.every(item=>item.lane==='test' && item.key.startsWith('mafs')));
 });
 
 /* ---------- 画面の流れ ---------- */
@@ -318,14 +391,14 @@ test('休んでも星は減らない。何日休んだか・いくつたまっ�
 
 test('「この1問をかえる」は何度でも別の問題になり、教科をしぼることも戻すこともできる',()=>{
   renderHome();
-  const seen=new Set([currentDaily().items[0].key]), lane=currentDaily().items[0].lane;
-  for(let i=0;i<12;i++){
-    assert.equal(swapDaily(),true);
-    const item=currentDaily().items[0];
-    assert.equal(item.lane,lane);assert.ok(isTapQuestion(questionFromKey(item.key)));
-    seen.add(item.key);
-  }
-  assert.ok(seen.size>=10,'同じ問題の行ったり来たりにならない');
+  const shown=[currentDaily().items[0]], unit=item=>item.key.split('-')[0], isTap=item=>isTapQuestion(questionFromKey(item.key));
+  for(let i=0;i<12;i++){assert.equal(swapDaily(),true);shown.push(currentDaily().items[0]);}
+  assert.equal(new Set(shown.map(item=>item.key)).size,13,'同じ問題の行ったり来たりにならない');
+  assert.ok(shown.every(item=>item.lane===shown[0].lane));
+  // 同じ単元の選ぶだけの問題 → 同じ単元の数字で答える問題 → 次の単元、の順。先の単元へとびこさない。
+  const first=shown.filter(item=>unit(item)===unit(shown[0]));
+  assert.ok(first.length>=5 && shown.slice(0,first.length).every((item,index)=>item===first[index]));
+  assert.ok(isTap(shown[0]) && first.every((item,index)=>!index || isTap(first[index-1]) || !isTap(item)));
   moreDaily('mathA');
   assert.ok(currentDaily().items.every(item=>item.lane==='mathA'));
   assert.equal(currentDaily().round,0,'まだ答えていなければ、入れかえるだけ');

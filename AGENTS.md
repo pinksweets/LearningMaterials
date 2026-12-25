@@ -65,7 +65,7 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 - **増えるものだけを見せる**：星・できるようになった問題・解けたことのある問題の数は、減らない数え方にする。
 - **選ばせない・設定させない**：開いた時点で1問目が出ていること。取りかえ・しぼりこみは、したい人だけが開く場所に置く。
 
-`js/daily.ts`（選び方の規則。DOM・state に依存しない）／`js/views/daily.ts`（候補集めと画面）。`state.daily` に1日1セットを保存し、`currentDaily()` / `todaysDaily()` を通して読む（形の検証は `normalizeDaily()`、合わなければ選びなおす）。問題の描画・採点は `quiz.ts` を `mode:'daily'` のセッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。締めの画面の「もう一度」（`c.drill`）は練習なので、成績・星・実績に入れない。いろいろな単元の問題がまざるモードを足すときは `mixesStages()`（`js/session.ts`）に加える。学習実績は `reportDaily()` が `mode:'review'`・`stage:'daily'` で、前に送った分との差だけを送る。
+`js/daily.ts`（選び方の規則。DOM・state に依存しない）／`js/views/daily.ts`（候補集めと画面）。いまの単元が続けてむずかしいときは、`groundOf()` が選ぶ土台の単元から出す（`why:'base'`。教材の「つづき」の位置は動かさない）。先の単元へとびこして問題を出さない。`state.daily` に1日1セットを保存し、`currentDaily()` / `todaysDaily()` を通して読む（形の検証は `normalizeDaily()`、合わなければ選びなおす）。問題の描画・採点は `quiz.ts` を `mode:'daily'` のセッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。締めの画面の「もう一度」（`c.drill`）は練習なので、成績・星・実績に入れない。いろいろな単元の問題がまざるモードを足すときは `mixesStages()`（`js/session.ts`）に加える。学習実績は `reportDaily()` が `mode:'review'`・`stage:'daily'` で、前に送った分との差だけを送る。
 
 タブレットでは、閉じずに翌日また開くことが多い。日付が変わって戻ってきたら `refreshForNewDay()`（`js/main.ts`）がその日の画面に描きなおし、答えている途中のセットだけはそのまま残す。日付で中身が変わる画面を足したら、ここにも加える。
 
