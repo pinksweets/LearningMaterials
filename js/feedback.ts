@@ -23,6 +23,8 @@ export function noteOf(q: ActiveQuestion): StudyNote {
   const byChoice=q.choices && !q.forceInput && miss && typeof miss==='object' && !Array.isArray(miss)?q.choices.map(choice=>miss[choice] ?? null):miss;
   return {miss:byChoice,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint,exp:extra.exp,after:q.after ?? extra.after,lead:extra.lead,also:extra.also};
 }
+/* ヒントの文。あとから足したヒントと、新しい形の問題のヒントは、分数や太字を使った表示にする。 */
+export function hintLineHtml(q: ActiveQuestion){return (isRich(q) || STUMBLES[q._key]?.hint?richText:escapeHtml)(noteOf(q).hint || '');}
 /* まとめのひとこと。あとから足した問題は、そちらのまとめを使う。 */
 function summaryHtml(q: ActiveQuestion){
   const {exp}=noteOf(q);
@@ -137,10 +139,18 @@ export function stepsHtml(q: ActiveQuestion){
   const steps=solutionHtml(q);
   return steps+(!steps || isRich(q) || noteOf(q).exp!==undefined?summaryHtml(q):'');
 }
+/* 約分できる分数のまま正解したときの、ひとこと。数としては正しいが、テストでは約分まで求められることが多い。 */
+function reduceTip(q: ActiveQuestion,inputs: string[]){
+  if(q.type!=='suji' && q.type!=='fill')return '';
+  const common=(a: number,b: number): number=>b?common(b,a%b):a;
+  const index=inputs.findIndex(input=>{const found=/^\D?(\d+)\/(\d+)$/.exec(input.normalize('NFKC').replace(/\s/g,''));return !!found && common(Number(found[1]),Number(found[2]))>1;});
+  const right=index<0?'':String(q.type==='fill'?q.a[index]:q.a[0]);
+  return /^-?\d+(\/\d+)?$/.test(right)?`<p class="fbTip">約分すると ${richText(showMinus(right))} だよ。テストでは、約分した形で書こう。</p>`:'';
+}
 /* 答え合わせの説明ひとまとまり。まちがえたときは、つまずき → 解き方 → まとめ → 正解 の順。 */
 export function explainHtml(q: ActiveQuestion,answer: Answer,inputs: string[]=[],order: number[] | null=null){
   const steps=solutionHtml(q);
-  if(answer.correct)return summaryHtml(q)+(steps?`<details class="fbSteps"><summary>解き方を一行ずつ見る</summary>${steps}</details>`:'')+afterFigureHtml(q);
+  if(answer.correct)return summaryHtml(q)+reduceTip(q,inputs)+(steps?`<details class="fbSteps"><summary>解き方を一行ずつ見る</summary>${steps}</details>`:'')+afterFigureHtml(q);
   const show=showAnswer(q);
   const right=q.type==='junban'?steps?'':`<p class="fbAnswer">正しい順</p><ol class="solSteps">${q.a.map(index=>`<li>${show(q.steps[index])}</li>`).join('')}</ol>`
     :answer.correctText?`<p class="fbAnswer">正解：${show(q.type==='fill'?fillAnswer(q):answer.correctText)}</p>`:'';

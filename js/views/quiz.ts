@@ -27,7 +27,7 @@ import { mathADiagram } from '../ma26-display.js';
 import { bioDiagram } from '../bio-display.js';
 import { isMockExam, examTotal, examAward, examNumericMatch } from '../mock-exam.js';
 import { mountLessonActivities } from '../quadratic-study.js';
-import { explainHtml, isRich, isUntimed, noteOf } from '../feedback.js';
+import { explainHtml, hintLineHtml, isRich, isUntimed, noteOf } from '../feedback.js';
 import { richText } from '../rich-text.js';
 
 /* ============================================================
@@ -222,7 +222,7 @@ export function renderQuestion(){
     // 追加機能（数学統合）：数値入力（常時テキスト入力、選択肢なし）
     body=`<div class="qtext">${q.q}</div>
       <div class="inputWrap">
-        <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" inputmode="${canUseKeypad(q)?'none':'text'}">
+        <input type="text" id="inputAns" placeholder="${String(q.a[0]).includes('/')?'分数は 1/2 のように入力':'こたえを入力…'}" autocomplete="off" inputmode="${canUseKeypad(q)?'none':'text'}">
       </div>${canUseKeypad(q)?keypadHtml():''}
       <button class="btn" id="sujiCheck">こたえる</button>`;
   } else if(q.type==="fill"){
@@ -230,7 +230,7 @@ export function renderQuestion(){
     const rows=q.blanks.map((label,idx)=>`
       <div class="blk" style="margin:8px 0">
         <small style="color:var(--muted);font-size:.78rem">${rich(label)}</small>
-        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${canUseKeypad(q)?' inputmode="none"':''}${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
+        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${canUseKeypad(q)?' inputmode="none"':''}${String(q.a[idx]).includes('/')?' placeholder="例：1/2"':''}${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
       </div>`).join("");
     body=`<div class="qtext">${q.q}</div>${rows}${canUseKeypad(q)?keypadHtml():''}
       <button class="btn" id="fillCheck">こたえ合わせ</button>`;
@@ -261,7 +261,7 @@ export function renderQuestion(){
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
   const {hint}=noteOf(q);
   const hintHtml = hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${staged?icon('spark'):'💡 '}ヒント</button>
-    <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
+    <div class="hintLine" id="hintText" style="display:none"></div>` : "";
 
   body=body.replaceAll(`<div class="qtext">${q.q}</div>`,()=>questionBodyHtml(q,text));
   const subject=QUESTIONS[sourceSid]?displaySubjectForStage(sourceSid):null;
@@ -328,8 +328,7 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    if(isRich(q))ht.innerHTML=(staged?'':'💡 ')+richText(hint);
-    else ht.textContent=(staged?'':'💡 ')+hint;
+    ht.innerHTML=(staged?'':'💡 ')+hintLineHtml(q);
     ht.style.display='block';
     hintBtn.disabled=true;
   });
@@ -700,7 +699,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     if(bossDamage>1)rewardBits.push('🎯 弱点攻撃！ボスに2ダメージ');
     fb.className="fb good show";
     fb.innerHTML=`<div class="head">⭕ 正解！ +${pts}点${bonus?` <span class="combo">コンボ+${bonus}</span>`:''}${speedBonus?` <span class="combo">⏱速答+${speedBonus}</span>`:''}${feverBonus?` <span class="combo">FEVER+${feverBonus}</span>`:''}</div>
-      ${leapSpeechFeedback}${explainHtml(q,c.answer)}
+      ${leapSpeechFeedback}${explainHtml(q,c.answer,c.draft)}
       ${rewardBits.length?`<div class="rewardMsg">${rewardBits.join('　')}</div>`:''}`;
     if(feverEvent.started)toast('✨ フィーバー突入！次の3問はボーナス！');
     else if(bossDamage>1)toast('🎯 弱点攻撃！ ボスに2ダメージ！');
