@@ -150,7 +150,7 @@ export function renderQuestion(){
       <div class="timerTxt" id="timerTxt"></div>
     </div>` : "";
 
-  const typeLabel={yon:"4択問題",maru:"○×問題",ana:"穴埋め問題",kumi:"組み合わせ問題",nenpyo:"年表並べ替え問題",
+  const typeLabel=orderChips(q).length?"並べ替え問題":{yon:"4択問題",maru:"○×問題",ana:"穴埋め問題",kumi:"組み合わせ問題",nenpyo:"年表並べ替え問題",
     suji:"数値入力問題",fill:"穴埋め問題",junban:"手順並べ替え問題"}[q.type];
   const pageTag = q._page ? `<span class="tag">教科書 p.${q._page}</span>` : "";
   const tags=`<div class="qtypebar"><span class="tag lv">${q.lv}</span><span class="tag">${typeLabel}</span>${pageTag}</div>`;
@@ -199,7 +199,7 @@ export function renderQuestion(){
     body=`<div class="qtext">${q.q}</div>${orderChipsHtml(q)}
       ${q.chemicalFormula?'<p class="muted">下付き・上付きの数字も普通の数字で入力してOK。電荷の符号は末尾に書こう。大文字・小文字を区別するよ。</p>':''}
       <div class="inputWrap">
-        <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" ${q.chemicalFormula?'autocapitalize="off" spellcheck="false"':''}>
+        <input type="text" id="inputAns" placeholder="${orderChips(q).length?'上の語句を、順に押そう':'こたえを入力…'}" autocomplete="off" ${q.chemicalFormula?'autocapitalize="off" spellcheck="false"':''}>
       </div>
       <button class="btn" id="inputCheck">こたえる</button>
       ${q.forceInput?'':'<button class="fallbackLink" id="fallbackToChoice">選択肢を見る</button>'}`;

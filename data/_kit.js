@@ -27,6 +27,13 @@ export const fill = (lv, q, blanks, miss, more) => ({
 export const junban = (lv, q, steps, more) => ({
   type: "junban", lv, q, steps, a: steps.map((_, index) => index), ...extras(more),
 });
+/* ○×。reason は、逆を選んだ人がたぶん考えたこと。 */
+export const maru = (lv, q, answer, reason, more) => ({ type: "maru", lv, q, a: answer, ...extras(more), miss: reason });
+/* 語句を順に押して英文を作る並べかえ。chips は画面に出す順、answer は正しい文、accept はほかの正しい文。
+   miss は { "まちがえて作った文": 説明 }。 */
+export const words = (lv, japanese, chips, answer, miss, { accept = [], ...more }) => ({
+  type: "ana", lv, q: `語句を並べかえて、英文を作ろう。「${japanese}」［${chips.join(" / ")}］`, choices: [answer], a: 0, forceInput: true, accept, ...extras(more), miss,
+});
 
 /* 「まなぶ」の3枚。イメージ → やり方 → まちがえやすい所。 */
 const KINDS = ["イメージ", "やり方", "まちがえやすい所"];
