@@ -138,7 +138,7 @@ test('採点後の復元と二重クリックは成績・学習ログを増や�
 });
 
 test('分数、平方根、指数を構造化し、テキストをHTMLとして実行しない',()=>{
-  assert.match(mathMarkup('3/(√5−2)'),/<mfrac><mn>3<\/mn><mrow><mo>\(<\/mo><msqrt>/);
+  assert.match(mathMarkup('3/(√5−2)'),/<mfrac><mn>3<\/mn><mrow><msqrt><mn>5<\/mn><\/msqrt><mo>−<\/mo><mn>2<\/mn><\/mrow><\/mfrac>/);
   assert.match(mathMarkup('1/3−1/2'),/<\/mfrac><mo>−<\/mo><mfrac>/);
   assert.match(mathMarkup('(x−3)²'),/<msup><mrow>/);
   assert.doesNotMatch(mathText('<img src=x onerror=alert(1)>'),/<img/);
