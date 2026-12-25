@@ -207,7 +207,7 @@ export function renderQuestion(){
     // 追加機能（数学統合）：数値入力（常時テキスト入力、選択肢なし）
     body=`<div class="qtext">${q.q}</div>
       <div class="inputWrap">
-        <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" inputmode="text">
+        <input type="text" id="inputAns" placeholder="${String(q.a[0]).includes('/')?'分数は 1/2 のように入力':'こたえを入力…'}" autocomplete="off" inputmode="text">
       </div>
       <button class="btn" id="sujiCheck">こたえる</button>`;
   } else if(q.type==="fill"){
@@ -215,7 +215,7 @@ export function renderQuestion(){
     const rows=q.blanks.map((label,idx)=>`
       <div class="blk" style="margin:8px 0">
         <small style="color:var(--muted);font-size:.78rem">${rich(label)}</small>
-        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
+        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${String(q.a[idx]).includes('/')?' placeholder="例：1/2"':''}${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
       </div>`).join("");
     body=`<div class="qtext">${q.q}</div>${rows}
       <button class="btn" id="fillCheck">こたえ合わせ</button>`;
@@ -678,7 +678,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     if(bossDamage>1)rewardBits.push('🎯 弱点攻撃！ボスに2ダメージ');
     fb.className="fb good show";
     fb.innerHTML=`<div class="head">⭕ 正解！ +${pts}点${bonus?` <span class="combo">コンボ+${bonus}</span>`:''}${speedBonus?` <span class="combo">⏱速答+${speedBonus}</span>`:''}${feverBonus?` <span class="combo">FEVER+${feverBonus}</span>`:''}</div>
-      ${leapSpeechFeedback}${explainHtml(q,c.answer)}
+      ${leapSpeechFeedback}${explainHtml(q,c.answer,c.draft)}
       ${rewardBits.length?`<div class="rewardMsg">${rewardBits.join('　')}</div>`:''}`;
     if(feverEvent.started)toast('✨ フィーバー突入！次の3問はボーナス！');
     else if(bossDamage>1)toast('🎯 弱点攻撃！ ボスに2ダメージ！');

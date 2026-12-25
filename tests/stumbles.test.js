@@ -180,3 +180,9 @@ test('穴うめ：正解と、まちがえやすい数は、どの欄のこと�
   assert.match(wrong('m3s2-0'),/正解：1</,'1つだけの欄には、名前を付けない');
   assert.match(pitfallsHtml(question('mak7-7')),/<b>① 6<\/b>[\s\S]*<b>③ 6<\/b>/);
 });
+test('約分できる分数で正解したときは、約分した形も伝える',()=>{
+  const right=(key,inputs)=>explainHtml(question(key),{correct:true,timeUp:false,correctText:''},inputs);
+  assert.match(right('mak8-7',['9/36']),/約分すると <math[\s\S]*だよ。テストでは、約分した形で書こう。/);
+  assert.match(right('mak8-9',['45','24','24／45']),/約分すると/);
+  for(const [key,inputs] of [['mak8-7',['1/4']],['mak8-7',['0.25']],['mak8-9',['45','24','8/15']],['mak8-5',['10','3','3/10']]])assert.doesNotMatch(right(key,inputs),/約分すると/);
+});

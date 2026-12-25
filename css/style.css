@@ -1023,9 +1023,10 @@ p.dgRouteLine{display:grid;gap:5px;max-width:560px;margin:10px auto 0;text-align
 .solSteps li::marker{color:var(--accent);font-weight:800;}
 .fbSteps summary{padding:8px 0;cursor:pointer;color:var(--accent2);}
 .fbAnswer{margin:8px 0 0;font-weight:700;}
+.fbTip{margin:6px 0 0;}
 .pitfalls{margin:6px 0;padding:0;list-style:none;}
 .pitfalls li{display:grid;gap:2px;margin:6px 0;padding:8px 12px;border-left:3px solid var(--accent);background:#ffb70314;}
-:is(.solSteps,.fbMiss,.pitfalls,.fbAnswer,.lessonCard,.lessonFormula) math{font-size:1.15em;margin:2px;}
+:is(.solSteps,.fbMiss,.pitfalls,.fbAnswer,.fbTip,.lessonCard,.lessonFormula) math{font-size:1.15em;margin:2px;}
 /* 文の中の分数は、そのままだと分子・分母が7割に縮むブラウザがある。どの端末でも本文と同じくらいの大きさにそろえる。 */
 math mfrac>*{font-size:.9em;}
 .dungeonScreen :is(.studyFigure,.fbMiss,.pitfalls li){border-radius:0;}
