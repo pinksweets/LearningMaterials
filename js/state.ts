@@ -1,5 +1,5 @@
 import { migrateMergedSave } from './stage-merge.js';
-import { STAGE_ORDER, QUESTIONS, totalQuestionCount, isWordTestStage, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
+import { STAGE_ORDER, QUESTIONS, REPLACED_UNITS, totalQuestionCount, isWordTestStage, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
 import { todayStr, addDays, toast } from "./utils.js";
 import { snapshotSession, restoreSession } from './session.js';
 import { normalizeWordTests, syncWordTests, wordTestSources } from './word-tests.js';
@@ -58,7 +58,7 @@ export const TITLES = [
 /* ---------- 保存／読込（localStorage・Setは配列化して往復） ---------- */
 export const SAVE_KEY='rekishi-quest-v1';
 /* 既存の章に単元を足した版の番号と、足した章。次に足すときは番号を上げ、章を入れかえる。 */
-const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics'];
+const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics','math1:trigonometry'];
 /* 設定の初期値を変えた版の番号（1日の目安を10問から3問に、タイムアタックをONからOFFに）。 */
 const SETTINGS_REV=1, OLD_DEFAULT_GOAL=10;
 /* できるようになった問題は、新しいものからこの数まで残す。 */
@@ -137,7 +137,10 @@ export function load(){
     }
     state.bossCleared=(d.bossCleared&&typeof d.bossCleared==='object')?d.bossCleared:{};
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
-    state.studyMaterials=normalizeStudyMaterials(d.studyMaterials);
+    // 学習中にしていた数学Aの単元は、置きかえた単元に引きつぐ。中身は新しいので、完了の指定は引きつがない。
+    const materials: Record<string, unknown>={...(d.studyMaterials&&typeof d.studyMaterials==='object'?d.studyMaterials:{})};
+    Object.entries(REPLACED_UNITS).forEach(([from,to])=>{if(materials[from]==='studying')materials[to]??='studying';});
+    state.studyMaterials=normalizeStudyMaterials(materials);
     // 「学習完了」にしたあとで単元を足した章は、新しい単元が隠れないように開き直す（1回だけ）。
     if(!(d.contentRev>=CONTENT_REV))GROWN_UNITS.forEach(id=>{if(state.studyMaterials[id]==='completed')delete state.studyMaterials[id];});
     state.lessonSeen=(d.lessonSeen&&typeof d.lessonSeen==='object')?d.lessonSeen:{}; // 旧データ（フィールド欠落）は未読扱い
@@ -371,7 +374,8 @@ export function setSubjectGroupsCollapsed(subject,groups,collapsed){
    歴史側（s1〜s3）のキーは単元ID・問題数を変更していないため、この処理では一切削除されない。 */
 export function cleanupStaleQStats(){
   const validKeys=new Set();
-  STAGE_ORDER.forEach(sid=>{
+  // 一覧に出さなくなった単元（isRetiredStage）の記録も残すので、STAGE_ORDER ではなく全単元で調べる。
+  Object.keys(QUESTIONS).forEach(sid=>{
     QUESTIONS[sid].data.forEach((q,idx)=>{ validKeys.add(sid+'-'+idx); });
   });
   let removed=0;
@@ -475,6 +479,20 @@ export function stageMastery(sid){
   let m=0;
   data.forEach((q,idx)=>{if(isMastered(sid+'-'+idx))m++;});
   return {pct:Math.round(m/data.length*100), mastered:m, total:data.length};
+}
+/* 単元の手ごたえ。answered＝一度でも答えた問題、right＝最後に答えたときに正解だった問題、missed＝一度でもまちがえた問題。 */
+export const PASS_PCT=60;
+export function stageGrip(sid: string){
+  const data=QUESTIONS[sid].data, stats=data.map((_,index)=>state.qStats[sid+'-'+index]).filter(st=>st?.seen>0);
+  return {answered:stats.length, right:stats.filter(st=>st.box>0).length, missed:stats.filter(st=>st.seen>st.correct).length, total:data.length};
+}
+/* 全体の6割ができていれば、先の単元の土台として足りている。 */
+export function isSolid(sid: string){const {right,total}=stageGrip(sid);return right/total*100>=PASS_PCT;}
+/* むずかしそうな単元か。4問以上答えて、いまできるのが6割より少ない。
+   迷宮では賢者に教わって正解するまで進まないので、攻略の途中なら、一度でもつまずいた問題が6割以上あるときもふくめる。 */
+export function isStruggling(sid: string){
+  const {answered,right,missed}=stageGrip(sid);
+  return answered>=4 && (right/answered*100<PASS_PCT || (!state.stageCleared[sid] && missed/answered*100>=PASS_PCT));
 }
 /* 追加機能（教科選択ファースト化）：subjectを指定すると、その教科の単元だけに限定して最弱ステージを探す（省略時は全教科横断） */
 export function weakestStage(subject){

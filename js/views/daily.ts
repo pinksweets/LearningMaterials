@@ -10,6 +10,7 @@ import { SRS_INTERVAL, state, save, evalTitle, getStudyDay, markStageStudied, st
 import { questionFromKey, restoreSession, snapshotSession } from '../session.js';
 import { addDays, app, el, escapeAttr, escapeHtml, shuffle, syncScreenHash, toast, todayStr } from '../utils.js';
 import { stopTimer } from '../timer.js';
+import { afterFigureHtml, solutionHtml, stepsHtml } from '../feedback.js';
 import { playDungeonSound, stopBossTension, stopSpeech } from '../audio.js';
 import { queueReport } from '../reporting.js';
 import { bindCarry, carryTipHtml } from './carry.js';
@@ -340,7 +341,7 @@ export function resultNote({item,right,redone,win}: ReturnType<typeof dailyResul
 /* 問題・答え・解説のひとまとまり。締めの画面と「星の記録」で同じものを見せる。 */
 export function reviewHtml(q: ActiveQuestion){
   const text=(value: string)=>questionText(q,value);
-  return `${questionBodyHtml(q,text)}<p class="dgAnswer">こたえ：<b>${text(answerText(q))}</b></p><p>${text(q.exp)}</p>`;
+  return `${questionBodyHtml(q,text)}<p class="dgAnswer">こたえ：<b>${text(answerText(q))}</b></p>${solutionHtml(q)?stepsHtml(q):`<p>${text(q.exp)}</p>`}${afterFigureHtml(q)}`;
 }
 /* 1問ぶんの結果。押すと、問題と答えが開く。 */
 export function dailyResultHtml(result: ReturnType<typeof dailyResults>[number]){

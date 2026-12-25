@@ -2,16 +2,17 @@
    ホームの迷宮（js/views/dungeon.ts）と、結果画面の「次へ」が使う。
    候補は「近いテスト → 学習中に指定した単元・最近取り組んだ単元 → まだの教科の最初の単元」の順。 */
 import { escapeAttr, escapeHtml, todayStr } from '../utils.js';
-import { REVIEW_SIZE, state, stageLastStudied, isLessonSeen, studyMaterialStatus } from '../state.js';
-import { QUESTIONS, studyUnitForStage } from '../content.js';
+import { REVIEW_SIZE, state, stageLastStudied, isLessonSeen, studyMaterialStatus, isSolid, isStruggling } from '../state.js';
+import { BASES, MATH1_LATER_IDS, NEEDS, QUESTIONS, studyUnitForStage } from '../content.js';
 import { hasLesson } from '../lesson.js';
 import { sessionHash, restoreSession } from '../session.js';
 import { materialCatalog } from './materials.js';
 import { testPrepCategories } from './home.js';
 
-/* 単元内の学習順。図形と計量は、章ホームと同じく坂道の復習（先頭）を最後に回す。 */
+/* 単元内の学習順。「必要なときの復習」は、一覧では先頭に見せて、進む順では最後に回す。 */
 export function unitLearningOrder(unit){
-  return unit.id==='math1:trigonometry'?[...unit.sids.slice(1),unit.sids[0]]:unit.sids;
+  const later=sid=>MATH1_LATER_IDS.includes(sid);
+  return [...unit.sids.filter(sid=>!later(sid)),...unit.sids.filter(later)];
 }
 /* 次に取り組むステージ。最後に取り組んだステージが途中ならそこから、クリア済みならその先の未クリアへ進む。 */
 export function unitNextStage(unit){
@@ -126,4 +127,18 @@ export function nextStageAfter(sid,today=todayStr()){
   }
   const candidate=startCandidates(today).find(item=>item.sid!==sid);
   return candidate?{sid:candidate.sid,href:candidate.href,title:candidate.title,sameUnit:false}:null;
+}
+
+/* ---------- できなかったときに、もどる単元（data/prerequisites.js の地図） ---------- */
+/* 先に確かめるとよい単元を、1つだけ。その土台も前にむずかしかったなら、さらに前へもどる。
+   土台がもう固まっていれば null（その単元を、もう一度やるのがいちばん早い）。 */
+export function stepBack(sid: string): { sid: string; title: string; gives: string; href: string } | null {
+  const base=(NEEDS[sid] || []).find(id=>!isSolid(id));
+  if(!base)return null;
+  return (isStruggling(base) && stepBack(base)) || {sid:base,title:QUESTIONS[base].title,gives:BASES[base],href:stageStartHash(base)};
+}
+/* 土台ができたあとに帰る、前にむずかしかった単元。いちばん最近のものを1つだけ。 */
+export function stepReturn(sid: string){
+  const from=Object.keys(NEEDS).filter(id=>NEEDS[id].includes(sid) && isStruggling(id)).sort((a,b)=>stageLastStudied(b)-stageLastStudied(a))[0];
+  return from?{sid:from,title:QUESTIONS[from].title,href:stageStartHash(from)}:null;
 }

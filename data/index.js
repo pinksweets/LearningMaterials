@@ -80,9 +80,27 @@ import * as m5Rebuild from './m5_math1_rebuild.js';
 import * as m6Data from './m6_data_analysis.js';
 import * as e3Basics from './e3_harmony_basics.js';
 import * as e4Grammar from './e4_harmony_grammar.js';
+import * as ma2Counting from './ma2_counting.js';
+import * as ma2Probability from './ma2_probability.js';
+import * as ma2Geometry from './ma2_geometry.js';
+import * as ma2Integers from './ma2_integers.js';
+import * as mzJunior from './mz_junior_math.js';
+import * as ewWordOrder from './ew_word_order.js';
 import { BASIC_LESSONS } from './basic_lessons.js';
+import { MATH1_EXPRESSIONS } from './stumbles_math1_expressions.js';
+import { MATH1_LOGIC } from './stumbles_math1_logic.js';
+import { MATH1_QUADRATICS } from './stumbles_math1_quadratics.js';
+import { MATH1_INEQUALITIES } from './stumbles_math1_inequalities.js';
+import { MATH1_TRIG } from './stumbles_math1_trig.js';
+import { MATH1_DATA } from './stumbles_math1_data.js';
+import { ENGLISH_BASE } from './stumbles_english_base.js';
+import { ENGLISH_GROUND } from './stumbles_english_ground.js';
+import { ENGLISH_VOICE } from './stumbles_english_voice.js';
+import { ENGLISH_CLAUSE } from './stumbles_english_clause.js';
+/* できなかったときに、もどる単元の地図 */
+import { bases, needs } from './prerequisites.js';
 
-const MODULES = [s1, s2, s3, m1, m2, m3, e1, e2, b1, b2, ec1, ma1, lb1, lb2, lb3, lb4, lb5, lbq, sep, sep15, sep16Ja, sep16Ma, sep16En, njz, ecz, ch1, chMock, chFormula, h26, h26Mock, e26, e26Mock, ec26, ec26Mock, ec26Text, ec26TextMock, b26, ma26, ma26Mock, mqSupport, mqMock, oct27En, oct27Mock, qi, tr, nov10En, nov10Mock, nov17En, nov17Mock, nov24En, nov24Mock, maFinalTriangles, maFinalCircles, maFinalMock, chFinalAmount, chFinalMock, hFinalHistory, hFinalMock, m1Final, m1FinalMock, eFinal, eFinalMock, itFinal, itFinalMock, bFinal, bFinalMock, m5Rebuild, m6Data, e3Basics, e4Grammar];
+const MODULES = [s1, s2, s3, m1, m2, m3, e1, e2, b1, b2, ec1, ma1, lb1, lb2, lb3, lb4, lb5, lbq, sep, sep15, sep16Ja, sep16Ma, sep16En, njz, ecz, ch1, chMock, chFormula, h26, h26Mock, e26, e26Mock, ec26, ec26Mock, ec26Text, ec26TextMock, b26, ma26, ma26Mock, mqSupport, mqMock, oct27En, oct27Mock, qi, tr, nov10En, nov10Mock, nov17En, nov17Mock, nov24En, nov24Mock, maFinalTriangles, maFinalCircles, maFinalMock, chFinalAmount, chFinalMock, hFinalHistory, hFinalMock, m1Final, m1FinalMock, eFinal, eFinalMock, itFinal, itFinalMock, bFinal, bFinalMock, m5Rebuild, m6Data, e3Basics, e4Grammar, ma2Counting, ma2Probability, ma2Geometry, ma2Integers, mzJunior, ewWordOrder];
 
 /* 全単元（登録順） */
 export const units = MODULES.flatMap(m => m.units);
@@ -90,3 +108,10 @@ export const units = MODULES.flatMap(m => m.units);
 units.forEach(unit => { if (BASIC_LESSONS[unit.id]) Object.assign(unit, BASIC_LESSONS[unit.id]); });
 /* HQ.registerCards による共有カード（現在は全ファイル未使用＝常に空） */
 export const sharedCards = MODULES.flatMap(m => m.cards);
+/* 今ある問題につける、つまずきの説明（問題データは変えない） */
+export const stumbles = {
+  ...MATH1_EXPRESSIONS, ...MATH1_LOGIC, ...MATH1_QUADRATICS, ...MATH1_INEQUALITIES, ...MATH1_TRIG, ...MATH1_DATA,
+  ...ENGLISH_BASE, ...ENGLISH_GROUND, ...ENGLISH_VOICE, ...ENGLISH_CLAUSE,
+};
+/* できなかったときに、どこへもどるか（問題データは変えない） */
+export { bases, needs };

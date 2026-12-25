@@ -30,6 +30,29 @@ interface QuestionFields {
   maDiagram?: Parameters<typeof import('./ma26-display.js').mathADiagram>[0];
   supportGraph?: Parameters<typeof import('./math-display.js').graphSvg>[0] & { label?: string };
   trig?: Parameters<typeof import('./trig-display.js').trigDiagram>[0];
+  /* 一行ずつの解き方。これを持つ問題は、分数や太字を使った表示（js/rich-text.ts）になる。 */
+  sol?: string[];
+  miss?: StudyNote['miss'];
+  /* 答えたあとに見せる図（js/figures.ts）。 */
+  after?: unknown;
+}
+
+/* 問題につける、つまずきの説明。
+   miss：4択は {"選択肢": 説明} か選択肢と同じ並び（正解の所は null）、○×は文字列1つ、
+   数値入力は {"入れた数": 説明}、英語の入力は {"入れた語や文": 説明}、
+   穴うめは {"何番目:入れた数": 説明, "何番目": 説明}。
+   今ある問題には、問題データを変えずに data/stumbles_*.js から足す（キーは "単元ID-番号"）。
+   exp はまとめのひとこと、after は答えたあとに見せる図。 */
+export interface StudyNote {
+  miss?: string | (string | null)[] | Record<string, string>;
+  sol?: string[];
+  hint?: string;
+  exp?: string;
+  after?: unknown;
+  /* 問題文の前に出す、意味のひとこと。日本語がないと答えが1つに決まらない問題に付ける。 */
+  lead?: string;
+  /* 入力の問題で、正しいのに正解に入っていなかった書き方。採点で正解にする。 */
+  also?: string[];
 }
 
 export type Question = QuestionFields & (
@@ -60,6 +83,10 @@ export interface LessonCard {
   trig?: Question['trig'];
   guidedExample?: Parameters<typeof import('./quadratic-study.js').guidedStudyHtml>[0];
   explorer?: Parameters<typeof import('./quadratic-study.js').explorerHtml>[0];
+  /* 分数や太字を使った表示にする（js/rich-text.ts）。 */
+  rich?: boolean;
+  /* 考えるための図（js/figures.ts）。 */
+  figure?: unknown;
 }
 
 export interface Card {
@@ -93,6 +120,10 @@ export interface Answer {
   correct: boolean;
   timeUp: boolean;
   correctText: string;
+  /* 「わからない・答えを確認する」で解説へ進んだ。 */
+  unknown?: boolean;
+  /* 選んだ選択肢の、もとの並びでの番号（○×は 1＝○、0＝×）。 */
+  picked?: number;
 }
 
 export interface Session {

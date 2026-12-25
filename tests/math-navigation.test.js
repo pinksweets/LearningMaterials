@@ -257,7 +257,8 @@ test('三角比は②から開始し、図つき問題の採点・保存復元�
   const {renderMathHome}=await import('../_site/js/views/math.js');
   renderMathHome('trigonometry');
   assert.match(screen.innerHTML,/data-math-stage="tr2"/);
-  assert.match(screen.innerHTML,/9ステージ・90問/);
+  assert.match(screen.innerHTML,/11ステージ・110問/);
+  assert.match(screen.innerHTML,/data-math-stage="tr2">次のステージから始める/,'必要なときの復習は、一覧の先頭にあっても開始の案内にはしない');
   renderLesson('tr2');
   assert.match(screen.innerHTML,/θ＝∠C/);
   click('lessonNext');

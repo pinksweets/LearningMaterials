@@ -11,39 +11,59 @@ export interface QuadraticSpec {
 }
 
 // A deliberately small presentation grammar: no eval, no changes to answer data.
+const POWERS='⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺', OPERATORS='−-＋+±×÷=＝<>＜＞≤≥,∪∩';
+/* 1文字ずつが別の数になる「ab」とちがい、「AB」「Ca」「mol」「g/mol」は、ひとまとまりで読む（「2AB」は 2×A×B）。 */
+const TOKEN=new RegExp(`[gL]?/(?:mol|L)(?![a-zA-Z])|(?:mol|[cmk]m|[mk]g|mL)(?![a-zA-Z])|sin|cos|tan|\\d+(?:\\.\\d+)?|[A-Z][a-zA-Z]+|[a-zA-Zαβ]|[${POWERS}]+|[^\\s]`,'g');
 export function mathMarkup(source: string){
-  const tokens=source.match(/\d+(?:\.\d+)?|[a-zA-Z]|[²³⁴]|√|[()（）]|[^\s]/g)||[];
+  const tokens=(source.match(TOKEN)||[]).flatMap((token,index,list)=>/^[A-Z]{2,}$/.test(token) && /^\d/.test(list[index-1] || '')?[...token]:token), pairs=new Map<number, number>(), open: number[]=[];
+  // 相手のいるかっこだけを、ひとまとまりとして扱う。日本語をはさんで切れたかっこは、文字のまま出す。
+  tokens.forEach((token,index)=>{if(/[(（]/.test(token))open.push(index);else if(/[)）]/.test(token) && open.length)pairs.set(open.pop(),index);});
   let i=0;
-  function atom(){
+  const isPower=(index: number)=>POWERS.includes(tokens[index]?.[0] || ' ');
+  function inside(){const end=pairs.get(i-1), out=row(end);i=end+1;return out;}
+  /* 分数の上下と√の中では、全体を包むかっこを省く。 */
+  function part(){
+    if(pairs.has(i) && !isPower(pairs.get(i)+1)){i++;return '<mrow>'+inside()+'</mrow>';}
+    const number=/^\d/.test(tokens[i] || ''), out=atom();
+    if(!number)return out;
+    let tail='';
+    while(/^[a-z]$/.test(tokens[i] || ''))tail+=atom();
+    return tail?'<mrow>'+out+tail+'</mrow>':out;
+  }
+  function atom(): string {
     const t=tokens[i++];
     if(t===undefined)return '';
-    let out;
-    if(t==='('||t==='（'){
-      out='<mrow><mo>(</mo>'+row(true)+'<mo>)</mo></mrow>';
-    }else if(t==='√')out='<msqrt>'+atom()+'</msqrt>';
+    let out: string;
+    if(pairs.has(i-1))out='<mrow><mo>(</mo>'+inside()+'<mo>)</mo></mrow>';
+    else if(t==='√' && i<tokens.length)out='<msqrt>'+(pairs.has(i) && !isPower(pairs.get(i)+1)?part():atom())+'</msqrt>';
     else if(['−','-','＋','+'].includes(t))out='<mrow><mo>'+t+'</mo>'+atom()+'</mrow>';
-    else out=/^\d/.test(t)?'<mn>'+t+'</mn>':/^[a-zA-Z]$/.test(t)?'<mi>'+t+'</mi>':'<mo>'+escapeHtml(t)+'</mo>';
-    if(['²','³','⁴'].includes(tokens[i]))out='<msup>'+out+'<mn>'+({'²':2,'³':3,'⁴':4}[tokens[i++]])+'</mn></msup>';
+    else out=/^\d/.test(t)?'<mn>'+t+'</mn>':/^(?:[A-Zαβ]|[a-z]$|sin|cos|tan|□)/.test(t)?'<mi>'+t+'</mi>':isPower(i-1) || /^[（）]$|[a-z]/.test(t)?'<mtext>'+t+'</mtext>':'<mo>'+escapeHtml(t)+'</mo>';
+    if(isPower(i)){
+      const power=[...tokens[i++]].map(mark=>'0123456789−+'[POWERS.indexOf(mark)]).join('');
+      out='<msup>'+out+(/^\d+$/.test(power)?'<mn>'+power+'</mn>':'<mrow>'+power.replace(/\d+|./g,mark=>/\d/.test(mark)?'<mn>'+mark+'</mn>':'<mo>'+mark+'</mo>')+'</mrow>')+'</msup>';
+    }
     return out;
   }
-  function row(group=false){
+  function row(end=tokens.length){
     let out='';
-    while(i<tokens.length){
-      if(group && [')','）'].includes(tokens[i])){i++;break;}
-      if(['−','-','＋','+','×','÷','=','＝','<','>','＜','＞','≤','≥',','].includes(tokens[i])){out+='<mo>'+escapeHtml(tokens[i++])+'</mo>';continue;}
-      let part=atom();
-      while(tokens[i]==='/'){i++;part='<mfrac>'+part+atom()+'</mfrac>';}
-      out+=part;
+    while(i<end){
+      if(OPERATORS.includes(tokens[i])){out+='<mo>'+escapeHtml(tokens[i++])+'</mo>';continue;}
+      let item=tokens[(pairs.get(i) ?? NaN)+1]==='/'?part():atom();
+      while(tokens[i]==='/' && i+1<end){i++;item='<mfrac>'+item+part()+'</mfrac>';}
+      out+=item;
     }
     return out;
   }
   return '<math xmlns="http://www.w3.org/1998/Math/MathML" aria-label="'+escapeHtml(source)+'"><mrow>'+row()+'</mrow></math>';
 }
 
+const MATH_PART=new RegExp(`([a-zA-Z0-9√□αβ${POWERS}＋+−±\\-×÷/=＝<>＜＞≤≥∪∩!()（）., ]+)`,'g');
 export function mathText(text: unknown){
-  return String(text).split(/([a-zA-Z0-9√²³⁴＋+−\-×÷/=＝<>＜＞≤≥!()（）.,\s]+)/g).map((part,index)=>{
-    if(index%2 && /[0-9a-zA-Z√]/.test(part))return mathMarkup(part);
-    return escapeHtml(part);
+  return String(text).split(MATH_PART).map((part,index)=>{
+    if(!(index%2 && /[0-9a-zA-Z]/.test(part)))return escapeHtml(part);
+    // 文の区切りの空白・読点・かっこは、数式の外に出す。
+    const [,head,core,tail]=/^([ ,.!)）/]*)(.*?)([ ,.(（/]*)$/.exec(part);
+    return escapeHtml(head)+mathMarkup(core)+escapeHtml(tail);
   }).join('');
 }
 
