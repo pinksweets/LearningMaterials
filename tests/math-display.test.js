@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { units } from '../_site/data/index.js';
 import { isVisualMath, mathMarkup, mathText } from '../_site/js/math-display.js';
+import { richText } from '../_site/js/rich-text.js';
 
 const body=source=>/<math[^>]*><mrow>(.*)<\/mrow><\/math>/.exec(mathMarkup(source))[1];
 const POWERS='⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺';
@@ -50,4 +51,12 @@ test('数式で見せているすべての文で、文字の抜け・入れか�
     assert.equal(count(text,/[(（]/g)-count(out,/[(（]/g),count(text,/[)）]/g)-count(out,/[)）]/g),`${text} → ${out}`);
     assert.doesNotMatch(html,/<msqrt><\/msqrt>|undefined|NaN/,text);
   }
+});
+
+test('解き方の文でも、2√13/13 や 5r/2 は分数で見せ、単位や英語の「/」は文字のまま',()=>{
+  const fraction=(top,bottom)=>`<math><mfrac><mrow>${top}</mrow><mrow>${bottom}</mrow></mfrac></math>`;
+  assert.equal(richText('上下に √13 をかけて 2√13/13'),'上下に √13 をかけて '+fraction('<mn>2</mn><msqrt><mn>13</mn></msqrt>','<mn>13</mn>'));
+  assert.equal(richText('5r/2＋6r'),fraction('<mn>5</mn><mi>r</mi>','<mn>2</mn>')+'＋6r');
+  assert.equal(richText('1/2√3'),fraction('<mn>1</mn>','<mn>2</mn>')+'√3','下は、数1つ・文字1つまで');
+  for(const text of ['速さは4m/s','60km/h','go / goes','I / eat / lunch','高さ/坂道'])assert.equal(richText(text),text);
 });

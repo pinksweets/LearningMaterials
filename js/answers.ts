@@ -51,6 +51,11 @@ export function isAnyAnswerMatch(input: unknown, answers: unknown){
   return list.some(a=>isAnswerMatch(input,a));
 }
 
+/* 答えを画面に見せるときの書き方。「-8」は、問題文と同じ「−8」にそろえる（採点には使わない）。 */
+export function showMinus(value: unknown){
+  return String(value??'').replace(/(^|[^A-Za-z0-9])-(?=\d)/g,'$1−');
+}
+
 // 化学式だけに適用。元素記号の大小文字を保ち、普通の数字と上付き・下付き数字を許容する。
 export function isChemicalFormulaMatch(input: unknown, answers: readonly string[]){
   const normalize=(value: unknown)=>String(value??'').normalize('NFKC').replace(/\s/g,'').replace(/[−－]/g,'-');

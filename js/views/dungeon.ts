@@ -10,10 +10,11 @@ import { MapScene, mountScene } from '../dungeon-scene.js';
 import { StageScene } from '../dungeon-stage.js';
 import { pickTheme, themeIsStale, floorOptions, pickQuestionKey, easierKey, relatedKeys, syncStageClear, activeExams, hallList, hallById, hallOf, hallExam, hallProgress, hallIsClosed, dueBySid, stageProgress, currentStage, suggestedHall } from './dungeon-study.js';
 import { daysAgoLabel, stepBack } from './start.js';
-import { state, save, isStruggling, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, markLessonSeen, evalTitle, setWordTests } from '../state.js';
+import { state, save, isStruggling, stageLastStudied, getStudyDay, normalizeDailyGoal, updateQStat, recordStudyAnswer, markStageStudied, isLessonSeen, markLessonSeen, evalTitle, setWordTests } from '../state.js';
 import { QUESTIONS } from '../content.js';
 import { questionFromKey, restoreSession } from '../session.js';
 import { el, app, toast, escapeHtml, escapeAttr, shuffle, syncScreenHash, todayStr, addDays } from '../utils.js';
+import { showMinus } from '../answers.js';
 import { WORD_NUMBER_MAX, wordTestError } from '../word-tests.js';
 import { stopTimer } from '../timer.js';
 import { stopSpeech, stopBossTension, playBossResultSound, playDungeonSound } from '../audio.js';
@@ -26,7 +27,7 @@ import { bioDiagram } from '../bio-display.js';
 import { mathADiagram } from '../ma26-display.js';
 import { trigDiagram } from '../trig-display.js';
 import { queueReport } from '../reporting.js';
-import { afterFigureHtml, isRich, noteOf, pitfallsHtml, solutionHtml, stepsHtml } from '../feedback.js';
+import { afterFigureHtml, fillAnswer, isRich, noteOf, pitfallsHtml, solutionHtml, stepsHtml } from '../feedback.js';
 import { richText } from '../rich-text.js';
 import { testPrepCategories, testDateId, renderHome } from './home.js';
 import { renderQuestion } from './quiz.js';
@@ -99,10 +100,10 @@ export function hallTitle(hall: HallInfo){return plainSubject(hall.title).replac
 /* 迷宮は、ふだんの学習とテスト対策の2つの世界に分ける。 */
 export function worldTitle(world: HallInfo['world']){return world==='test'?'テスト対策の世界':'ふだんの学習の世界';}
 export function worldTagHtml(world: HallInfo['world']){return `<span class="worldTag ${world}">${icon(world==='test'?'target':'book')}${worldTitle(world)}</span>`;}
-/* いま攻略している単元。攻略した直後は、次の階で進む単元を指す。 */
+/* いま攻略している単元。攻略した直後と、一覧から外れた単元の途中だったときは、次に進む単元を指す。 */
 export function hallStage(hall: HallInfo){
   const sid=hallRun(hall.id)?.map.theme.sid;
-  return sid && !state.stageCleared[sid]?sid:currentStage(hall,dungeonSave().halls[hall.id]?.sid);
+  return sid && hall.sids.includes(sid) && !state.stageCleared[sid]?sid:currentStage(hall,dungeonSave().halls[hall.id]?.sid);
 }
 /* 迷宮の途中の冒険。いま入っている迷宮なら save.run、ほかは預かっている分。 */
 export function hallRun(id: string){
@@ -661,8 +662,8 @@ export function retreatDungeon(){
 export function answerText(q: ActiveQuestion){
   if(q.type==='maru')return q.a?'○':'×';
   if(q.type==='yon'||q.type==='ana')return q.choices[q.a];
-  if(q.type==='suji')return q.a.join(' または ');
-  if(q.type==='fill')return q.blanks.map((label,index)=>label+'＝'+q.a[index]).join('、');
+  if(q.type==='suji')return showMinus(q.a.join(' または '));
+  if(q.type==='fill')return showMinus(fillAnswer(q));
   if(q.type==='kumi')return q.pairs.map(pair=>pair.l+' → '+pair.r).join('、');
   if(q.type==='junban')return q.a.map(index=>q.steps[index]).join(' → ');
   return q.items.slice().sort((a,b)=>a.year-b.year).map(item=>item.t+'（'+item.year+'年）').join(' → ');
@@ -678,6 +679,15 @@ export function pointsHtml(q: ActiveQuestion){
   const lines=q.exp.split('。').map(line=>line.trim()).filter(Boolean), rest=lines.filter(line=>!/^(正しい|誤り|間違い)(です)?$/.test(line));
   return `<ol>${(rest.length?rest:lines).map(line=>`<li>${questionText(q,line)}。</li>`).join('')}</ol>`;
 }
+/* この単元の「きほん」。もう読んだ単元は、たたんでおく（一行ずつの解き方だけで進めるように）。読み直しに来たときは、開いて見せる。 */
+export function aidLessonHtml(q: ActiveQuestion,reads=0){
+  const sid=q._key.split('-')[0], stage=QUESTIONS[sid];
+  if(!hasLesson(stage))return '';
+  const cards=lessonCardsHtml(stage.lesson,{math:!!stage.lessonMath});
+  return isLessonSeen(sid) && !reads && solutionHtml(q)
+    ? `<details class="dgPoint"><summary>この単元のきほんを、もう一度読む</summary>${cards}</details>`
+    : `<section class="dgPoint"><h2>この単元のきほん</h2>${cards}</section>`;
+}
 export function renderAid(run: Run){
   const aid=run.aid, q=questionFromKey(aid.key);
   if(!q){run.aid=null;run.phase=currentMob(run)?'battle':'map';if(run.hp<=0)run.hp=Math.ceil(run.maxHp/2);save();renderDungeon();return;}
@@ -686,13 +696,13 @@ export function renderAid(run: Run){
   const sid=aid.key.split('-')[0], stage=QUESTIONS[sid], lesson=hasLesson(stage);
   // 読み直しに来たときと、この単元が続けてむずかしいときは、土台の単元のきほんも読めるようにする。
   const base=aid.reads || isStruggling(sid)?stepBack(sid):null, baseLesson=base && QUESTIONS[base.sid].lesson?.map(card=>({...card,guidedExample:undefined,explorer:undefined}));
-  const related=lesson?[]:relatedKeys(aid.key).map(questionFromKey), {hint}=noteOf(q), pitfalls=pitfallsHtml(q);
+  const related=lesson?[]:relatedKeys(aid.key).map(questionFromKey), {hint,lead}=noteOf(q), pitfalls=pitfallsHtml(q);
   openScreen(`<div class="dungeonScreen dgAid">${stageHtml('aid',`<div class="dgAidHead dgPanel"><b>賢者の書庫</b><small>ステップ1　考え方を整理しよう</small><small>ここではダメージなし</small></div>`)}<div class="card">
     <p class="dgSage"><b>賢者</b>${aid.revive?'倒れてもだいじょうぶ。この問題がわかれば、また立ち上がれるよ。':aid.reads?'一度で覚えなくていいよ。どこで迷ったかを思い出しながら、もう一度読んでみよう。':'つまずいたところは、のびるところ。順番に見ていこう。'}</p>
-    <section class="dgPoint"><h2>つまずいた問題</h2><div class="qtext">${questionText(q,q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}
+    <section class="dgPoint"><h2>つまずいた問題</h2><div class="qtext">${lead?`<span class="qlead">${escapeHtml(lead)}</span>`:''}${questionText(q,q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}
       <h2>考え方</h2>${hint?`<p class="dgTip">${icon('spark')}${isRich(q)?richText(hint):escapeHtml(hint)}</p>`:''}${pointsHtml(q)}${mathVisual(q._key,true)}${q.studyDiagram?bioDiagram(q.studyDiagram):''}${q.supportGraph && !noteOf(q).after?graphSvg(q.supportGraph):''}
       <p class="dgAnswer">こたえ：<b>${questionText(q,answerText(q))}</b></p>${pitfalls?`<h2>まちがえやすいところ</h2>${pitfalls}`:''}</section>
-    ${lesson?`<section class="dgPoint"><h2>この単元のきほん</h2>${lessonCardsHtml(stage.lesson,{math:!!stage.lessonMath})}</section>`:''}
+    ${aidLessonHtml(q,aid.reads)}
     ${related.length?`<section class="dgPoint"><h2>いっしょに押さえると分かりやすいこと</h2>${related.map(item=>`<details open><summary>${questionText(item,item.q)}</summary><p><b>${questionText(item,answerText(item))}</b></p><p>${questionText(item,item.exp)}</p></details>`).join('')}</section>`:''}
     ${baseLesson?`<details class="dgPoint dgBase"><summary>もっと手前から見る：「${escapeHtml(base.title)}」のきほん</summary><p>土台になるのは、${escapeHtml(base.gives)}。</p>${lessonCardsHtml(baseLesson,{math:!!QUESTIONS[base.sid].lessonMath})}</details>`:''}
     <button class="btn" id="aidNext" type="button">${aid.reads?'もとの問題に挑戦する →':'読んだ！ 似た問題で確かめる →'}</button>

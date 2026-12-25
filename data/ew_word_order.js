@@ -23,7 +23,7 @@ HQ.registerUnit({
       { formula: "だれが → する → 何を", fig: english(["だれが", "Ken", "ケンは"], ["する", "reads", "読む"], ["何を", "books", "本を"]),
         ask: ["「妹は犬を飼っている」で、「する」の箱に入るのは？", "最後にある「飼っている」。My sister has a dog. となるよ。"] }],
     ["日本語の順のまま書かない",
-      "× I tennis play.\n○ I play tennis.\n「私は」の次は **必ず動き**、と決めておこう。\nKen や she のように1人の人のときは、動きに s がつくよ（She plays 〜）。",
+      "× I tennis play.\n○ I play tennis.\n「私は」の次は **必ず動き**、と決めておこう。\nI と you 以外の1人（Ken や she）のときは、動きに s がつくよ（She plays 〜）。",
       { ask: ["She music likes. の、どこがおかしい？", "music（何を）が、likes（する）より先に来ている。She likes music. だよ。"] }],
   ),
   questions: [

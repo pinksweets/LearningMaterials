@@ -9,7 +9,7 @@ import { isAnswerMatch } from '../_site/js/answers.js';
 import { isTypedCorrect, orderChips } from '../_site/js/views/quiz.js';
 import { MATH1_CHAPTERS } from '../_site/js/content.js';
 import { figureHtml, isFigure } from '../_site/js/figures.js';
-import { explainHtml, isUntimed, noteOf, stumbleText } from '../_site/js/feedback.js';
+import { explainHtml, isUntimed, noteOf, pitfallsHtml, stumbleText } from '../_site/js/feedback.js';
 import { evaluate, numericClaims } from './helpers/arithmetic.js';
 
 const byId=new Map(units.map(unit=>[unit.id,unit]));
@@ -172,4 +172,11 @@ test('答え合わせ：まちがいには理由と解き方、「わからな�
   const steps=question('mr12-7');
   assert.match(explainHtml(steps,{correct:false,timeUp:false,correctText:'32'},['64']),/8×8 だと[\s\S]*<ol class="solSteps">[\s\S]*data-figure="graph"/);
   assert.match(explainHtml(steps,{correct:true,timeUp:false,correctText:''},['32']),/<details class="fbSteps">/);
+});
+test('穴うめ：正解と、まちがえやすい数は、どの欄のことか分かるように見せる',()=>{
+  const wrong=key=>{const q=question(key);return explainHtml(q,{correct:false,timeUp:false,correctText:'x'},q.a.map(()=>'99'));};
+  assert.match(wrong('mak7-7'),/正解：① 5、② 2、③ 10</);
+  assert.match(wrong('m1s1-5'),/正解：x²の係数＝4、xの係数＝3、定数項＝−3</);
+  assert.match(wrong('m3s2-0'),/正解：1</,'1つだけの欄には、名前を付けない');
+  assert.match(pitfallsHtml(question('mak7-7')),/<b>① 6<\/b>[\s\S]*<b>③ 6<\/b>/);
 });

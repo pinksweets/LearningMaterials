@@ -3,8 +3,8 @@
    ひとことの元は、問題の miss（選んだ答え・入れた数ごとの説明）か、今ある問題につける data/stumbles_*.js。
    どちらもないときも、穴うめ・並べかえ・符号のちがいは、答えの形から分かる範囲で伝える。 */
 import { escapeHtml } from './utils.js';
-import { answerNumber, isAnswerMatch, normalizeAnswer, sameSentence } from './answers.js';
-import { STUMBLES } from './content.js';
+import { answerNumber, isAnswerMatch, normalizeAnswer, sameSentence, showMinus } from './answers.js';
+import { QUESTIONS, STUMBLES } from './content.js';
 import { figureHtml } from './figures.js';
 import { richText } from './rich-text.js';
 import type { ActiveQuestion, Answer, StudyNote } from './types.js';
@@ -14,6 +14,8 @@ export function isRich(q: ActiveQuestion){return Array.isArray(q.sol);}
 /* つまずきの説明を用意した単元は、じっくり考えて解くもの。ふつうの学習では時間を計らない。 */
 const THINKING=new Set(Object.keys(STUMBLES).map(key=>key.split('-')[0]));
 export function isUntimed(q: ActiveQuestion){return !!q.examPractice || THINKING.has(String(q._key).split('-')[0]);}
+/* 一行ずつの解き方を用意した単元か（数学Ⅰ・数学A・総合英語の文法）。問題は、やさしい順に並べてある。 */
+export function isGuided(sid: string){return THINKING.has(sid) || !!QUESTIONS[sid]?.data.some(q=>q.sol);}
 /* 問題そのものの説明と、あとから足した説明（data/stumbles_*.js）をまとめる。4択の理由は、選択肢の並びにそろえる。
    いつも入力で答える問題（forceInput）の理由は、入れた語や文ごとのまま使う。 */
 export function noteOf(q: ActiveQuestion): StudyNote {
@@ -27,6 +29,10 @@ function summaryHtml(q: ActiveQuestion){
   return `<div class="exp">${exp!==undefined?richText(exp):isRich(q)?richText(q.exp):q.exp}</div>`;
 }
 const quote=(value: string)=>'「'+value+'」';
+/* 穴うめの欄と、そこに入る数。「① 全部で何回進む？」のように番号のある欄は、番号だけで示す。 */
+const inBlank=(label: string,value: string)=>/^[①-⑳]/.test(label)?`${label[0]} ${value}`:`${label}＝${value}`;
+export function fillAnswer(q: ActiveQuestion): string {return q.blanks.length>1?q.blanks.map((label,index)=>inBlank(label,q.a[index])).join('、'):q.a[0];}
+const showAnswer=(q: ActiveQuestion)=>(value: unknown)=>(isRich(q)?richText:escapeHtml)(showMinus(value));
 const words=(value: string)=>value.replace(/[‘’´｀`＇]/g,"'").replace(/[^A-Za-z0-9' -]/g,' ').split(/\s+/).filter(Boolean);
 
 /* 入力した数から分かる、よくあるずれ。 */
@@ -50,7 +56,7 @@ function orderSlip(input: string,answers: string[]){
   }).sort((a,b)=>b.same-a.same)[0];
   if(!best || best.same>=best.list.length)return '';
   const next=best.list[best.same];
-  return best.same?`${quote(best.list.slice(0,best.same).join(' '))}までは合っているよ。その次に来るのは ${next} 。`:`最初の1語は ${next} 。英語の文は「だれが（何が）」から始めることが多いよ。`;
+  return best.same?`${quote(best.list.slice(0,best.same).join(' '))}までは合っているよ。その次に来るのは${quote(next)}。`:`最初の1語は${quote(next)}。英語の文は「だれが（何が）」から始めることが多いよ。`;
 }
 /* 英単語の入力で、つづりが1文字だけちがうとき。 */
 function spellSlip(input: string,answers: string[]){
@@ -104,7 +110,7 @@ export function missHtml(q: ActiveQuestion,answer: Answer | null | undefined,inp
   const message=stumbleText(q,answer,inputs,order);
   if(!message)return '';
   const picked=Number.isInteger(answer.picked) && q.choices?q.choices[answer.picked]:inputs.length===1?inputs[0]:'';
-  const show=isRich(q)?richText:escapeHtml;
+  const show=showAnswer(q);
   return `<section class="fbMiss" data-stumble><b>つまずいたのは、ここかも</b>${picked?`<small>あなたの答え：${show(picked)}</small>`:''}<p>${richText(message)}</p></section>`;
 }
 /* 一行ずつの解き方。 */
@@ -116,11 +122,14 @@ export function solutionHtml(q: ActiveQuestion){
 export function afterFigureHtml(q: ActiveQuestion){return figureHtml(noteOf(q).after);}
 /* 賢者の書庫で使う、まちがえやすい答えとその理由。 */
 export function pitfallsHtml(q: ActiveQuestion){
-  const {miss}=noteOf(q), show=isRich(q)?richText:escapeHtml;
+  const {miss}=noteOf(q), show=showAnswer(q);
   if(!miss)return '';
   const rows: [string, string][]=typeof miss==='string'?[['',miss]]
     :Array.isArray(miss)?miss.map((message,index): [string, string]=>[q.choices?.[index] || '',message || '']).filter(([,message],index)=>message && index!==q.a)
-    :Object.entries(miss).filter(([key])=>q.type!=='fill' || key.includes(':')).map(([key,message]): [string, string]=>[key.slice(key.indexOf(':')+1),message]);
+    :Object.entries(miss).filter(([key])=>q.type!=='fill' || key.includes(':')).map(([key,message]): [string, string]=>{
+      const value=key.slice(key.indexOf(':')+1);
+      return [q.type==='fill' && q.blanks.length>1?inBlank(q.blanks[parseInt(key,10)],value):value,message];
+    });
   return rows.length?`<ul class="pitfalls">${rows.map(([value,message])=>`<li>${value?`<b>${show(value)}</b>`:''}<span>${richText(message)}</span></li>`).join('')}</ul>`:'';
 }
 /* 一行ずつの解き方と、まとめ。もとの解説が解き方と同じ内容になる問題では、解き方だけを見せる。 */
@@ -132,8 +141,8 @@ export function stepsHtml(q: ActiveQuestion){
 export function explainHtml(q: ActiveQuestion,answer: Answer,inputs: string[]=[],order: number[] | null=null){
   const steps=solutionHtml(q);
   if(answer.correct)return summaryHtml(q)+(steps?`<details class="fbSteps"><summary>解き方を一行ずつ見る</summary>${steps}</details>`:'')+afterFigureHtml(q);
-  const show=isRich(q)?richText:escapeHtml;
+  const show=showAnswer(q);
   const right=q.type==='junban'?steps?'':`<p class="fbAnswer">正しい順</p><ol class="solSteps">${q.a.map(index=>`<li>${show(q.steps[index])}</li>`).join('')}</ol>`
-    :answer.correctText?`<p class="fbAnswer">正解：${show(answer.correctText)}</p>`:'';
+    :answer.correctText?`<p class="fbAnswer">正解：${show(q.type==='fill'?fillAnswer(q):answer.correctText)}</p>`:'';
   return missHtml(q,answer,inputs,order)+(steps?'<h3 class="fbHead">解き方</h3>':'')+stepsHtml(q)+right+afterFigureHtml(q);
 }

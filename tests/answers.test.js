@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAnswer, answerNumber, isAnswerMatch, isAnyAnswerMatch } from "../_site/js/answers.js";
+import { normalizeAnswer, answerNumber, isAnswerMatch, isAnyAnswerMatch, showMinus } from "../_site/js/answers.js";
 
 /* 以下は実装の実挙動を node -e で確認したうえで固定した assert 群。
    直感と異なる箇所には注記を付けてある。 */
@@ -79,4 +79,11 @@ test("isAnyAnswerMatch: 配列内のいずれかに一致すれば true", () => 
 test("isAnyAnswerMatch: 単一値（非配列）にも対応する", () => {
   assert.equal(isAnyAnswerMatch("5", "5"), true);
   assert.equal(isAnyAnswerMatch("7", "5"), false);
+});
+
+test("showMinus: 答えを見せるときの「-8」は、問題文と同じ「−8」にそろえる", () => {
+  assert.equal(showMinus("-8"), "−8");
+  assert.equal(showMinus("5 / -1/2 / 3"), "5 / −1/2 / 3");
+  assert.equal(showMinus("twenty-one、2026-12-25、non-stop"), "twenty-one、2026-12-25、non-stop");
+  assert.equal(showMinus(12), "12");
 });

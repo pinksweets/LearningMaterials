@@ -5,7 +5,7 @@ import * as D from '../_site/js/dungeon.js';
 import { state, load, save, dueList, SAVE_KEY } from '../_site/js/state.js';
 import { QUESTIONS, STAGE_ORDER, REPLACED_UNITS, isRetiredStage, studyUnitById, studyUnitForStage, studyUnitList } from '../_site/js/content.js';
 import { restoreSession, snapshotSession, questionFromKey } from '../_site/js/session.js';
-import { dungeonSave } from '../_site/js/views/dungeon.js';
+import { dungeonSave, hallStage } from '../_site/js/views/dungeon.js';
 import { currentStage, hallById, hallList, pickQuestionKey, pickTheme, themeIsStale, themeOf } from '../_site/js/views/dungeon-study.js';
 import { startCandidates } from '../_site/js/views/start.js';
 import { createLocalStorage } from './helpers/env.js';
@@ -64,6 +64,7 @@ test('前の版で数学Aの迷宮を冒険していても、次の問題から�
   assert.equal(saved.run.floor,3,'階と持ち物はそのまま');
   assert.equal(themeIsStale(saved.run.map.theme,TODAY),true);
   assert.equal(currentStage(hall,saved.halls[HALL].sid),'mak1');
+  assert.equal(hallStage(hall),'mak1','ホームの「つぎは」も、新しい単元を指す');
   saved.run.map.theme=pickTheme(hall,saved.halls[HALL],'',TODAY);
   assert.equal(saved.run.map.theme.sid,'mak1');
   assert.equal(pickQuestionKey(saved.run,{role:'theme'},random,TODAY),'mak1-0','はじめの問題から順に出る');

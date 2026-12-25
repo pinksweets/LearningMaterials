@@ -5,10 +5,12 @@ import { QUESTIONS, displaySubjectForStage, studyUnitById } from '../content.js'
 import { state, dueList, stagesOfSubject, stageLastStudied, subjectList, isLessonSeen, stageMastery } from '../state.js';
 import { questionFromKey } from '../session.js';
 import { hasLesson } from '../lesson.js';
+import { isGuided } from '../feedback.js';
 import { addDays, todayStr, subjectHash } from '../utils.js';
 import { testPrepCategories } from './home.js';
 import { startCandidates, stepReturn } from './start.js';
 import type { Hall, Mob, Rng, Run, Theme } from '../dungeon.js';
+import type { Question } from '../types.js';
 
 /* 配点付きの模擬テストは、通して受けるものなので迷宮には出さない。 */
 export function isPlayableStage(sid: string){
@@ -166,15 +168,17 @@ export function pickQuestionKey(run: Run,mob: Mob,rng: Rng,today=todayStr()): st
   const scored=keys.map(key=>({key,score:score(key)})).sort((a,b)=>a.score-b.score);
   return scored[0].key;
 }
-/* 同じ単元の、近い位置にあるやさしい問題。理解の確かめに使う。 */
+/* 同じ単元の、近い位置にあるやさしい問題。理解の確かめに使う。
+   一行ずつの解き方がある単元は、やさしい順に並んでいるので、すぐ手前の問題から選ぶ。同じ答え方の問題か、選ぶだけの問題を先にする。 */
 export function easierKey(key: string,exclude: string[]=[]): string | null {
-  const [sid,raw]=key.split('-'), index=Number(raw);
-  const rate=(i: number)=>{
-    const q=QUESTIONS[sid].data[i];
-    return Math.abs(i-index)+(q.lv==='基礎'?0:4)+(['yon','maru','ana'].includes(q.type)&&!q.forceInput?0:6);
-  };
-  const list=(QUESTIONS[sid]?.data||[]).map((_,i)=>i).filter(i=>i!==index && !exclude.includes(sid+'-'+i) && !QUESTIONS[sid].data[i].points).sort((a,b)=>rate(a)-rate(b));
-  return list.length?sid+'-'+list[0]:null;
+  const [sid,raw]=key.split('-'), index=Number(raw), list=QUESTIONS[sid]?.data||[], guided=isGuided(sid);
+  const choosing=(q: Question)=>['yon','maru','ana'].includes(q.type)&&!q.forceInput;
+  const effort=(q: Question)=>choosing(q) || q.type===list[index].type&&!q.forceInput===!list[index].forceInput?0:q.type==='suji'||q.forceInput?2:4;
+  const rate=(i: number)=>guided
+    ? Math.abs(i-index)+(i>index?6:0)+(list[i].lv==='基礎'?0:2)+effort(list[i])
+    : Math.abs(i-index)+(list[i].lv==='基礎'?0:4)+(choosing(list[i])?0:6);
+  const near=list.map((_,i)=>i).filter(i=>i!==index && !exclude.includes(sid+'-'+i) && !list[i].points).sort((a,b)=>rate(a)-rate(b) || Math.abs(a-index)-Math.abs(b-index));
+  return near.length?sid+'-'+near[0]:null;
 }
 export function relatedKeys(key: string,count=2){
   const out: string[]=[];
