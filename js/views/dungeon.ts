@@ -688,7 +688,7 @@ export function renderAid(run: Run){
   openScreen(`<div class="dungeonScreen dgAid">${stageHtml('aid',`<div class="dgAidHead dgPanel"><b>賢者の書庫</b><small>ステップ1　考え方を整理しよう</small><small>ここではダメージなし</small></div>`)}<div class="card">
     <p class="dgSage"><b>賢者</b>${aid.revive?'倒れてもだいじょうぶ。この問題がわかれば、また立ち上がれるよ。':aid.reads?'一度で覚えなくていいよ。どこで迷ったかを思い出しながら、もう一度読んでみよう。':'つまずいたところは、のびるところ。順番に見ていこう。'}</p>
     <section class="dgPoint"><h2>つまずいた問題</h2><div class="qtext">${questionText(q,q.q)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}
-      <h2>考え方</h2>${hint?`<p class="dgTip">${icon('spark')}${isRich(q)?richText(hint):escapeHtml(hint)}</p>`:''}${pointsHtml(q)}${mathVisual(q._key,true)}${q.studyDiagram?bioDiagram(q.studyDiagram):''}${q.supportGraph?graphSvg(q.supportGraph):''}
+      <h2>考え方</h2>${hint?`<p class="dgTip">${icon('spark')}${isRich(q)?richText(hint):escapeHtml(hint)}</p>`:''}${pointsHtml(q)}${mathVisual(q._key,true)}${q.studyDiagram?bioDiagram(q.studyDiagram):''}${q.supportGraph && !noteOf(q).after?graphSvg(q.supportGraph):''}
       <p class="dgAnswer">こたえ：<b>${questionText(q,answerText(q))}</b></p>${pitfalls?`<h2>まちがえやすいところ</h2>${pitfalls}`:''}</section>
     ${lesson?`<section class="dgPoint"><h2>この単元のきほん</h2>${lessonCardsHtml(stage.lesson,{math:!!stage.lessonMath})}</section>`:''}
     ${related.length?`<section class="dgPoint"><h2>いっしょに押さえると分かりやすいこと</h2>${related.map(item=>`<details open><summary>${questionText(item,item.q)}</summary><p><b>${questionText(item,answerText(item))}</b></p><p>${questionText(item,item.exp)}</p></details>`).join('')}</section>`:''}

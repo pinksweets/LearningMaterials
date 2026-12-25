@@ -1,5 +1,5 @@
 /* tests/helpers/arithmetic.js — 説明文の中の、数だけの等式・不等式を取り出して計算する道具。 */
-const LETTER=/[A-Za-zα-ωθπ₀-₉₍₎|：頂点面辺％%…□①②③④]/;
+const LETTER=/[A-Za-zα-ωθπ₀-₉₍₎|：頂点面辺上下のて％%…□①②③④]/;
 /* 「9−6−1＝2」「(2×3)²＝36」のような部分を取り出す。文字式の一部だけを切り取った所と、あまりのある割り算は対象外。 */
 export function numericClaims(text){
   const plain=text.replaceAll('**',''),out=[];

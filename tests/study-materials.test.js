@@ -72,7 +72,7 @@ test('二次関数の学習中・完了・指定解除は単元IDで保存され
 test('一部クリアでは学習中を保ち、その単元の全ステージクリアでだけ自動完了する',()=>{
   setStudyMaterialStatus(QUADRATICS,'studying');
   const {sids}=studyUnitById(QUADRATICS);
-  assert.equal(sids.length,28);
+  assert.equal(sids.length,29);
   state.stageCleared[sids[0]]=true;
   assert.equal(studyMaterialStatus(QUADRATICS),'studying');
   sids.forEach(sid=>{state.stageCleared[sid]=true;});
@@ -119,7 +119,7 @@ test('LEAPはWeekとCourseごとに指定・完了を分離する',()=>{
 test('単元の進捗はクリア数と問題単位の習熟を集計し、別単元の履歴を混ぜない',()=>{
   state.stageCleared={njz1:true,m1s1:true};
   state.qStats={'njz1-0':{box:3},'qi10-9':{box:5},'njz1-1':{box:2},'m1s1-0':{box:5}};
-  assert.deepEqual(studyMaterialProgress(QUADRATICS),{cleared:1,total:28,pct:1,mastered:2,questions:280});
+  assert.deepEqual(studyMaterialProgress(QUADRATICS),{cleared:1,total:29,pct:1,mastered:2,questions:290});
   const questions=QUESTIONS.lbp1c1w1.data.length;
   assert.deepEqual(studyMaterialProgress(LEAP_WEEK1),{cleared:0,total:1,pct:0,mastered:0,questions});
   assert.ok(studyMaterialProgress(TENSE).total>1,'グループは複数ステージを集計する');

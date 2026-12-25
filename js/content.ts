@@ -52,15 +52,17 @@ export const MATH1_ZERO_SUBJECT = '🐣 ２次関数 ゼロから';
 export const MATH1_PREP_SUBJECT = '📐 数学Ⅰ テスト対策';
 export const MATH1_CHAPTERS = [
   {id:'expressions', title:'数と式', desc:'整式の計算から一次不等式まで、式の扱い方を順に確かめよう。', sections:[
+    {title:'中学のあなうめ（わかる所は飛ばしてOK）', sids:['mz1','mz2','mz3','mz4','mz5']},
     {title:'計算の立て直し', sids:['mr1','mr2']},
     {title:'基礎から順に', sids:['m1s1','m1s2','m1s3','m1s4','m1s5','m1s6']},
     {title:'テストで差がつく計算', sids:['mr3','mr4','mr5','mr6','mr7','mr8']}
   ]},
   {id:'logic', title:'集合と命題', desc:'集合の関係と、命題が正しいかを判断する考え方を学ぼう。', sections:[
-    {title:'基礎から順に', sids:['m2s1','m2s2','m2s3','m2s4']},
+    {title:'基礎から順に', sids:['m2s1','m2s2','m2s3','m2z1','m2s4']},
     {title:'証明の考え方', sids:['mr9']}
   ]},
   {id:'quadratics', title:'二次関数', desc:'関数と座標から、平方完成・最大最小・2次不等式とその応用へ進もう。', sections:[
+    {title:'中学のあなうめ（わかる所は飛ばしてOK）', sids:['mz6']},
     {title:'1 関数と座標', sids:['njz1','m3s1','njz2']},
     {title:'2 放物線・軸・頂点', sids:['njz3','njz4','njz5','njz6']},
     {title:'3 平方完成と作図', sids:['njz7','m3s2','m3s3']},
@@ -72,7 +74,7 @@ export const MATH1_CHAPTERS = [
     {title:'9 2次不等式の応用', sids:['qi6','qi7','qi8','qi9','qi10']}
   ]},
   {id:'trigonometry', title:'図形と計量', desc:'坂道の意味がわかっている人は②から。θの位置と辺の対応を確かめ、特殊角・定理・面積へ進もう。', sections:[
-    {title:'必要なときの復習', sids:['tr1']},
+    {title:'必要なときの復習（わかる所は飛ばしてOK）', later:true, sids:['mz7','mz8','tr1']},
     {title:'ここから開始：角度を基準に考える', sids:['tr2','tr3']},
     {title:'角度と辺の長さをつなぐ', sids:['tr4','tr5','tr6']},
     {title:'鈍角と一般の三角形へ', sids:['tr7','tr8','tr9']}
@@ -81,6 +83,8 @@ export const MATH1_CHAPTERS = [
     {title:'基礎から順に', sids:['md1','md2','md3','md4','md5']}
   ]}
 ];
+/* 「必要なときの復習」の単元。章の中で次に進む単元を選ぶときは、最後に回す。 */
+export const MATH1_LATER_IDS = MATH1_CHAPTERS.flatMap(chapter=>chapter.sections.filter(section=>section.later).flatMap(section=>section.sids));
 const MATH1_NORMAL_STAGE_IDS = MATH1_CHAPTERS.flatMap(chapter=>chapter.sections.flatMap(section=>section.sids));
 const MATH1_PREP_STAGE_IDS = ['mqs1','mqs2','mqs3','mqs4','mqs5','mqs6','mqs7','mqs8','mqs9','mqmock1'];
 

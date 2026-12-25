@@ -56,7 +56,7 @@ export const TITLES = [
 /* ---------- 保存／読込（localStorage・Setは配列化して往復） ---------- */
 export const SAVE_KEY='rekishi-quest-v1';
 /* 既存の章に単元を足した版の番号と、足した章。次に足すときは番号を上げ、章を入れかえる。 */
-const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics'];
+const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics','math1:trigonometry'];
 export function save(){
   try{
     if(state.cur?.mode==='practice'){

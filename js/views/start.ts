@@ -3,15 +3,16 @@
    候補は「近いテスト → 学習中に指定した単元・最近取り組んだ単元 → まだの教科の最初の単元」の順。 */
 import { escapeAttr, escapeHtml, todayStr } from '../utils.js';
 import { state, stageLastStudied, isLessonSeen, studyMaterialStatus } from '../state.js';
-import { QUESTIONS, studyUnitForStage } from '../content.js';
+import { MATH1_LATER_IDS, QUESTIONS, studyUnitForStage } from '../content.js';
 import { hasLesson } from '../lesson.js';
 import { sessionHash, restoreSession } from '../session.js';
 import { materialCatalog } from './materials.js';
 import { testPrepCategories } from './home.js';
 
-/* 単元内の学習順。図形と計量は、章ホームと同じく坂道の復習（先頭）を最後に回す。 */
+/* 単元内の学習順。「必要なときの復習」は、一覧では先頭に見せて、進む順では最後に回す。 */
 export function unitLearningOrder(unit){
-  return unit.id==='math1:trigonometry'?[...unit.sids.slice(1),unit.sids[0]]:unit.sids;
+  const later=sid=>MATH1_LATER_IDS.includes(sid);
+  return [...unit.sids.filter(sid=>!later(sid)),...unit.sids.filter(later)];
 }
 /* 次に取り組むステージ。最後に取り組んだステージが途中ならそこから、クリア済みならその先の未クリアへ進む。 */
 export function unitNextStage(unit){

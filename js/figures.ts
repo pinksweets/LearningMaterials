@@ -1,5 +1,5 @@
 /* js/figures.ts — 問題と「まなぶ」に付ける、考えるための図。
-   数えあげの樹形図・さいころの表・ベン図・箱・表・方眼の上のグラフ・数直線・箱ひげ図と、長さや角度を書きこんだ図形を描く。
+   数えあげの樹形図・さいころの表・ベン図・箱・表・方眼の上のグラフ・数直線・箱ひげ図・帯と、長さや角度を書きこんだ図形を描く。
    描くのは data/ に書かれた内容だけで、答えの計算はしない。DOM・state に依存しない。 */
 import { escapeHtml } from './utils.js';
 import { richText } from './rich-text.js';
@@ -66,7 +66,23 @@ export interface BoxSpec {
   mark?: [number, number];
   note?: string;
 }
-export type FigureSpec = GeoSpec | GraphSpec | RangesSpec | BoxSpec
+/* 数直線の上を歩く図。start から moves の分だけ、右（＋）・左（−）へ順に進む。 */
+export interface WalkSpec {
+  kind: 'walk';
+  alt: string;
+  x: [number, number];
+  start: number;
+  moves: number[];
+  note?: string;
+}
+/* 長さをくらべる帯。rows は [名前, 区切りの並び]。区切りは [長さ, 文字, 'on'?]（'on' は色をつける）。 */
+export interface BarsSpec {
+  kind: 'bars';
+  alt: string;
+  rows: [string, [number, string?, 'on'?][]][];
+  note?: string;
+}
+export type FigureSpec = GeoSpec | GraphSpec | RangesSpec | BoxSpec | WalkSpec | BarsSpec
   | { kind: 'tree'; alt: string; nodes: TreeNode[]; heads?: string[]; mark?: string[]; note?: string }
   | { kind: 'dice'; alt: string; value?: 'sum' | 'diff' | 'product'; mark?: Cell[]; note?: string }
   | { kind: 'venn'; alt: string; a: string; b: string; left?: string; both?: string; right?: string; out?: string; total?: string; shade?: ('left' | 'both' | 'right' | 'out')[]; note?: string }
@@ -300,7 +316,37 @@ function box(spec: BoxSpec){
   return svg(500,150,spec.alt,out);
 }
 
-const KINDS={geo,graph,ranges,box,tree,dice,venn,slots,table};
+function walk(spec: WalkSpec){
+  const [x0,x1]=spec.x,step=Math.min(34,440/(x1-x0)),X=(value: number)=>30+(value-x0)*step,base=36+spec.moves.length*34;
+  const width=60+(x1-x0)*step,every=step>=22?1:5;
+  let out=`<path d="M10 ${base}H${n(width-10)}" stroke="${SOFT}" stroke-width="2"/>`,at=spec.start,names='';
+  for(let x=x0;x<=x1;x++)out+=`<path d="M${n(X(x))} ${base-(x===0?9:5)}V${base+(x===0?9:5)}" stroke="${x===0?LINE:SOFT}" stroke-width="${x===0?2.6:1.4}"/>`+(x%every?'':text(X(x),base+25,String(x).replace('-','−'),{size:14,color:x===0?INK:SOFT,weight:x===0?800:500}));
+  spec.moves.forEach((move,index)=>{
+    const from=X(at),to=X(at+move),top=base-34*(index+1),color=move<0?MARK:'#1f6fd1',side=move<0?1:-1;
+    out+=`<path d="M${n(from)} ${base-(index?34*index:6)}V${top}H${n(to)}V${base-14}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/><path d="M${n(to)} ${base-5}l-6 -11h12z" fill="${color}"/>`;
+    names+=text((from+to)/2,top-7,(move<0?'−':'＋')+Math.abs(move),{size:16,weight:800,color})+`<path d="M${n((from+to)/2-side*6)} ${top}l${side*11} -6v12z" fill="${color}"/>`;
+    at+=move;
+  });
+  names+=`<circle cx="${n(X(spec.start))}" cy="${base}" r="6" fill="#fff" stroke="${LINE}" stroke-width="2.6"/><circle cx="${n(X(at))}" cy="${base}" r="6.5" fill="${MARK}"/>`;
+  return svg(width,base+34,spec.alt,out+names);
+}
+
+function bars(spec: BarsSpec){
+  const total=Math.max(...spec.rows.map(([,cells])=>cells.reduce((sum,cell)=>sum+cell[0],0))),left=Math.max(20,...spec.rows.map(([name])=>wide(name,15)*2+16)),unit=(480-left)/total;
+  let out='';
+  spec.rows.forEach(([name,cells],row)=>{
+    const y=12+row*50;
+    let x=left;
+    out+=text(4,y+24,name,{size:15,weight:700,anchor:'start'});
+    cells.forEach(([length,label='',on])=>{
+      out+=`<rect x="${n(x)}" y="${y}" width="${n(length*unit)}" height="36" fill="${on?'#ffd9b8':'#fff'}" stroke="${on?MARK:LINE}" stroke-width="1.8"/>`+(label?`<text x="${n(x+length*unit/2)}" y="${y+24}" text-anchor="middle" font-size="16" font-weight="700" fill="${on?MARK:INK}">${escapeHtml(label)}</text>`:'');
+      x+=length*unit;
+    });
+  });
+  return svg(500,spec.rows.length*50+10,spec.alt,out);
+}
+
+const KINDS={geo,graph,ranges,box,walk,bars,tree,dice,venn,slots,table};
 export function isFigure(spec: unknown): spec is FigureSpec {
   return !!spec && typeof spec==='object' && Object.hasOwn(KINDS,(spec as FigureSpec).kind);
 }

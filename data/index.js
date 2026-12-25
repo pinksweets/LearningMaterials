@@ -84,6 +84,7 @@ import * as ma2Counting from './ma2_counting.js';
 import * as ma2Probability from './ma2_probability.js';
 import * as ma2Geometry from './ma2_geometry.js';
 import * as ma2Integers from './ma2_integers.js';
+import * as mzJunior from './mz_junior_math.js';
 import { BASIC_LESSONS } from './basic_lessons.js';
 import { MATH1_EXPRESSIONS } from './stumbles_math1_expressions.js';
 import { MATH1_LOGIC } from './stumbles_math1_logic.js';
@@ -93,7 +94,7 @@ import { MATH1_TRIG } from './stumbles_math1_trig.js';
 import { MATH1_DATA } from './stumbles_math1_data.js';
 import { ENGLISH_STUMBLES } from './stumbles_english.js';
 
-const MODULES = [s1, s2, s3, m1, m2, m3, e1, e2, b1, b2, ec1, ma1, lb1, lb2, lb3, lb4, lb5, lbq, sep, sep15, sep16Ja, sep16Ma, sep16En, njz, ecz, ch1, chMock, chFormula, h26, h26Mock, e26, e26Mock, ec26, ec26Mock, ec26Text, ec26TextMock, b26, ma26, ma26Mock, mqSupport, mqMock, oct27En, oct27Mock, qi, tr, nov10En, nov10Mock, nov17En, nov17Mock, nov24En, nov24Mock, maFinalTriangles, maFinalCircles, maFinalMock, chFinalAmount, chFinalMock, hFinalHistory, hFinalMock, m1Final, m1FinalMock, eFinal, eFinalMock, itFinal, itFinalMock, bFinal, bFinalMock, m5Rebuild, m6Data, e3Basics, e4Grammar, ma2Counting, ma2Probability, ma2Geometry, ma2Integers];
+const MODULES = [s1, s2, s3, m1, m2, m3, e1, e2, b1, b2, ec1, ma1, lb1, lb2, lb3, lb4, lb5, lbq, sep, sep15, sep16Ja, sep16Ma, sep16En, njz, ecz, ch1, chMock, chFormula, h26, h26Mock, e26, e26Mock, ec26, ec26Mock, ec26Text, ec26TextMock, b26, ma26, ma26Mock, mqSupport, mqMock, oct27En, oct27Mock, qi, tr, nov10En, nov10Mock, nov17En, nov17Mock, nov24En, nov24Mock, maFinalTriangles, maFinalCircles, maFinalMock, chFinalAmount, chFinalMock, hFinalHistory, hFinalMock, m1Final, m1FinalMock, eFinal, eFinalMock, itFinal, itFinalMock, bFinal, bFinalMock, m5Rebuild, m6Data, e3Basics, e4Grammar, ma2Counting, ma2Probability, ma2Geometry, ma2Integers, mzJunior];
 
 /* 全単元（登録順） */
 export const units = MODULES.flatMap(m => m.units);

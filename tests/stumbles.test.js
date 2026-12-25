@@ -62,7 +62,13 @@ test('説明は短く、同じ文を選択肢どうしで使い回しすぎな�
 
 test('説明の中の数の計算は、実際に成り立つ',()=>{
   let checked=0;
-  const texts=Object.entries(stumbles).flatMap(([key,note])=>[...(typeof note.miss==='string'?[note.miss]:Object.values(note.miss)),...(note.sol||[]),note.hint,note.exp,note.after?.note].filter(Boolean).map(text=>[key,text]));
+  // あとから付けた説明と、問題そのものに説明を持つ単元（数学Aのきほん・中学のあなうめ・英語の語順など）の両方。
+  const parts=({miss,sol,hint,exp,after})=>[...(typeof miss==='string'?[miss]:Object.values(miss||{})),...(sol||[]),hint,exp,after?.note];
+  const rich=units.flatMap(unit=>[
+    ...unit.questions.flatMap((q,index)=>q.sol?[[`${unit.id}-${index}`,parts(q)]]:[]),
+    ...(unit.lesson||[]).filter(card=>card.rich).map(card=>[`${unit.id} まなぶ`,[card.body,card.checkpoint?.a]]),
+  ]);
+  const texts=[...Object.entries(stumbles).map(([key,note])=>[key,parts(note)]),...rich].flatMap(([key,list])=>list.filter(Boolean).map(text=>[key,text]));
   for(const [key,text] of texts)for(const {left,sign,right,near} of numericClaims(text)){
     // 「0＞0 は成り立たない」のように、成り立たないことを見せている所は逆を確かめる。
     const a=evaluate(left),b=evaluate(right),equal=Math.abs(a-b)<1e-9;
@@ -70,7 +76,7 @@ test('説明の中の数の計算は、実際に成り立つ',()=>{
     assert.equal(holds,!/^ ?は成り立たない/.test(near),`${key}「${left}${sign}${right}」 … ${text}`);
     checked++;
   }
-  assert.ok(checked>400,`確かめた計算は ${checked} 個`);
+  assert.ok(checked>1100,`確かめた計算は ${checked} 個`);
 });
 
 test('答えたあとの図は、どれも描ける',()=>{

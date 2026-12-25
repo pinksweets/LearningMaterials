@@ -135,3 +135,8 @@ export const ineq = (a, b, c, roots, spans, more = {}) => {
 };
 /* 箱ひげ図。values は [最小値, Q1, 中央値, Q3, 最大値]。 */
 export const box = (alt, values, more = {}) => ({ kind: "box", alt, values, ...more });
+/* 数直線の上を、start から右（＋）・左（−）へ歩く図。 */
+export const walk = (alt, x, start, moves, more = {}) => ({ kind: "walk", alt, x, start, moves, ...more });
+/* 長さをくらべる帯。rows は [名前, [長さ, 文字, "on"?] の並び]。equal(4, 3) は、4等分して3つに色をつけた帯。 */
+export const bars = (alt, rows, more = {}) => ({ kind: "bars", alt, rows, ...more });
+export const equal = (count, on = 0, label = "") => Array.from({ length: count }, (_, index) => [12 / count, label, ...(index < on ? ["on"] : [])]);

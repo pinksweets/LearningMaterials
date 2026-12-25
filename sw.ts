@@ -25,6 +25,7 @@ const ASSETS = [
   './data/ma2_probability.js',
   './data/ma2_geometry.js',
   './data/ma2_integers.js',
+  './data/mz_junior_math.js',
   './data/stumbles_math1_expressions.js',
   './data/stumbles_math1_logic.js',
   './data/stumbles_math1_quadratics.js',
