@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as D from '../_site/js/dungeon.js';
 import { ART } from '../_site/js/dungeon-art.js';
 import { state, save, load, SAVE_KEY } from '../_site/js/state.js';
-import { QUESTIONS } from '../_site/js/content.js';
+import { QUESTIONS, isRetiredStage } from '../_site/js/content.js';
 import { addDays } from '../_site/js/utils.js';
 import { dungeonSave, dungeonBannerHtml, hallShelfHtml, hallCardHtml, featHtml, routeLineHtml } from '../_site/js/views/dungeon.js';
 import { testPrepCategories, examUnitCategories } from '../_site/js/views/home.js';
@@ -287,7 +287,8 @@ test('遊べる単元は、どれも教材の迷宮のどれか1つに入って�
   assert.equal(new Set(halls.map(hall=>hall.id)).size,halls.length);
   assert.ok(halls.every(hall=>hall.sids.length && hall.sids.every(isPlayableStage)));
   const hidden=new Set(testPrepCategories(TODAY).filter(item=>item.hidden).map(item=>item.subject));
-  const missing=Object.keys(QUESTIONS).filter(sid=>isPlayableStage(sid) && !all.includes(sid));
+  assert.ok(!all.some(isRetiredStage),'置きかえた単元は、迷宮に出さない');
+  const missing=Object.keys(QUESTIONS).filter(sid=>isPlayableStage(sid) && !isRetiredStage(sid) && !all.includes(sid));
   assert.deepEqual(missing.filter(sid=>!hidden.has(QUESTIONS[sid].subject)),[]);
   assert.equal(hallOf('hfs1',TODAY).id,'group:hfs1');assert.equal(hallOf('s1',TODAY).id,'subject:📜 歴史総合');
 });

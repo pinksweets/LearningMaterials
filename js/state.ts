@@ -1,5 +1,5 @@
 import { migrateMergedSave } from './stage-merge.js';
-import { STAGE_ORDER, QUESTIONS, totalQuestionCount, isWordTestStage, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
+import { STAGE_ORDER, QUESTIONS, REPLACED_UNITS, totalQuestionCount, isWordTestStage, CARD_BY_ID, MATH1_ZERO_SUBJECT, displaySubjectForStage, displayStagesOfSubject, studyUnitById } from "./content.js";
 import { todayStr, addDays, toast } from "./utils.js";
 import { snapshotSession, restoreSession } from './session.js';
 import { normalizeWordTests, syncWordTests, wordTestSources } from './word-tests.js';
@@ -119,7 +119,10 @@ export function load(){
     state.settings.dailyGoal=normalizeDailyGoal(state.settings.dailyGoal);
     state.bossCleared=(d.bossCleared&&typeof d.bossCleared==='object')?d.bossCleared:{};
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
-    state.studyMaterials=normalizeStudyMaterials(d.studyMaterials);
+    // 学習中にしていた数学Aの単元は、置きかえた単元に引きつぐ。中身は新しいので、完了の指定は引きつがない。
+    const materials: Record<string, unknown>={...(d.studyMaterials&&typeof d.studyMaterials==='object'?d.studyMaterials:{})};
+    Object.entries(REPLACED_UNITS).forEach(([from,to])=>{if(materials[from]==='studying')materials[to]??='studying';});
+    state.studyMaterials=normalizeStudyMaterials(materials);
     // 「学習完了」にしたあとで単元を足した章は、新しい単元が隠れないように開き直す（1回だけ）。
     if(!(d.contentRev>=CONTENT_REV))GROWN_UNITS.forEach(id=>{if(state.studyMaterials[id]==='completed')delete state.studyMaterials[id];});
     state.lessonSeen=(d.lessonSeen&&typeof d.lessonSeen==='object')?d.lessonSeen:{}; // 旧データ（フィールド欠落）は未読扱い
@@ -339,7 +342,8 @@ export function setSubjectGroupsCollapsed(subject,groups,collapsed){
    歴史側（s1〜s3）のキーは単元ID・問題数を変更していないため、この処理では一切削除されない。 */
 export function cleanupStaleQStats(){
   const validKeys=new Set();
-  STAGE_ORDER.forEach(sid=>{
+  // 一覧に出さなくなった単元（isRetiredStage）の記録も残すので、STAGE_ORDER ではなく全単元で調べる。
+  Object.keys(QUESTIONS).forEach(sid=>{
     QUESTIONS[sid].data.forEach((q,idx)=>{ validKeys.add(sid+'-'+idx); });
   });
   let removed=0;

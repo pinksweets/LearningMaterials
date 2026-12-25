@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeAnswer, isAnswerMatch, isAnyAnswerMatch } from "../_site/js/answers.js";
+import { normalizeAnswer, answerNumber, isAnswerMatch, isAnyAnswerMatch } from "../_site/js/answers.js";
 
 /* 以下は実装の実挙動を node -e で確認したうえで固定した assert 群。
    直感と異なる箇所には注記を付けてある。 */
@@ -33,8 +33,8 @@ test("normalizeAnswer: 長音・各種マイナス記号は半角ハイフンに
 test("normalizeAnswer: 実挙動の注記 — ASCII/全角ピリオドは句点(。)に変換される（小数点として温存されない）", () => {
   // normalizeAnswer は句点ゆらぎ吸収 (x.replace(/[。.]/g,'。')) を
   // 全角数字→半角変換より先に行うため、"." を含む小数表記は
-  // 小数点として残らず全角句点相当の文字に化ける。これは意図的か
-  // どうかに関わらず現行実装の実挙動であり、本テストはそれを固定する。
+  // 小数点として残らず全角句点相当の文字に化ける。文章の比較ではこのままでよく、
+  // 数としての比較は answerNumber が小数点に戻してから行う。
   assert.equal(normalizeAnswer("3.14"), "3。14");
   assert.equal(normalizeAnswer("5.0"), "5。0");
   assert.equal(normalizeAnswer(".5"), "。5");
@@ -51,16 +51,24 @@ test("isAnswerMatch: 正規化後の文字列一致で正解になる", () => {
   assert.equal(isAnswerMatch("あ", "い"), false);
 });
 
-test("isAnswerMatch: 文字列不一致でも parseFloat が両者有限かつ一致すれば正解", () => {
-  assert.equal(isAnswerMatch("5", "5.0"), true); // parseFloat('5。0') は 5 になり 5 と一致
+test("isAnswerMatch: 書き方がちがっても、数として等しければ正解", () => {
+  for (const [input, correct] of [
+    ["5", "5.0"], ["2/8", "1/4"], ["0.25", "1/4"], ["１／４", "1/4"], ["−2", "-2.0"], ["–2", "-2"], [".5", "0.5"], ["0。5", "1/2"], ["０．５", "1/2"],
+    ["5本", "5"], ["12cm", "12"], ["12cm2", "12"], ["x＝3", "3"], ["AB＝5", "5"], ["1,000", "1000"], ["＋3", "3"],
+  ]) assert.equal(isAnswerMatch(input, correct), true, `${input} は ${correct} と同じ`);
   assert.equal(isAnswerMatch("7", "9"), false);
 });
 
-test("isAnswerMatch: 実挙動の注記 — 小数点以下が normalizeAnswer で句点化されるため、parseFloatフォールバックは整数部だけで一致してしまうことがある", () => {
-  // '3.14' は normalizeAnswer で '3。14' になり、parseFloat('3。14') は
-  // 先頭の '3' までしか読めず 3 になる。そのため correct='3' の問題に
-  // 入力'3.14'を与えても正解扱いになってしまう（既知の実挙動）。
-  assert.equal(isAnswerMatch("3.14", "3"), true);
+test("isAnswerMatch: 小数点や分数の線から先がちがえば、不正解", () => {
+  // 以前は先頭の整数だけを比べていたため、「3」が正解の問題に 3.14 を、「1/4」が正解の問題に 1 を入れても正解になった。
+  for (const [input, correct] of [["3.14", "3"], ["0.7", "0.6"], ["1", "1/4"], ["1/3", "1/4"], ["2", "2.5"], ["-1.5", "-1"], ["3/2", "3"]])
+    assert.equal(isAnswerMatch(input, correct), false, `${input} は ${correct} ではない`);
+});
+
+test("answerNumber: 数の途中までしか読めない答えは、数とみなさない", () => {
+  for (const text of ["", "あ", "5か6", "3×4", "2√3", "√2", "5²", "1/0", "x<3", "3x+1", "3:2", "1.2.3"]) assert.equal(answerNumber(text), null, text);
+  assert.equal(answerNumber("−3/4"), -0.75);
+  assert.equal(answerNumber("2.50"), 2.5);
 });
 
 test("isAnyAnswerMatch: 配列内のいずれかに一致すれば true", () => {

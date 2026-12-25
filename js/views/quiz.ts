@@ -25,6 +25,8 @@ import { mathADiagram } from '../ma26-display.js';
 import { bioDiagram } from '../bio-display.js';
 import { isMockExam, examTotal, examAward, examNumericMatch } from '../mock-exam.js';
 import { mountLessonActivities } from '../quadratic-study.js';
+import { explainHtml, isRich, noteOf } from '../feedback.js';
+import { richText } from '../rich-text.js';
 
 /* ============================================================
    ステージ開始
@@ -112,7 +114,8 @@ export function renderQuestion(){
   syncScreenHash(sessionHash(c),true);
   const q=c.list[c.i];
   const renderMath = !q.plainText && (isVisualMath(q._key) || q.strictNumeric);
-  const text = value => q.plainText ? escapeHtml(value) : renderMath ? mathText(value) : value;
+  const text = value => q.plainText ? escapeHtml(value) : isRich(q) ? richText(value) : renderMath ? mathText(value) : value;
+  const rich = value => isRich(q) ? richText(value) : value; // 穴うめの欄の名前と、手順の文
   const sourceSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   const leapEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const preAnswerLeapEntry = leapEntry && shouldShowLeapWordBeforeAnswer(q) ? leapEntry : null;
@@ -211,7 +214,7 @@ export function renderQuestion(){
     // 追加機能（数学統合）：複数穴埋め（ラベル付き入力欄N個）
     const rows=q.blanks.map((label,idx)=>`
       <div class="blk" style="margin:8px 0">
-        <small style="color:var(--muted);font-size:.78rem">${label}</small>
+        <small style="color:var(--muted);font-size:.78rem">${rich(label)}</small>
         <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
       </div>`).join("");
     body=`<div class="qtext">${q.q}</div>${rows}
@@ -223,7 +226,7 @@ export function renderQuestion(){
     const rows=order.map((itemIdx,pos)=>`
       <div class="nenpyoItem" data-itemidx="${itemIdx}">
         <div class="rank">${pos+1}</div>
-        <div class="name">${q.steps[itemIdx]}</div>
+        <div class="name">${rich(q.steps[itemIdx])}</div>
         <div class="arrows">
           <button data-up="${pos}" ${pos===0?'disabled':''}>▲</button>
           <button data-down="${pos}" ${pos===order.length-1?'disabled':''}>▼</button>
@@ -241,7 +244,8 @@ export function renderQuestion(){
   }
 
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
-  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
+  const {hint}=noteOf(q);
+  const hintHtml = hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
   body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
@@ -308,7 +312,8 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    ht.textContent=(dungeon?'':'💡 ')+q.hint;
+    if(isRich(q))ht.innerHTML=(dungeon?'':'💡 ')+richText(hint);
+    else ht.textContent=(dungeon?'':'💡 ')+hint;
     ht.style.display='block';
     hintBtn.disabled=true;
   });
@@ -434,8 +439,10 @@ export function answer(isCorrect, clickedBtn, chosenIdx){
   stopTimer(); // 回答したのでタイマー停止
   const c=state.cur, q=c.list[c.i];
   document.querySelectorAll('.opt').forEach(o=>o.classList.add('disabled'));
+  // 選んだ答えに合わせて「どこでつまずいたか」を出すため、もとの並びでの番号を渡す。
+  const picked=q.type==='maru'?Number(q.a===isCorrect):c.choiceOrder?.[chosenIdx];
   // 正解・不正解の色付け
-  if(isMockExam(c)){finishQuestion(isCorrect,q);return;}
+  if(isMockExam(c)){finishQuestion(isCorrect,q,{picked});return;}
   if(q.type==="maru"){
     document.querySelectorAll<HTMLButtonElement>('[data-mx]').forEach(o=>{
       const val=o.dataset.mx==='true';
@@ -449,7 +456,7 @@ export function answer(isCorrect, clickedBtn, chosenIdx){
       else if(idx===chosenIdx)o.classList.add('wrong');
     });
   }
-  finishQuestion(isCorrect,q);
+  finishQuestion(isCorrect,q,{picked});
 }
 
 /* ---------- 追加機能：記述（入力）モードの採点 ---------- */
@@ -619,12 +626,12 @@ export function setupSwipe(wrap,q){
 }
 
 /* ---------- 共通：正誤処理＋フィードバック ---------- */
-export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { timeUp?: boolean; correctText?: string }){
+export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { timeUp?: boolean; correctText?: string; picked?: number }){
   opts=opts||{};
   const c=state.cur;
   if(c._locked) return;   // 二重採点防止（スワイプ＋クリック等の二重発火対策）
   c._locked=true;
-  c.answer={correct:isCorrect,timeUp:!!opts.timeUp,correctText:opts.correctText||''};
+  c.answer={correct:isCorrect,timeUp:!!opts.timeUp,correctText:opts.correctText||'',...(Number.isInteger(opts.picked)?{picked:opts.picked}:{})};
   c.draft=[...document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('#inputAns,.fillInput,select[data-sel]')].map(input=>input.value);
   stopTimer(); // 採点確定時点で必ずタイマー停止（時間切れ経路も含め二重に保証）
   const mock=isMockExam(c);
@@ -670,7 +677,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     if(bossDamage>1)rewardBits.push('🎯 弱点攻撃！ボスに2ダメージ');
     fb.className="fb good show";
     fb.innerHTML=`<div class="head">⭕ 正解！ +${pts}点${bonus?` <span class="combo">コンボ+${bonus}</span>`:''}${speedBonus?` <span class="combo">⏱速答+${speedBonus}</span>`:''}${feverBonus?` <span class="combo">FEVER+${feverBonus}</span>`:''}</div>
-      ${leapSpeechFeedback}<div class="exp">${q.exp}</div>
+      ${leapSpeechFeedback}${explainHtml(q,c.answer)}
       ${rewardBits.length?`<div class="rewardMsg">${rewardBits.join('　')}</div>`:''}`;
     if(feverEvent.started)toast('✨ フィーバー突入！次の3問はボーナス！');
     else if(bossDamage>1)toast('🎯 弱点攻撃！ ボスに2ダメージ！');
@@ -682,11 +689,10 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     c.combo=0;
     const feverEvent=applyFeverProgress(c,false,feverWasActive);
     let feedbackHead = opts.timeUp ? '⏰ 時間切れ… もう一度チェック' : '❌ おしい！ もう一度チェック';
-    let extra = opts.correctText ? `<div class="muted" style="margin-top:6px">正解：${opts.correctText}</div>` : "";
     let rewardMsg = feverEvent.ended ? `<div class="rewardMsg">フィーバー終了。次の正解からまたゲージをためよう。</div>` : "";
     fb.className="fb bad show";
     fb.innerHTML=`<div class="head">${feedbackHead}</div>
-      ${leapSpeechFeedback}<div class="exp">${q.exp}</div>${extra}${rewardMsg}`;
+      ${leapSpeechFeedback}${explainHtml(q,c.answer,c.draft,c._nenpyoOrder)}${rewardMsg}`;
     c.wrongThisRun.push(q);
     if(c.mode==='boss'){
       c.lives=Math.max(0,c.lives-1);
@@ -739,10 +745,14 @@ export function renderSavedAnswer(q,keepFeedback=false){
   stopTimer();
   const fb=document.getElementById('fb');
   fb.className='fb show '+(c.answer.correct?'good':'bad');
-  const explanation=isVisualMath(q._key)?q.exp.split('。').filter(Boolean).map(line=>`<p>${mathText(line)}。</p>`).join(''):q.exp;
   if(keepFeedback && !isVisualMath(q._key)){
     // The original speech prompt and reward detail stay visible on first grading.
-  }else fb.innerHTML=`<div class="head">${c.answer.correct?'⭕ 正解！':c.answer.timeUp?'⏰ 時間切れ。解説を確認しよう':'もう一度、考え方を確認しよう'}</div><div class="exp">${explanation}</div>${c.answer.correctText?`<p>正解：${isVisualMath(q._key)?mathText(c.answer.correctText):escapeHtml(c.answer.correctText)}</p>`:''}${mathVisual(q._key,true)}`;
+  }else{
+    const explanation=isVisualMath(q._key)
+      ? `<div class="exp">${q.exp.split('。').filter(Boolean).map(line=>`<p>${mathText(line)}。</p>`).join('')}</div>${c.answer.correctText?`<p>正解：${mathText(c.answer.correctText)}</p>`:''}`
+      : explainHtml(q,c.answer,c.draft,c._nenpyoOrder);
+    fb.innerHTML=`<div class="head">${c.answer.correct?'⭕ 正解！':c.answer.timeUp?'⏰ 時間切れ。解説を確認しよう':'もう一度、考え方を確認しよう'}</div>${explanation}${mathVisual(q._key,true)}`;
+  }
   // 回答後・途中保存からの復元の両方で図を表示。模擬中には答えを出さない。
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);
   if(!isMockExam(c) && q.supportGraph && !fb.innerHTML.includes('data-quadratic-feedback'))fb.innerHTML+=`<section data-quadratic-feedback><h3>答えた後に、グラフで確かめよう</h3>${q.supportGraph.label?`<p>${escapeHtml(q.supportGraph.label)}</p>`:''}${graphSvg(q.supportGraph)}</section>`;

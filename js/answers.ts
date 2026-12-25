@@ -18,14 +18,27 @@ export function normalizeAnswer(s: unknown){
   x=x.replace(/[−－ー―‐]/g,'-');              // マイナス記号ゆらぎ→半角ハイフンに統一（数値比較用）
   return x.toLowerCase();
 }
+/* 答えを1つの数として読む。小数・分数は最後まで読み、「5本」「5cm」のような単位と「x＝5」の形は許す。
+   数の途中までしか読めないもの（「5か6」「3×4」「√2」など）は、数とみなさない。 */
+export function answerNumber(value: unknown): number | null {
+  const text=normalizeAnswer(value)
+    .replace(/[＋．／–—]/g,ch=>'+。/--'['＋．／–—'.indexOf(ch)]) // 全角の記号と、マイナスに見える横線
+    .replace(/(\d)[。](?=\d)|^([+-]?)[。](?=\d)/g,(_,digit,sign)=>digit!==undefined?digit+'.':(sign||'')+'0.') // 小数点（句点で打ったものも）
+    .replace(/(\d)、(?=\d{3}(?!\d))/g,'$1')   // 1,000 のような桁区切り
+    .replace(/^[^\d=]+=(?=[+-]?\d)/,'')       // 「x＝5」「AB＝5」
+    .replace(/。$/,'');
+  const match=/^([+-]?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?(?![\d.])([^\d]*|[ckm]?m[23])$/.exec(text);
+  if(!match || /^[/√²³^×÷*+\-!π:(=]/.test(match[3]))return null;
+  const number=Number(match[1])/(match[2]===undefined?1:Number(match[2]));
+  return Number.isFinite(number)?number:null;
+}
 export function isAnswerMatch(input: unknown, correct: unknown){
   const ni=normalizeAnswer(input), nc=normalizeAnswer(correct);
   if(ni==="")return false;
   if(ni===nc)return true;
-  // 追加機能（数学統合）：文字列不一致でも、数値としてparseFloatが両方有限かつ一致すれば正解とみなす
-  const fi=parseFloat(ni), fc=parseFloat(nc);
-  if(Number.isFinite(fi)&&Number.isFinite(fc)&&fi===fc)return true;
-  return false;
+  // 追加機能（数学統合）：書き方がちがっても、数として等しければ正解とみなす（5.0 と 5、2/8 と 1/4、5本 と 5）
+  const fi=answerNumber(input), fc=answerNumber(correct);
+  return fi!==null && fc!==null && Math.abs(fi-fc)<=1e-9*Math.max(1,Math.abs(fc));
 }
 /* 追加機能（数学統合）：複数許容解対応の判定ヘルパー（answersは配列 or 単一値） */
 export function isAnyAnswerMatch(input: unknown, answers: unknown){

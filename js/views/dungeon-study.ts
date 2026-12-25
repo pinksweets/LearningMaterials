@@ -153,9 +153,11 @@ export function pickQuestionKey(run: Run,mob: Mob,rng: Rng,today=todayStr()): st
     const key=pickFrom(missed) || pickFrom(dueKeys(theme,today));
     if(key)return key;
   }
+  // 「まなぶ」のある単元は、やさしい問題から順に並べてある。はじめて解く問題は、その順に出す。
+  const inOrder=hasLesson(QUESTIONS[theme.sid]);
   const score=(key: string)=>{
-    const stat=state.qStats[key], weak=stat?.seen>0 && stat.box===0;
-    return (recent.has(key)?100+run.recent.indexOf(key):0)+(weak?(theme.exam?.days<=3?-3:1):stat?.seen>0?2+stat.box*2:0)+rng()*1.5;
+    const stat=state.qStats[key], weak=stat?.seen>0 && stat.box===0, fresh=!(stat?.seen>0);
+    return (recent.has(key)?100+run.recent.indexOf(key):0)+(weak?(theme.exam?.days<=3?-3:1):fresh?0:2+stat.box*2)+(fresh && inOrder?Number(key.split('-')[1])/100:rng()*1.5);
   };
   const keys=QUESTIONS[theme.sid].data.map((q,index)=>({key:theme.sid+'-'+index,skip:!!q.points})).filter(item=>!item.skip).map(item=>item.key);
   const scored=keys.map(key=>({key,score:score(key)})).sort((a,b)=>a.score-b.score);

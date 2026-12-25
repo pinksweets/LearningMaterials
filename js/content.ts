@@ -1,6 +1,6 @@
-import { units, sharedCards } from "../data/index.js";
+import { units, sharedCards, stumbles } from "../data/index.js";
 import { STAGE_MERGES, STAGE_MOVES, ELECTRIC_SUBJECT, ELECTRIC_ZERO_SUBJECT } from './stage-merge.js';
-import type { Card, Unit } from './types.js';
+import type { Card, StudyNote, Unit } from './types.js';
 
 type Stage = Omit<Unit, 'id' | 'order' | 'cards' | 'questions'> & { data: Unit['questions'] };
 type StudyUnit = { id: string; subject: string; title: string; group: string; sids: string[] };
@@ -13,6 +13,9 @@ const HQ = { units, cards: sharedCards };
    QUESTIONS / STAGE_ORDER / CARDS / CARD_BY_ID を動的に構築する。
    単元やカードを追加しても、この下のロジックは変更不要。
 ============================================================ */
+
+/* 今ある問題につける、つまずきの説明と解き方（キーは "単元ID-番号"）。問題データは変えずに、答えたあとの説明だけを足す。 */
+export const STUMBLES: Record<string, StudyNote> = stumbles;
 
 /* ---------- HQ.units から QUESTIONS / STAGE_ORDER を構築 ---------- */
 export const QUESTIONS: Record<string, Stage> = {};
@@ -28,9 +31,17 @@ STAGE_MERGES.forEach(({from,into})=>{
   delete QUESTIONS[from];
 });
 Object.entries(STAGE_MOVES).forEach(([sid,{subject,group}])=>Object.assign(QUESTIONS[sid],{subject,group,focus:false}));
+/* 言葉当てが中心だった、教科書順の数学A（ma1s1〜46）。「きほんから」（mak1〜30）に置きかえたので、一覧・迷宮・復習には出さない。
+   問題データと学習記録は残し、途中だった問題や、前に保存したリンクからは、今までどおり開ける。 */
+export function isRetiredStage(sid: string){return /^ma1s\d+$/.test(sid);}
+/* 置きかえる前の単元の指定（「学習中にする」）を、新しい単元に読みかえる。 */
+export const REPLACED_UNITS: Record<string, string> = {
+  'group:ma1s1':'group:mak1','group:ma1s2':'group:mak1','group:ma1s8':'group:mak8',
+  'group:ma1s15':'group:mak13','group:ma1s28':'group:mak13','group:ma1s33':'group:mak24'
+};
 const stageOrder=(unit: Unit)=>STAGE_MOVES[unit.id]?.order ?? unit.order;
 // order 昇順で並べたステージID一覧（ホーム表示・ボス戦・弱点マップ・SRSの対象範囲を決める）
-export const STAGE_ORDER = HQ.units.filter(u => QUESTIONS[u.id]).sort((a, b) => stageOrder(a) - stageOrder(b)).map(u => u.id);
+export const STAGE_ORDER = HQ.units.filter(u => QUESTIONS[u.id] && !isRetiredStage(u.id)).sort((a, b) => stageOrder(a) - stageOrder(b)).map(u => u.id);
 
 /* 英単語の小テスト対策（js/word-tests.ts）が期間中だけ足す単元。LEAPの問題の写しなので、全体の問題数や称号には数えない。 */
 export function isWordTestStage(sid: string){return sid.startsWith('wq');}
