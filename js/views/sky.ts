@@ -10,9 +10,8 @@ import { addDays, app, el, escapeAttr, escapeHtml, syncScreenHash, todayStr } fr
 import { stopTimer } from '../timer.js';
 import { stopBossTension, stopSpeech } from '../audio.js';
 import { currentStage, hallById } from './dungeon-study.js';
-import { answerText, dungeonSave, leaveDungeonQuestion, questionText } from './dungeon.js';
-import { isLitToday, laneName, shortDate } from './daily.js';
-import { questionBodyHtml } from './quiz.js';
+import { dungeonSave, leaveDungeonQuestion, questionText } from './dungeon.js';
+import { isLitToday, laneName, reviewHtml, shortDate } from './daily.js';
 import { bindCarry, carryTipHtml } from './carry.js';
 import type { Constellation } from '../stars.js';
 import type { Win } from '../types.js';
@@ -63,9 +62,9 @@ export function solvedHtml(today=todayStr()){
   return `<section class="card skySolved"><h2>解けたことのある問題<small>${total}</small></h2><ul>${lanes.map(lane=>`<li><b>${lane.name}</b><strong>${lane.count}</strong>${lane.next?`<span>いま　${escapeHtml(lane.next)}</span>`:''}</li>`).join('')}</ul></section>`;
 }
 export function winHtml(win: Win){
-  const q=questionFromKey(win.key), text=(value: string)=>questionText(q,value);
-  return `<li><details><summary><span class="winWhen">${icon('star')}${win.from?shortDate(win.from)+'にまちがえて、':''}${shortDate(win.at)}にできた<small>${escapeHtml(laneName({key:win.key,lane:''}))}　${escapeHtml(QUESTIONS[win.key.split('-')[0]].title)}</small></span><span class="winAsk">${text(q.q)}</span></summary>
-    ${questionBodyHtml(q,text)}<p class="dgAnswer">こたえ：<b>${text(answerText(q))}</b></p><p>${text(q.exp)}</p></details></li>`;
+  const q=questionFromKey(win.key);
+  return `<li><details><summary><span class="winWhen">${icon('star')}${win.from?shortDate(win.from)+'にまちがえて、':''}${shortDate(win.at)}にできた<small>${escapeHtml(laneName({key:win.key,lane:''}))}　${escapeHtml(QUESTIONS[win.key.split('-')[0]].title)}</small></span><span class="winAsk">${questionText(q,q.q)}</span></summary>
+    ${reviewHtml(q)}</details></li>`;
 }
 /* 前の日までにまちがえていて、別の日にできた問題。新しい順。 */
 export function winsHtml(show=5){

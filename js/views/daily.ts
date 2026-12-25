@@ -328,11 +328,16 @@ export function resultNote({item,right,redone,win}: ReturnType<typeof dailyResul
   if(right)return win?winText(win.from):item.why==='next'?'新しい問題が、1つできた。':'ちゃんと覚えていた。';
   return redone?'もう一度やって、できた。':'考え方を見た。何日かしたら、また出てくるよ。';
 }
+/* 問題・答え・解説のひとまとまり。締めの画面と「星の記録」で同じものを見せる。 */
+export function reviewHtml(q: ActiveQuestion){
+  const text=(value: string)=>questionText(q,value);
+  return `${questionBodyHtml(q,text)}<p class="dgAnswer">こたえ：<b>${text(answerText(q))}</b></p><p>${text(q.exp)}</p>`;
+}
 /* 1問ぶんの結果。押すと、問題と答えが開く。 */
 export function dailyResultHtml(result: ReturnType<typeof dailyResults>[number]){
-  const {item,q}=result, done=result.right || result.redone, text=(value: string)=>questionText(q,value);
+  const {item,q}=result, done=result.right || result.redone;
   return `<li class="${done?'good':''}"><details><summary>${icon(done?'star':'book',1.5)}<span><strong>${escapeHtml(laneName(item))}<small>${escapeHtml(QUESTIONS[item.key.split('-')[0]].title)}</small></strong><span>${escapeHtml(resultNote(result))}</span></span></summary>
-    ${questionBodyHtml(q,text)}<p class="dgAnswer">こたえ：<b>${text(answerText(q))}</b></p><p>${text(q.exp)}</p></details>
+    ${reviewHtml(q)}</details>
     ${done?'':`<button class="dgKey" type="button" data-daily-drill="${escapeAttr(item.key)}">いま、もう一度やってみる</button>`}</li>`;
 }
 export function renderDailyEnd(){
