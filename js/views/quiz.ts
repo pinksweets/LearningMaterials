@@ -781,7 +781,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);
   // 答えの範囲まで書きこんだ図があるときは、もとのグラフは重ねて見せない。
   if(!isMockExam(c) && q.supportGraph && !noteOf(q).after && !fb.innerHTML.includes('data-quadratic-feedback'))fb.innerHTML+=`<section data-quadratic-feedback><h3>答えた後に、グラフで確かめよう</h3>${q.supportGraph.label?`<p>${escapeHtml(q.supportGraph.label)}</p>`:''}${graphSvg(q.supportGraph)}</section>`;
-  if(c.mode==='dungeon' || c.mode==='daily')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace('⭕ ','').replace('もう一度、考え方を確認しよう',c.mode==='daily'?'考え方は、こうだよ':'もう一度、考え方を確認しよう');
+  if(c.mode==='dungeon' || c.mode==='daily')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace(/⭕ |📖 /,'').replace('もう一度、考え方を確認しよう',c.mode==='daily'?'考え方は、こうだよ':'もう一度、考え方を確認しよう');
   if(c.win && !isMockExam(c))fb.innerHTML=`<p class="winNote"><b>★ できるようになった</b>${escapeHtml(winText(c.win.from))}</p>`+fb.innerHTML;
   const score=document.getElementById('quizScore'),combo=document.getElementById('quizCombo');
   if(score)score.textContent=String(c.score);

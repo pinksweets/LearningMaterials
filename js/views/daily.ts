@@ -44,15 +44,15 @@ export function groundOf(sid: string): string {
   if(!base || needs.flatMap(triedStats).filter(stat=>stat.box && stat.on>since).length>=3)return '';
   return groundOf(base) || base;
 }
-/* その範囲から出せる問題を、理由ごとに分けて集める。at＝いま進めている単元。
+/* その範囲から出せる問題を、理由ごとに分けて集める。at＝いま進めている単元、ground＝先に出す土台の単元。
    2つめは、先の単元の新しい問題。いまの範囲に出せるものがないときだけ使う。 */
-export function dailyPools(sids: string[],at: string,today=todayStr(),gentle=false): DailyPool[] {
+export function dailyPools(sids: string[],today=todayStr(),gentle=false,at='',ground=''): DailyPool[] {
   const isTap=(key: string)=>isTapQuestion(questionFromKey(key));
   // 休み明けや、うまくいっていないときは、選ぶだけの問題を先にする。
   const light=(keys: string[])=>gentle?[...keys.filter(isTap),...keys.filter(key=>!isTap(key))]:keys;
   const ask=(sid: string,seen: boolean)=>QUESTIONS[sid].data.flatMap((q,index)=>canAskDaily(q) && seen===state.qStats[sid+'-'+index]?.seen>0?[sid+'-'+index]:[]);
   const tried=(list: string[])=>list.flatMap(sid=>ask(sid,true)).map(key=>{const stat=state.qStats[key];return {key,box:stat.box,due:checkDay(stat),miss:stat.seen-stat.correct};});
-  const byDue=(a: { due: string },b: { due: string })=>a.due<b.due?-1:a.due>b.due?1:0, seen=tried(sids), ground=groundOf(at);
+  const byDue=(a: { due: string },b: { due: string })=>a.due<b.due?-1:a.due>b.due?1:0, seen=tried(sids);
   const keys=(list: typeof seen)=>light(list.map(item=>item.key));
   // その日にまちがえた問題は、間をあけるために翌日以降に回す。まちがえた回数の少ないものから。
   const missed=(list: typeof seen)=>keys(list.filter(item=>item.box===0 && item.due<today).sort((a,b)=>a.miss-b.miss || byDue(b,a)));
@@ -79,7 +79,11 @@ export function lanePools(id: string,turn: number,today=todayStr(),gentle=false)
   const lane=DAILY_LANES.find(item=>item.id===id);
   const halls=(lane?.halls||[]).map(hall=>hallById(hall,today)).filter((hall,index)=>hall && (!index || hall.sids.some(sid=>stageLastStudied(sid)>0)));
   if(turn%2)halls.reverse();
-  return halls.flatMap(hall=>dailyPools(hall.sids,currentStage(hall,dungeonSave().halls[hall.id]?.sid),today,gentle));
+  return halls.flatMap(hall=>{
+    // ステージを最後まで解くと、点が低くても次の単元へ進む。土台は、最後に取り組んだ単元でも見る。
+    const at=currentStage(hall,dungeonSave().halls[hall.id]?.sid), last=hall.sids.reduce((best,sid)=>stageLastStudied(sid)>stageLastStudied(best)?sid:best);
+    return dailyPools(hall.sids,today,gentle,at,groundOf(last) || groundOf(at));
+  });
 }
 /* 選ぶだけで答えられる問題だけにしぼる。1問目と「この1問をかえる」で使う。 */
 export function tapPool(pool: DailyPool): DailyPool {
@@ -100,7 +104,7 @@ export function buildDaily(today=todayStr(),round=0,lane='',before: { asked?: st
   };
   // テストの7日前からは、その範囲だけにする。教科を自分でしぼったときは、そちらを優先する。
   const exam=lane?null:activeExams(today)[0];
-  if(exam){const pools=dailyPools(exam.sids,'',today,gentle);for(let i=0;i<DAILY_COUNT;i++)add(pools,'test',i);}
+  if(exam){const pools=dailyPools(exam.sids,today,gentle);for(let i=0;i<DAILY_COUNT;i++)add(pools,'test',i);}
   else if(lane){const pools=lanePools(lane,turn,today,gentle);for(let i=0;i<DAILY_COUNT;i++)add(pools,lane,i);}
   // 出せる問題が足りないときは、3教科のどれかでおぎなう。
   for(let pass=0;pass<DAILY_COUNT && picked.length<DAILY_COUNT;pass++)DAILY_LANES.forEach((_,step)=>{
@@ -289,7 +293,7 @@ export function moreDaily(lane?: string){
 export function swapDaily(){
   const save_=todaysDaily(), c=restoreSession(save_.session), item=save_.items[c.i], today=save_.date;
   if(!item || c.answer)return false;
-  const exam=item.lane==='test'?activeExams(today)[0]:null, pools=exam?dailyPools(exam.sids,'',today,true):lanePools(item.lane,dayNumber(today),today,true);
+  const exam=item.lane==='test'?activeExams(today)[0]:null, pools=exam?dailyPools(exam.sids,today,true):lanePools(item.lane,dayNumber(today),today,true);
   const skipped=[...save_.skipped,item.key].slice(-24), used=new Set([...save_.asked,item.key]);
   // 選ぶだけの問題がもうなければ、先の単元へとびこさずに、いまの範囲の数字で答える問題にする。
   const found=pools.flatMap(pool=>[tapPool(pool),pool]).map(pool=>takeKey(pool,['review','base','next','again','spare'],used,skipped)).find(Boolean);

@@ -223,6 +223,9 @@ test('続けてむずかしい単元があると、土台の単元から出す�
   assert.equal(groundOf('mak8'),'mz3');
   const next=['2026-12-20','2026-12-21','2026-12-22'].map(mathA).filter(item=>item.why==='base');
   assert.ok(next.length===2 && next.every(item=>item.key.startsWith('mz3-') && item.lane==='mathA'));
+  // 低い点のままステージを終えて、迷宮の「つづき」が次の単元に進んでいても、土台は出す。
+  state.stageCleared.mak8=true;
+  assert.ok(['2026-12-20','2026-12-21','2026-12-22'].map(mathA).some(item=>item.why==='base'));
   // できるようになった単元には、土台を出さない。
   on('2026-12-23');QUESTIONS.mak8.data.forEach((_,index)=>updateQStat('mak8-'+index,true));
   assert.equal(groundOf('mak8'),'');
