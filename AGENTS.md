@@ -29,7 +29,7 @@ node tools/verify-data-append-only.mjs <ベースgit ref>   # 省略時は origi
 2. **セーブデータ互換**：`SAVE_KEY = 'rekishi-quest-v1'`（`js/state.ts`）は改名しない。`state` に新フィールドを足すときは `load()` で旧データ（フィールド欠落）をデフォルト値でマージする。
 3. **qStats キーは位置ベース**：学習履歴は `"単元ID-配列インデックス"`（例 `"m1s1-0"`）で保存される。**既存問題の並び替え・途中挿入は禁止、追加は必ず配列末尾**。単元IDにはハイフンを使わない。単元ID変更時は `cleanupStaleQStats()`（load 時に現存キーでフィルタ）が残留キーを掃除する。
 4. **既存の問題データ（問題文・選択肢・正解・解説）は改変しない**。移植・リファクタ時は元データとの全件突合で無改変を検証するのが慣行（`tools/verify-data-append-only.mjs`：ベース ref と突合し、改変・途中挿入・並べ替えを最初の差分パス付きで報告する。`tests/fixtures/question-digests.json` のハッシュ検証が失敗したときの診断にも使う）。
-5. **モジュール層規約**：依存は一方向 `data/*` → `js/content.ts` → `js/state.ts` → `js/audio.ts` → `js/views/*` → `js/main.ts`。`js/utils.ts` / `js/answers.ts` / `js/timer.ts` / `js/fever.ts` は他モジュールを import しない葉（leaf）モジュール。`js/views/*.ts` は「import と `export function` 宣言のみ」で構成し、トップレベルの実行文・`const` は書かない（view 同士が循環 import し合う構造を、関数宣言の巻き上げで安全に成立させるための規約）。モジュール横断で共有する可変状態（`state`／`TIMER`／`AUDIO`／`BGM` など）は必ずコンテナオブジェクトの**プロパティ**を書き換える形にする（`import` した束縛そのものへの再代入はESM仕様上 `TypeError` になる）。
+5. **モジュール層規約**：依存は一方向 `data/*` → `js/content.ts` → `js/state.ts` → `js/audio.ts` → `js/views/*` → `js/main.ts`。`js/utils.ts` / `js/answers.ts` / `js/timer.ts` / `js/fever.ts` / `js/stars.ts` / `js/keypad.ts` / `js/carry.ts` は他モジュールを import しない葉（leaf）モジュール。`js/views/*.ts` は「import と `export function` 宣言のみ」で構成し、トップレベルの実行文・`const` は書かない（view 同士が循環 import し合う構造を、関数宣言の巻き上げで安全に成立させるための規約）。モジュール横断で共有する可変状態（`state`／`TIMER`／`AUDIO`／`BGM` など）は必ずコンテナオブジェクトの**プロパティ**を書き換える形にする（`import` した束縛そのものへの再代入はESM仕様上 `TypeError` になる）。
 
 ## アーキテクチャ
 
@@ -39,7 +39,7 @@ node tools/verify-data-append-only.mjs <ベースgit ref>   # 省略時は origi
 
 ### 画面遷移（2階層ナビゲーション）
 
-`renderHome()`（`js/views/home.ts`）＝ホーム（最上部＝いまの教材の迷宮の続きへ1タップ／「迷宮をえらぶ」＝教材ごとの迷宮のカード。「ふだんの学習の世界」と「テスト対策の世界」に分ける／学習ログ・今日の復習・図鑑・設定。おすすめの選び方は `js/views/start.ts` の `startCandidates` と `dungeon-study.ts` の `suggestedHall`。**学習する単元を先に指定させない**こと。「学習中にする／完了にする」は任意の整理機能で、開いたときだけ描画する）→ `renderSubjectHome(subject)`（`js/views/subject.ts`）＝教科ホーム（その教科のステージのみ、`group` 変化点に `.groupHead`）→ `renderQuestion()`（`js/views/quiz.ts`）→ `renderResult()`（`js/views/results.ts`）。戻り先の教科は専用のモジュール変数では保持せず、その場で `QUESTIONS[c.sid].subject`（`c` は現在のプレイセッション `state.cur`）から都度導出する：stage/boss の結果・中断は直前の教科ホームへ、review・図鑑はホームへ戻る。stage の結果画面には「次のステージへ」（`nextStageAfter`）を出す。
+`renderHome()`（`js/views/home.ts`）＝ホーム（最上部＝「今日の3問」の1問目をそのまま出す／いまの教材の迷宮の続きへ1タップ／途中の問題の続きと「復習を5問だけ」／閉じた欄に、教材ごとの迷宮のカード（「ふだんの学習の世界」と「テスト対策の世界」に分ける）と設定。学習の記録・図鑑は `#/sky` の「星の記録」。おすすめの選び方は `js/views/start.ts` の `startCandidates` と `dungeon-study.ts` の `suggestedHall`。**学習する単元を先に指定させない**こと。「学習中にする／完了にする」は任意の整理機能で、開いたときだけ描画する）→ `renderSubjectHome(subject)`（`js/views/subject.ts`）＝教科ホーム（その教科のステージのみ、`group` 変化点に `.groupHead`）→ `renderQuestion()`（`js/views/quiz.ts`）→ `renderResult()`（`js/views/results.ts`）。戻り先の教科は専用のモジュール変数では保持せず、その場で `QUESTIONS[c.sid].subject`（`c` は現在のプレイセッション `state.cur`）から都度導出する：stage/boss の結果・中断は直前の教科ホームへ、review・daily・図鑑はホームへ戻る。stage の結果画面には「次のステージへ」（`nextStageAfter`）を出す。
 
 ### 問題タイプ（8種）と採点
 
@@ -54,11 +54,30 @@ node tools/verify-data-append-only.mjs <ベースgit ref>   # 省略時は origi
 
 ### 進捗・モチベーション系（主に js/state.ts・js/fever.ts）
 
-SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` でマスター）。`dueList()` が教科横断の「今日の復習」を生成。ストリークは `touchStreak()`（同日不変/前日+1/それ以外1）。称号（`TITLES`/`evalTitle`）・図鑑（`card` タグ→ `unlockCard`）・ボス戦（stage クリアで解放、lives=3・タイムアタック強制ON）・連続正解フィーバー（`js/fever.ts`）。
+SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` でマスター）。`dueList()` が教科横断で復習の日が来た問題を集め、`reviewSet()` が1回 `REVIEW_SIZE`（5）問にする。勉強した日は `starCount()`（星の数。休んでも減らない）で数える。`touchStreak()` の連続日数は、前の版と行き来できるように記録だけ残し、画面には出さない。前の日までにまちがえた問題に正解すると `updateQStat()` が `state.wins` に残す。称号（`TITLES`/`evalTitle`）・図鑑（`card` タグ→ `unlockCard`）・ボス戦（stage クリアで解放、lives=3・タイムアタック強制ON。時間切れを不正解にするのはボス戦だけ）・連続正解フィーバー（`js/fever.ts`）。
+
+### 今日の3問・星の記録（続けるための仕組み）
+
+量をこなすことより、開くまで・始めるまで・終わるまでの軽さと、休んだあとの戻りやすさを優先する。画面や文言を足すときは、次を守る。
+
+- **急かさない**：連続日数、休んだ日数、たまった復習の数、「残り◯問」、「ノルマ」を出さない（テストまでの日数は出してよい）。1問で終わっても、その日は「できた」日として扱う。終わった人に「もっと」とすすめない。
+- **責めない・おだてない**：まちがいには「考え方は、こうだよ」のように事実で返す。幼い言い方や大げさなほめ方をしない。
+- **増えるものだけを見せる**：星・できるようになった問題・解けたことのある問題の数は、減らない数え方にする。
+- **選ばせない・設定させない**：開いた時点で1問目が出ていること。取りかえ・しぼりこみは、したい人だけが開く場所に置く。
+
+`js/daily.ts`（選び方の規則。DOM・state に依存しない）／`js/views/daily.ts`（候補集めと画面）。`state.daily` に1日1セットを保存し、`currentDaily()` / `todaysDaily()` を通して読む（形の検証は `normalizeDaily()`、合わなければ選びなおす）。問題の描画・採点は `quiz.ts` を `mode:'daily'` のセッションで共用し、`save()` はこの間 `resumeSession` を上書きしない。締めの画面の「もう一度」（`c.drill`）は練習なので、成績・星・実績に入れない。いろいろな単元の問題がまざるモードを足すときは `mixesStages()`（`js/session.ts`）に加える。学習実績は `reportDaily()` が `mode:'review'`・`stage:'daily'` で、前に送った分との差だけを送る。
+
+タブレットでは、閉じずに翌日また開くことが多い。日付が変わって戻ってきたら `refreshForNewDay()`（`js/main.ts`）がその日の画面に描きなおし、答えている途中のセットだけはそのまま残す。日付で中身が変わる画面を足したら、ここにも加える。
+
+場面は迷宮の拠点（たき火）と同じ `StageScene` に、`stars`（ともす星の数）を渡して描く。星座の位置は `js/stars.ts` の実際の赤経・赤緯から計算する。星座を足すときは配列の末尾に足す（途中に入れると、できあがった星座が入れかわる）。
+
+### 記録のひっこし（js/carry.ts）
+
+iOS・iPadOS のブラウザは、7日さわらなかったサイトの保存データを消す（ホーム画面版は対象外で、保存場所も別）。`packSave()` / `unpackSave()` / `mergeSaves()` で記録を文字にして移す。`state` に新しいフィールドを足したら、`mergeSaves()` で「両方の端末に記録があるとき」の扱いも決める。
 
 ### 学習実績の自動送信（js/reporting.ts）
 
-設定不要・初期状態でON。端末ごとの学習者コードは `autoLearnerCode()` が自動で決めて `learning-quest-report-config-v1`（`v:2`）に保存する。利用者に設定を要求する変更は入れない（設定が必要だと使われなかった経緯がある）。OFFにできるのはホーム末尾の設定欄だけ。
+設定不要・初期状態でON。端末ごとの学習者コードは `autoLearnerCode()` が自動で決めて `learning-quest-report-config-v1`（`v:2`）に保存する。利用者に設定を要求する変更は入れない（設定が必要だと使われなかった経緯がある）。OFFにできるのは、ホーム末尾の「設定」の中だけ。
 
 ### 探究の迷宮（ローグライク）
 
@@ -90,7 +109,7 @@ SRS は Leitner 方式（`box` 0–5、間隔 `[0,1,3,7,14,30]` 日、`box>=3` �
 
 ## コンテンツ運用ルール
 
-- UI 文言・解説は生徒への優しい語りかけ調（既存の `exp`/トーストのトーンに合わせる）。数式は Unicode テキスト（x², √, ＋−）で表現し、数式ライブラリは入れない。
+- UI 文言・解説は生徒への優しい語りかけ調（既存の `exp`/トーストのトーンに合わせる）。急かす数字を出さない決まりは「今日の3問・星の記録」を参照。数式は Unicode テキスト（x², √, ＋−）で表現し、数式ライブラリは入れない。
 - 数学Ⅰは「小カテゴリ＝1ステージ＝ちょうど10問」の運用（技術的制約ではなく運用ルール）。新規の数学問題は正答を機械検証（乱数代入・境界値チェック等）してから追加するのが慣行。
 - 単元ファイルを新規追加する手順：① `data/xxx.js` を新設（先頭2行のシム＋本体の `HQ.registerUnit` 呼び出し＋末尾2行の export、書式は既存ファイル参照）→ ② `data/index.js` に import を1行追加 → ③ `sw.ts` の `ASSETS` に追加し `CACHE_NAME` をバンプ → ④ `tests/fixtures/question-digests.json` に**末尾追加のみ**で反映（既存エントリの並び替え・削除はしない）→ ⑤ `npm test` が緑になることを確認。
 - 進捗リセット：ブラウザコンソールで `localStorage.removeItem('rekishi-quest-v1')`。

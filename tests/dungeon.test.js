@@ -393,21 +393,21 @@ test('単元の攻略で、かけらのごほうびと、次の強化の画面�
   assert.equal(dungeonSave().run.feat.sid,'m1s1','途中で閉じても、お祝いは残る');
 });
 
-test('単元の中での進み具合が、ホームと強化の画面に出る',()=>{
+test('単元の中での進み具合が、強化の画面に出る。ホームの入口には残りの数を出さない',()=>{
   const hall=hallById('group:hfs1',TODAY);
   state.qStats={'hfs1-0':{seen:1,correct:1,box:1,due:'2099-01-01'},'hfs1-1':{seen:2,correct:0,box:0,due:'2099-01-01'}};
   assert.deepEqual(stageProgress('hfs1'),{right:1,total:10});
   state.dungeon=null;const save_=dungeonSave();D.moveToHall(save_,hall.id);
-  assert.match(dungeonBannerHtml(TODAY),/いまの単元 1\/10問/);
+  assert.ok(dungeonBannerHtml(TODAY).includes('data-hall="'+hall.id+'"'));
+  assert.doesNotMatch(dungeonBannerHtml(TODAY),/\d+\/\d+問|あと\d/);
   save_.run=newRun(1);
   assert.match(routeLineHtml(save_.run),/正解 1\/10問/);
 });
 
-test('復習の日が来た問題は、その教材のカードに数が出て、たまると「わすれんぼう」が増える',()=>{
+test('復習の日が来た問題がたまると「わすれんぼう」が増える。たまった数はカードに出さない',()=>{
   const hall=hallById('group:hfs1',TODAY);
-  assert.doesNotMatch(hallCardHtml(hall,TODAY),/復習の日が来た問題/);
   for(let i=0;i<5;i++)state.qStats['hfs1-'+i]={seen:1,correct:1,box:1,due:'2026-01-01'};
-  assert.match(hallCardHtml(hall,TODAY),/復習の日が来た問題 5問/);
+  assert.doesNotMatch(hallCardHtml(hall,TODAY),/復習の日が来た/);
   assert.deepEqual([0,1,3,4,9].map(reviewFoes),[0,1,1,2,2]);
   assert.equal(newRun(3,1,{review:2}).map.mobs.filter(mob=>mob.role==='review').length,2);
 });

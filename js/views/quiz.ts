@@ -6,19 +6,21 @@ import { stopTimer, startTimer, timeLimitFor } from "../timer.js";
 import { FEVER_BONUS, initRewardProgress, applyFeverProgress, rewardHudHtml } from "../fever.js";
 import { QUESTIONS, MATH1_PREP_SUBJECT, canonicalSubject, displaySubjectForStage, studyUnitForStage, studyUnitById } from "../content.js";
 import { extractLeapEntry, isLeapSubject, shouldShowLeapWordBeforeAnswer } from "../leap-study.js";
-import { state, save, dueList, updateQStat, unlockCard, isStageUnlockedForBoss, recordStudyAnswer, studyMaterialStatus, markStageStudied } from "../state.js";
+import { REVIEW_SIZE, state, save, dueList, updateQStat, unlockCard, isStageUnlockedForBoss, recordStudyAnswer, studyMaterialStatus, markStageStudied } from "../state.js";
 import { playAnswerSound, speakEnglish, syncBossTension, stopBossTension, stopSpeech } from "../audio.js";
 import { renderHome } from "./home.js";
 import { renderStageHome } from "./subject.js";
 import { mathChapterForStage } from './math.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from "./results.js";
 import { reportCompletion } from './reporting.js';
-import { bindDungeonStage, dungeonHudHtml, answerDungeon, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels, musicButtonHtml, bindMusicButtons } from './dungeon.js';
+import { bindDungeonStage, dungeonHudHtml, answerDungeon, answerText, bindDungeonNext, askDungeonSage, retreatDungeon, dungeonQuestionLabels, musicButtonHtml, bindMusicButtons } from './dungeon.js';
+import { announceStar, answerDaily, bindDailyNext, dailyHudHtml, dailyTagsHtml, isLitToday, keepDaily, renderDailyEnd, showDailyScene, winText } from './daily.js';
 import { icon } from '../dungeon-art.js';
 import { renderSeptember15Home } from "./september15.js";
 import { renderSeptemberHome } from "./september.js";
 import { syncScreenHash, subjectHash, mathChapterHash } from '../utils.js';
-import { sessionHash, restoreSession } from '../session.js';
+import { sessionHash, restoreSession, mixesStages } from '../session.js';
+import { bindKeypad, canUseKeypad, keypadHtml } from '../keypad.js';
 import { isVisualMath, mathText, mathVisual, quadraticSpec, graphSvg, numberLine } from '../math-display.js';
 import { hasLesson, lessonCardsHtml } from '../lesson.js';
 import { mathADiagram } from '../ma26-display.js';
@@ -55,6 +57,10 @@ export function questionTextHtml(question: string,text: (value: string)=>string)
   const [,passage,ask]=/^【英文】([\s\S]+?)\s*【問い】([\s\S]+)$/.exec(question)||[];
   return passage?`<span class="qpassage" lang="en">${escapeHtml(passage)}</span>${text(ask)}`:text(question);
 }
+/* 問題文と図。ホームに出す「今日の3問」も、同じものを使う。 */
+export function questionBodyHtml(q: ActiveQuestion,text: (value: string)=>string){
+  return `<div class="qtext">${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`;
+}
 export function startStage(sid,index=0,single=false){
   const s=QUESTIONS[sid];
   if(!s || !s.data[index])return;
@@ -69,12 +75,18 @@ export function startStage(sid,index=0,single=false){
   syncScreenHash(sessionHash(state.cur));
   renderQuestion();
 }
+/* 復習は、たまっていても1回5問ずつ。前にできた問題から始めて、まちがえた問題を間にはさむ。 */
+export function reviewSet(due: ActiveQuestion[],size=REVIEW_SIZE){
+  const known=shuffle(due.filter(q=>state.qStats[q._key]?.box>0)), missed=shuffle(due.filter(q=>!(state.qStats[q._key]?.box>0))), out: ActiveQuestion[]=[];
+  while(out.length<size && (known.length || missed.length))out.push(((out.length%2?missed:known).length?(out.length%2?missed:known):known.length?known:missed).shift());
+  return out;
+}
 export function startReview(){
   const due=dueList();
-  if(!due.length){toast('今日の復習はもうないよ！よくがんばったね！');return;}
+  if(!due.length){toast('復習する問題は、いまはないよ。');return;}
   state.cur={
     sid:'review', mode:'review', title:'今日の復習',
-    list:shuffle(due),
+    list:reviewSet(due),
     i:0, correct:0, combo:0, maxCombo:0, score:0, wrongThisRun:[],
     feverGauge:0, feverLeft:0, feverCount:0, weakHits:0
   };
@@ -113,25 +125,26 @@ export function renderQuestion(){
   const q=c.list[c.i];
   const renderMath = !q.plainText && (isVisualMath(q._key) || q.strictNumeric);
   const text = value => q.plainText ? escapeHtml(value) : renderMath ? mathText(value) : value;
-  const sourceSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
+  const sourceSid = mixesStages(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   const leapEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const preAnswerLeapEntry = leapEntry && shouldShowLeapWordBeforeAnswer(q) ? leapEntry : null;
   const num=c.i+1, total=c.list.length;
   const pct=Math.round((c.i)/total*100);
   const isBoss = c.mode==='boss';
-  const dungeon = c.mode==='dungeon';
+  const dungeon = c.mode==='dungeon', daily = c.mode==='daily';
+  const staged = dungeon || daily; // 問題の横に場面（canvas）を並べる画面
   const mock = isMockExam(c);
   initRewardProgress(c);
   syncBossTension(isBoss);
-  const timeAttackOn = isBoss ? true : !dungeon && !q.examPractice && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
+  const timeAttackOn = isBoss ? true : !staged && c.mode!=='review' && !q.examPractice && !!(state.settings&&state.settings.timeAttack); // ボス戦は強制ON
 
-  const hud=dungeon?dungeonHudHtml(c):`<div class="hud">
+  const hud=dungeon?dungeonHudHtml(c):daily?dailyHudHtml(c):`<div class="hud">
     <span class="chip">${c.title}</span>
     <span class="chip">Q <span class="em">${num}</span>/${total}</span>
     ${mock?`<span class="chip">${examTotal(c)}点満点・採点は最後</span><span class="chip">この問題 ${q.points}点</span>`:`<span class="chip">スコア <span class="em" id="quizScore">${c.score}</span></span><span class="chip combo" id="quizCombo">🔥 ${c.combo}</span>`}
   </div>
   <div class="progress"><div class="bar" style="width:${pct}%"></div></div>`;
-  const rewardHud = mock||dungeon?'':rewardHudHtml(c,isBoss);
+  const rewardHud = mock||staged?'':rewardHudHtml(c,isBoss);
 
   const bossHud = isBoss ? `<div class="bossHud">
       <div class="bossRow">
@@ -150,7 +163,7 @@ export function renderQuestion(){
   const typeLabel={yon:"4択問題",maru:"○×問題",ana:"穴埋め問題",kumi:"組み合わせ問題",nenpyo:"年表並べ替え問題",
     suji:"数値入力問題",fill:"穴埋め問題",junban:"手順並べ替え問題"}[q.type];
   const pageTag = q._page ? `<span class="tag">教科書 p.${q._page}</span>` : "";
-  const tags=`<div class="qtypebar"><span class="tag lv">${q.lv}</span><span class="tag">${typeLabel}</span>${pageTag}</div>`;
+  const tags=daily?dailyTagsHtml(c):`<div class="qtypebar"><span class="tag lv">${q.lv}</span><span class="tag">${typeLabel}</span>${pageTag}</div>`;
   const speechPrompt = preAnswerLeapEntry
     ? `<div class="quizSpeechPrompt" aria-live="polite">🔊 声に出して読もう：<strong lang="en">${escapeHtml(preAnswerLeapEntry.headword)}</strong></div>` : "";
 
@@ -204,17 +217,17 @@ export function renderQuestion(){
     // 追加機能（数学統合）：数値入力（常時テキスト入力、選択肢なし）
     body=`<div class="qtext">${q.q}</div>
       <div class="inputWrap">
-        <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" inputmode="text">
-      </div>
+        <input type="text" id="inputAns" placeholder="こたえを入力…" autocomplete="off" inputmode="${canUseKeypad(q)?'none':'text'}">
+      </div>${canUseKeypad(q)?keypadHtml():''}
       <button class="btn" id="sujiCheck">こたえる</button>`;
   } else if(q.type==="fill"){
     // 追加機能（数学統合）：複数穴埋め（ラベル付き入力欄N個）
     const rows=q.blanks.map((label,idx)=>`
       <div class="blk" style="margin:8px 0">
         <small style="color:var(--muted);font-size:.78rem">${label}</small>
-        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
+        <input type="text" class="fillInput" data-fillidx="${idx}" autocomplete="off"${canUseKeypad(q)?' inputmode="none"':''}${q.strictNumeric?` aria-label="${escapeHtml(label)}"`:''}>
       </div>`).join("");
-    body=`<div class="qtext">${q.q}</div>${rows}
+    body=`<div class="qtext">${q.q}</div>${rows}${canUseKeypad(q)?keypadHtml():''}
       <button class="btn" id="fillCheck">こたえ合わせ</button>`;
   } else if(q.type==="junban"){
     // 追加機能（数学統合）：手順並べ替え（nenpyoの▲▼UI・_nenpyoOrder機構を流用）
@@ -241,32 +254,33 @@ export function renderQuestion(){
   }
 
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
-  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
+  const hintHtml = q.hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${staged?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
-  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
+  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,()=>questionBodyHtml(q,text));
   const subject=QUESTIONS[sourceSid]?displaySubjectForStage(sourceSid):null;
   const chapter=mathChapterForStage(sourceSid);
   // まなぶ→とく：レッスン付き単元では問題の途中でもカードを読み返せる（減点なし・遷移なし）
   const stageInfo=QUESTIONS[sourceSid];
   const lessonPeek = hasLesson(stageInfo) && c.mode!=='boss' && !mock
-    ? `<details class="lessonPeek"><summary>${dungeon?icon('book'):'📖 '}もう一度みる（レッスンカード）</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
-  const nav=dungeon?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><span>探究の迷宮</span><span>› ${escapeHtml(QUESTIONS[sourceSid].title)}</span></nav>`:subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
-  const backLabel=dungeon?dungeonQuestionLabels().back:c.mode==='review'?'ホームへ':chapter?chapter.title+'の単元一覧へ':subject===MATH1_PREP_SUBJECT?'テスト対策の単元一覧へ':'単元一覧へ';
+    ? `<details class="lessonPeek"><summary>${staged?icon('book'):'📖 '}${daily?'この単元のコツを見る':'もう一度みる（レッスンカード）'}</summary>${lessonCardsHtml(stageInfo.lesson,{math:!!stageInfo.lessonMath})}</details>` : '';
+  const nav=daily?'':dungeon?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><span>探究の迷宮</span><span>› ${escapeHtml(QUESTIONS[sourceSid].title)}</span></nav>`:subject?`<nav class="quizBreadcrumb" aria-label="現在地"><a href="#home">ホーム</a><span>›</span><a href="${subjectHash(subject)}">${escapeHtml(subject)}</a>${chapter?`<span>›</span><a href="${mathChapterHash(chapter.id)}">${escapeHtml(chapter.title)}</a>`:''}<span>› ${escapeHtml(c.title)}</span></nav>`:'';
+  const backLabel=dungeon?dungeonQuestionLabels().back:daily?(c.drill?'今日のまとめへ':'ホームへ（つづきは残るよ）'):c.mode==='review'?'ホームへ':chapter?chapter.title+'の単元一覧へ':subject===MATH1_PREP_SUBJECT?'テスト対策の単元一覧へ':'単元一覧へ';
   app().innerHTML="";
-  // 迷宮では、場面（敵や賢者）を問題の横に並べる。
-  app().appendChild(el(`<div${dungeon?' class="dungeonScreen dgQuiz"':''}>${dungeon?hud+'<div class="dgAsk">':''}${nav}<div class="card">${dungeon?'':hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
+  // 迷宮と今日の3問では、場面（敵・賢者・たき火）を問題の横に並べる。
+  app().appendChild(el(`<div${staged?` class="dungeonScreen dgQuiz${daily?' dailyQuiz':''}"`:''}>${staged?hud+'<div class="dgAsk">':''}${nav}<div class="card">${staged?'':hud}${rewardHud}${bossHud}${timerHtml}${tags}${speechPrompt}${body}
     ${q.speech?`<button class="btn secondary" id="examSpeak" type="button">🔊 英語を聞く</button>${q.reading?`<details class="sepReading"><summary>読み方のヒント</summary>${escapeHtml(q.reading)}<p class="muted">カタカナは目安。音声をまねしてみよう。</p></details>`:''}`:''}
     ${hintHtml}
     ${lessonPeek}
-    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
+    ${dungeon?`<button class="btn secondary" id="sageBtn" type="button">${dungeonQuestionLabels().sage}</button>`:daily?`<button class="btn secondary" id="examUnknown" type="button">${icon('book')}わからない。考え方を見る</button>`:q.examPractice?`<button class="fallbackLink" id="examUnknown" type="button">${mock?'わからない（0点で次へ）':'わからない・答えを確認する'}</button>`:''}
     <div class="fb" id="fb"></div>
     <div id="nextWrap"></div>
   </div>
-  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${dungeon?'':'（途中保存）'}</button><button class="btn secondary small" id="shareQuestion">この問題を共有</button>${dungeon?musicButtonHtml():''}</div>
+  <div class="quizTools"><button class="btn secondary small" id="quitBtn">← ${escapeHtml(backLabel)}${staged?'':'（途中保存）'}</button>${daily?'':'<button class="btn secondary small" id="shareQuestion">この問題を共有</button>'}${dungeon?musicButtonHtml():''}</div>
   <div id="shareFallback" hidden><label>問題のリンク<input id="shareUrl" readonly></label></div>
-  ${dungeon?'</div>':''}</div>`));
+  ${staged?'</div>':''}</div>`));
   if(dungeon){bindDungeonStage();bindMusicButtons();}
+  if(daily)showDailyScene();
 
   if(lessonPeek && stageInfo.lesson.some(card=>card.guidedExample||card.explorer))mountLessonActivities(app(),stageInfo.lesson);
   const examSpeak=(document.getElementById('examSpeak') as HTMLButtonElement | null);
@@ -277,7 +291,7 @@ export function renderQuestion(){
   if(examUnknown)examUnknown.addEventListener('click',()=>{
     if(c._locked)return;
     examUnknown.disabled=true;
-    const choice=typeof q.a==='number'?q.choices?.[q.a]:undefined;
+    const choice=daily?answerText(q):typeof q.a==='number'?q.choices?.[q.a]:undefined;
     finishQuestion(false,q,{correctText:choice || (Array.isArray(q.a)?q.a.join(' / '):String(q.a))});
   });
 
@@ -286,6 +300,7 @@ export function renderQuestion(){
   document.getElementById('quitBtn').addEventListener('click',()=>{
     {
       if(dungeon){stopSpeech();retreatDungeon();return;}
+      if(daily){stopSpeech();if(c.drill){renderDailyEnd();return;}saveQuestionDraft();window.location.hash='#home';return;}
       saveQuestionDraft();
       stopTimer();
       stopBossTension();
@@ -296,7 +311,7 @@ export function renderQuestion(){
       if(c.mode!=='review')renderStageHome(c.sid);else renderHome();
     }
   });
-  document.getElementById('shareQuestion').addEventListener('click',async()=>{
+  document.getElementById('shareQuestion')?.addEventListener('click',async()=>{
     const url=new URL(window.location.href);
     const [sid,index]=q._key.split('-');
     url.hash=`/question/${encodeURIComponent(sid)}/${Number(index)+1}`;
@@ -308,7 +323,7 @@ export function renderQuestion(){
   const hintBtn=(document.getElementById('hintBtn') as HTMLButtonElement | null);
   if(hintBtn) hintBtn.addEventListener('click',()=>{
     const ht=document.getElementById('hintText');
-    ht.textContent=(dungeon?'':'💡 ')+q.hint;
+    ht.textContent=(staged?'':'💡 ')+q.hint;
     ht.style.display='block';
     hintBtn.disabled=true;
   });
@@ -340,12 +355,14 @@ export function renderQuestion(){
     const doCheck=()=>checkSuji(q);
     (document.getElementById('sujiCheck') as HTMLButtonElement | null).addEventListener('click',doCheck);
     inputEl.addEventListener('keydown',(e)=>{if(e.key==='Enter'){e.preventDefault();doCheck();}});
-    inputEl.focus();
+    bindKeypad(app(),[inputEl]);
+    inputEl.focus({preventScroll:true});
   } else if(q.type==="fill"){
     // 追加機能（数学統合）：複数穴埋めの採点バインド
     (document.getElementById('fillCheck') as HTMLButtonElement | null).addEventListener('click',()=>checkFill(q));
     const fillInputs=document.querySelectorAll<HTMLInputElement>('.fillInput');
-    if(fillInputs[0])fillInputs[0].focus();
+    bindKeypad(app(),[...fillInputs]);
+    if(fillInputs[0])fillInputs[0].focus({preventScroll:true});
   } else if(q.type==="junban"){
     // 追加機能（数学統合）：手順並べ替え（nenpyoの▲▼機構を共有・比較のみ別関数）
     setupNenpyoHandlers(q);
@@ -356,7 +373,7 @@ export function renderQuestion(){
     }));
   }
 
-  // 追加機能：タイムアタック（時間切れ→自動不正解）
+  // 追加機能：タイムアタック（時間切れで自動不正解にするのは、ボス戦だけ）
   const inputs=[...app().querySelectorAll<HTMLInputElement | HTMLSelectElement>('#inputAns,.fillInput,select[data-sel]')];
   inputs.forEach((input,index)=>{input.value=c.draft?.[index]??input.value;input.addEventListener('input',saveQuestionDraft);input.addEventListener('change',saveQuestionDraft);});
   if(c.answer){renderSavedAnswer(q);return;}
@@ -366,7 +383,9 @@ export function renderQuestion(){
     const limit=Number.isFinite(c._timeLeft)?Math.max(0,c._timeLeft):timeLimitFor(q);
     c._timeLimit ||= timeLimitFor(q);
     c._timeLeft=limit;
-    if(limit===0){onTimeUp(q);return;}
+    // 時間切れで不正解になるのは、ボス戦だけ。ふだんは速答ボーナスがなくなるだけで、最後まで考えていい。
+    const timeOver=()=>{if(isBoss){onTimeUp(q);return;}const txt=document.getElementById('timerTxt');if(txt)txt.textContent='⏱ ここからは、ゆっくりでOK';};
+    if(limit===0){timeOver();return;}
     startTimer(limit,(remain,total)=>{
       c._timeLeft=remain;
       save();
@@ -379,9 +398,7 @@ export function renderQuestion(){
       wrap.classList.remove('warn','danger');
       if(remain<=Math.ceil(total*0.33))wrap.classList.add('danger');
       else if(remain<=Math.ceil(total*0.6))wrap.classList.add('warn');
-    },()=>{
-      onTimeUp(q);
-    });
+    },timeOver);
   }
 }
 
@@ -629,7 +646,7 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   stopTimer(); // 採点確定時点で必ずタイマー停止（時間切れ経路も含め二重に保証）
   const mock=isMockExam(c);
   if(!mock)playAnswerSound(isCorrect);
-  const sourceSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
+  const sourceSid = mixesStages(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   const leapFeedbackEntry = QUESTIONS[sourceSid] && isLeapSubject(QUESTIONS[sourceSid].subject) ? extractLeapEntry(q) : null;
   const leapSpeechFeedback = leapFeedbackEntry && leapFeedbackEntry.headword
     ? `<div class="quizSpeechPrompt" aria-live="polite">🔊 声に出して読もう：<strong lang="en">${escapeHtml(leapFeedbackEntry.headword)}</strong></div>` : "";
@@ -645,8 +662,11 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
     speedBonus = Math.round(c._timeLeft/c._timeLimit*10);
   }
 
+  const litBefore=isLitToday();
   if(c.mode==='dungeon'){
     c.dungeonMessage=answerDungeon(isCorrect,q);
+  }else if(c.mode==='daily'){
+    c.dungeonMessage=answerDaily(isCorrect,q);
   }else if(mock){
     c.score+=examAward(q,isCorrect);
     if(isCorrect)c.correct++;
@@ -695,10 +715,12 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   }
 
   // 1問ごとの成績＋間隔反復スケジュールを更新（復習・ボス戦でも共通）
-  if(q._key)updateQStat(q._key,isCorrect);
-  const logSid = ['review','dungeon'].includes(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
+  // 今日の3問のあとの「もう一度」は練習なので、成績にも記録にも入れない。
+  c.win=q._key && !c.drill?updateQStat(q._key,isCorrect):null;
+  const logSid = mixesStages(c.mode) && q._key ? q._key.split('-')[0] : c.sid;
   if(c.mode==='dungeon')markStageStudied(logSid);
-  recordStudyAnswer(isCorrect, QUESTIONS[logSid]&&QUESTIONS[logSid].subject, c.mode);
+  if(!c.drill)recordStudyAnswer(isCorrect, QUESTIONS[logSid]&&QUESTIONS[logSid].subject, c.mode);
+  if(c.mode!=='daily')announceStar(litBefore);
   // ホームの「つづき」に出す順番のため、通常・ボス戦で取り組んだステージの時刻を残す。
   if(c.mode==='stage'||c.mode==='boss')markStageStudied(c.sid);
   // 図鑑カードの解放（正解時。card は文字列または配列）
@@ -714,15 +736,15 @@ export function finishQuestion(isCorrect: boolean,q: ActiveQuestion,opts?: { tim
   }
 
   // Queue the completed set immediately, even before the learner presses 結果を見る.
-  if(!['boss','dungeon'].includes(c.mode) && c.i===c.list.length-1)reportCompletion(c);
-  renderSavedAnswer(q,c.mode!=='dungeon');
+  if(!['boss','dungeon','daily'].includes(c.mode) && c.i===c.list.length-1)reportCompletion(c);
+  renderSavedAnswer(q,!['dungeon','daily'].includes(c.mode));
 }
 
 export function saveQuestionDraft(){
   const c=state.cur;
   if(!c || c.result || !document.getElementById('fb'))return;
   c.draft=[...app().querySelectorAll<HTMLInputElement | HTMLSelectElement>('#inputAns,.fillInput,select[data-sel]')].map(input=>input.value);
-  save();
+  if(c.mode==='daily')keepDaily(c);else save();
 }
 
 export function resumePanel(subject?: string,unitId?: string){
@@ -746,7 +768,8 @@ export function renderSavedAnswer(q,keepFeedback=false){
   // 回答後・途中保存からの復元の両方で図を表示。模擬中には答えを出さない。
   if(!isMockExam(c) && q.studyDiagram && !fb.innerHTML.includes('data-bio-diagram='))fb.innerHTML+=bioDiagram(q.studyDiagram);
   if(!isMockExam(c) && q.supportGraph && !fb.innerHTML.includes('data-quadratic-feedback'))fb.innerHTML+=`<section data-quadratic-feedback><h3>答えた後に、グラフで確かめよう</h3>${q.supportGraph.label?`<p>${escapeHtml(q.supportGraph.label)}</p>`:''}${graphSvg(q.supportGraph)}</section>`;
-  if(c.mode==='dungeon')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace('⭕ ','');
+  if(c.mode==='dungeon' || c.mode==='daily')fb.innerHTML=(c.dungeonMessage||'')+fb.innerHTML.replace('⭕ ','').replace('もう一度、考え方を確認しよう',c.mode==='daily'?'考え方は、こうだよ':'もう一度、考え方を確認しよう');
+  if(c.win && !isMockExam(c))fb.innerHTML=`<p class="winNote"><b>★ できるようになった</b>${escapeHtml(winText(c.win.from))}</p>`+fb.innerHTML;
   const score=document.getElementById('quizScore'),combo=document.getElementById('quizCombo');
   if(score)score.textContent=String(c.score);
   if(combo)combo.textContent='🔥 '+c.combo;
@@ -767,6 +790,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
   const nw=document.getElementById('nextWrap');
   nw.innerHTML='';                       // 二重生成防止
   if(c.mode==='dungeon'){bindDungeonNext(nw,q);return;}
+  if(c.mode==='daily'){bindDailyNext(nw,q);return;}
   const last = c.i>=c.list.length-1;
   const nextBtn=el(`<button class="btn" id="nextBtn">${last?'結果を見る 🏁':'次の問題へ →'}</button>`);
   nw.appendChild(nextBtn);
@@ -782,6 +806,7 @@ export function renderSavedAnswer(q,keepFeedback=false){
       delete c._timeLimit;
       delete c._nenpyoOrder;   // 前問の並べ替え状態を持ち越さない
       delete c._forceChoice;   // 前問の「選択肢を見る」状態を持ち越さない
+      delete c.win;
       renderQuestion();
     }
   });

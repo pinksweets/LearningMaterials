@@ -87,7 +87,7 @@ export interface Unit {
   exam?: { title: string; date: string; endDate?: string; range?: string };
 }
 
-export type SessionMode = 'stage' | 'review' | 'boss' | 'practice' | 'leap-speed' | 'dungeon';
+export type SessionMode = 'stage' | 'review' | 'boss' | 'practice' | 'leap-speed' | 'dungeon' | 'daily';
 export type SessionResult = 'normal' | 'victory' | 'defeat';
 export interface Answer {
   correct: boolean;
@@ -134,6 +134,17 @@ export interface Session {
   leapSession?: import('./leap-study.js').LeapSession;
   leapRecorded?: boolean;
   dungeonMessage?: string;
+  /* 前の日までにまちがえていて、今日できた問題（採点した直後の表示用）。 */
+  win?: Win | null;
+  /* 終わったあとの「もう一度」。成績にも記録にも入れない。 */
+  drill?: boolean;
+}
+
+/* できるようになった問題。from＝最後にまちがえた日（前の版からの引き継ぎでは空）、at＝できた日。 */
+export interface Win {
+  key: string;
+  at: string;
+  from: string;
 }
 
 export interface QuestionStats {

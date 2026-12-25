@@ -22,6 +22,9 @@ export function snapshotSession(c: Session | null): SessionSnapshot | null {
   return out;
 }
 
+/* 1回の中に、いろいろな単元の問題がまざる学習。単元は問題ごとのキーから求める。 */
+export function mixesStages(mode: string){return ['review','dungeon','daily'].includes(mode);}
+
 export function questionFromKey(key: unknown){
   if(typeof key!=='string')return null;
   const match=/^([^-]+)-(\d+)$/.exec(key);
@@ -31,16 +34,16 @@ export function questionFromKey(key: unknown){
 }
 
 export function restoreSession(raw: SessionSnapshot | null): Session | null {
-  if(!raw || raw.version!==1 || !['stage','review','boss','practice'].includes(raw.mode))return null;
+  if(!raw || raw.version!==1 || !['stage','review','boss','practice','daily'].includes(raw.mode))return null;
   if(!Array.isArray(raw.keys) || !raw.keys.length || raw.keys.length>20000)return null;
   const list=raw.keys.map(questionFromKey);
   if(list.some(q=>!q) || !Number.isInteger(raw.i) || raw.i<0 || raw.i>=list.length)return null;
-  if(raw.mode!=='review' && (!QUESTIONS[raw.sid] || raw.keys.some(k=>!k.startsWith(raw.sid+'-'))))return null;
+  if(!mixesStages(raw.mode) && (!QUESTIONS[raw.sid] || raw.keys.some(k=>!k.startsWith(raw.sid+'-'))))return null;
   for(const field of ['correct','combo','maxCombo','score','feverGauge','feverLeft','feverCount','weakHits'] as const){
     if(!Number.isFinite(raw[field]) || raw[field]<0)return null;
   }
   const c: Session={...snapshotSession({ ...raw, sid: raw.sid, mode: raw.mode, title: raw.title, list, wrongThisRun:[] }),
-    list, sid: raw.sid, mode: raw.mode, title: raw.mode==='review'?'今日の復習':QUESTIONS[raw.sid].title};
+    list, sid: raw.sid, mode: raw.mode, title: raw.mode==='review'?'今日の復習':raw.mode==='daily'?'今日の3問':QUESTIONS[raw.sid].title};
   c.wrongThisRun=(Array.isArray(raw.wrongKeys)?raw.wrongKeys:[]).map(questionFromKey).filter(Boolean);
   c.draft=Array.isArray(raw.draft)?raw.draft.map(v=>String(v).slice(0,10000)):[];
   c.answer=raw.answer && typeof raw.answer.correct==='boolean'
@@ -58,6 +61,7 @@ export function restoreSession(raw: SessionSnapshot | null): Session | null {
 
 export function sessionHash(c: Session){
   if(c.mode==='dungeon')return '#/dungeon';
+  if(c.mode==='daily')return '#/today';
   if(c.result)return c.mode==='practice'?'#/practice-result':'#/result';
   if(c.mode==='stage')return `#/stage/${encodeURIComponent(c.sid)}/${c.i+1}`;
   if(c.mode==='practice')return `#/question/${encodeURIComponent(c.sid)}/${Number(c.list[c.i]._key.split('-')[1])+1}`;

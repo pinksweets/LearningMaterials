@@ -4,7 +4,6 @@ import { state, save, recordLeapSession, leapSessionsOn, studyMaterialStatus, ma
 import { QUESTIONS, studyUnitForStage } from "../content.js";
 import {
   LEAP_BASIC_SUBJECT,
-  LEAP_DAILY_TARGET,
   countsAsLeapDailySession,
   createLeapSession,
   extractLeapEntry,
@@ -15,6 +14,7 @@ import {
 import { stopBossTension, speakEnglish, stopSpeech } from "../audio.js";
 import { renderSubjectHome, renderStageHome } from "./subject.js";
 import { reportCompletion, appendReportingStatus } from './reporting.js';
+import { announceStar, isLitToday } from './daily.js';
 import type { LeapSession } from '../leap-study.js';
 import type { Session } from '../types.js';
 
@@ -37,11 +37,13 @@ export function recordFinishedLeapSession(c: Session, reason: string, now=Date.n
   stopLeapClock(session);
   // 途中終了でも、判定した語があればホームの「つづき」に出す。
   if(session.judged>0&&c.sid){markStageStudied(c.sid);save();}
-  // 「終了して結果を見る」は中断扱い。ノルマに加算するのは3分完了または全件完了だけ。
+  // 「終了して結果を見る」は中断扱い。回数に数えるのは3分完了または全件完了だけ。
   const countsTowardDailyGoal=countsAsLeapDailySession(reason);
   if(countsTowardDailyGoal&&!c.leapRecorded&&session.judged>0){
+    const lit=isLitToday();
     recordLeapSession();
     c.leapRecorded=true;
+    announceStar(lit);
   }
   return getLeapStats(session,now);
 }
@@ -152,7 +154,7 @@ export function renderLeapSpeed() {
   const finish=document.getElementById('leapFinishBtn');
   if(finish)finish.addEventListener('click',()=>{
     if(typeof window!=='undefined'&&typeof window.confirm==='function'&&
-      !window.confirm('この高速周回を終了して結果を見る？\n途中終了は今日の3回には加算されません。'))return;
+      !window.confirm('この高速周回を終了して結果を見る？'))return;
     recordFinishedLeapSession(c,'quit',Date.now());
     renderLeapSpeedResult(c);
   });
@@ -167,7 +169,6 @@ export function renderLeapSpeedResult(c: Session) {
   const stats=getLeapStats(c.leapSession,Date.now());
   reportCompletion(c,stats);
   const today=leapSessionsOn();
-  const complete=today>=LEAP_DAILY_TARGET;
   const unit=studyUnitForStage(c.sid);
   const selected=unit && state.studyMaterials?.[unit.id]==='studying';
   const homeLabel=selected?(studyMaterialStatus(unit.id)==='completed'?'ホームへ':unit.title+'に戻る'):'LEAP Basic に戻る';
@@ -185,10 +186,7 @@ export function renderLeapSpeedResult(c: Session) {
         <div><b>${stats.averageSeconds}</b><span>平均秒/語</span></div>
       </div>
       <p class="muted center">${Math.round(stats.elapsedSeconds)}秒取り組んだよ。短時間でも想起できたのが大きな一歩！</p>
-      <div class="leapDailyResult ${complete?'complete':''}">
-        <strong>今日のLEAP：${Math.min(today,LEAP_DAILY_TARGET)}/${LEAP_DAILY_TARGET}回</strong>
-        <span>${complete?'🎊 1日3回達成！今日もよく続けたね。':'あと'+Math.max(0,LEAP_DAILY_TARGET-today)+'回。3分だけ、もう一度やってみよう。'}</span>
-      </div>
+      ${today?`<div class="leapDailyResult complete"><strong>今日の高速周回：${today}回</strong><span>今日はここまででOK。間をあけてもう一度やると、覚えていた単語がはっきりするよ。</span></div>`:''}
       <button class="btn" id="leapAgainBtn" type="button">同じステージをもう一周</button>
       <button class="btn secondary" id="leapHomeBtn" type="button">${escapeHtml(homeLabel)}</button>
     </div>

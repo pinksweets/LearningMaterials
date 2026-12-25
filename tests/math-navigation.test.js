@@ -11,55 +11,24 @@ import { startCandidates } from '../_site/js/views/start.js';
 import { renderLeapSpeedResult } from '../_site/js/views/leap.js';
 import { createLeapSession, finishLeapSession } from '../_site/js/leap-study.js';
 import { renderResult, renderBossDefeat, renderBossVictory } from '../_site/js/views/results.js';
-import { createLocalStorage } from './helpers/env.js';
+import { installScreen } from './helpers/screen.js';
 
 // 最小DOMスタブで、実画面が登録した戻るイベントを実行する。ブラウザの描画検証は別途行う。
-let nodes, screen;
-function node(html=''){
-  return {
-    html, innerHTML:html, textContent:'', value:'', style:{}, dataset:{}, disabled:false,
-    classList:{add(){},remove(){},toggle(){}}, events:{},
-    addEventListener(type,fn){this.events[type]=fn;}, focus(){}, select(){},
-    querySelectorAll(){return [];},
-    querySelector(selector){
-      if(selector==='form')return {elements:{learner:{value:''},enabled:{checked:false}},addEventListener(){}};
-      if(selector==='[data-retry]')return node();
-      return null;
-    },
-    appendChild(child){
-      this.innerHTML+=child.innerHTML;
-      for(const [,id] of child.innerHTML.matchAll(/\bid="([^"]+)"/g))nodes.set(id,node());
-    }
-  };
-}
-function installDom(){
-  nodes=new Map();screen=node();nodes.set('app',screen);nodes.set('toast',node());
-  globalThis.document={
-    getElementById:id=>nodes.get(id)||null, querySelectorAll:()=>[],addEventListener(){},
-    querySelector:selector=>selector==='h1'?{textContent:/<h1[^>]*>(.*?)<\/h1>/.exec(screen.innerHTML)?.[1] || ''}:null,
-    createElement(){const builder=node();Object.defineProperty(builder,'firstChild',{get(){return node(builder.innerHTML);}});return builder;}
-  };
-  globalThis.window={
-    location:{hash:'#home',href:'http://127.0.0.1:8012/LearningMaterials/#home'},scrollY:0,scrollTo(){},addEventListener(){},
-    history:{pushState(_s,_t,hash){window.location.hash=hash;},replaceState(_s,_t,hash){window.location.hash=hash;}}
-  };
-  globalThis.localStorage=createLocalStorage();
-  globalThis.sessionStorage=createLocalStorage();
-}
+let view, screen;
 function session(sid,mode='stage'){
   return {sid,mode,title:QUESTIONS[sid].title,list:QUESTIONS[sid].data.map((q,i)=>({...q,_key:sid+'-'+i})),i:0,correct:0,score:0,combo:0,maxCombo:0,feverGauge:0,feverLeft:0,feverCount:0,weakHits:0,wrongThisRun:[]};
 }
-function click(id){assert.ok(nodes.get(id)?.events.click,`${id}の戻るイベント`);nodes.get(id).events.click();}
+function click(id){view.click(id);}
 
 beforeEach(()=>{
-  installDom();NAV.current='';NAV.restoring=false;NAV.scroll={};
+  view=installScreen();screen=view.screen;NAV.current='';NAV.restoring=false;NAV.scroll={};
   state.cur=null;state.resumeSession=null;state.title='学びの見習い';state.qStats={};state.studyLog={};
   state.lessonSeen={};state.stageCleared={};state.stageBest={};state.bossCleared={};state.badges=new Set();
   state.studyMaterials={};state.stageLastAt={};
   state.settings={...state.settings,sound:false,englishSpeech:false,timeAttack:false};
 });
 
-test('単元未指定のホームは選ばなくてもすぐ始められ、指定後は学習中メニューをログ・設定より先に置く（DOMスタブ）',()=>{
+test('単元未指定のホームは選ばなくてもすぐ始められ、指定後は学習中メニューを迷宮の一覧・設定より先に置く（DOMスタブ）',()=>{
   assert.ok(startCandidates(todayStr())[0],'未指定でも開始候補がある');
   renderHome();
   // 何も指定していなくても、1タップで迷宮に入るボタンと、教材ごとの迷宮の一覧が出る。単元の整理欄は閉じたまま。
@@ -69,7 +38,10 @@ test('単元未指定のホームは選ばなくてもすぐ始められ、指�
   assert.doesNotMatch(screen.innerHTML,/class="studyMaterials"/);
   assert.doesNotMatch(screen.innerHTML,/class="studyMaterialLink"/);
   assert.ok(screen.innerHTML.indexOf('id="dungeonEnter"')<screen.innerHTML.indexOf('class="hallShelf"'));
-  assert.ok(screen.innerHTML.indexOf('class="hallShelf"')<screen.innerHTML.indexOf('class="studyPanel"'));
+  assert.ok(screen.innerHTML.indexOf('class="hallShelf"')<screen.innerHTML.indexOf('class="homeSettings"'));
+  // いちばん上は「今日の3問」。1問目の問題文がもう見えていて、その下に迷宮の入口が続く。
+  assert.ok(screen.innerHTML.indexOf('class="daily dailyCard"')>=0);
+  assert.ok(screen.innerHTML.indexOf('class="daily dailyCard"')<screen.innerHTML.indexOf('id="dungeonEnter"'));
   setStudyMaterialStatus('math1:quadratics','studying');
   setStudyMaterialStatus('stage:lbp1c1w1','studying');
   renderHome();
@@ -81,9 +53,9 @@ test('単元未指定のホームは選ばなくてもすぐ始められ、指�
   assert.ok(!menu.includes(studyUnitHash('stage:lbp1c1w2')));
   assert.equal((menu.match(/class="studyMaterialLink"/g)||[]).length,2);
   const menuIndex=screen.innerHTML.indexOf(menu);
-  const logIndex=screen.innerHTML.indexOf('class="studyPanel"');
+  const shelfIndex=screen.innerHTML.indexOf('class="hallShelf"');
   const settingsIndex=screen.innerHTML.indexOf('class="homeSettings"');
-  assert.ok(menuIndex>=0 && logIndex>menuIndex && settingsIndex>menuIndex);
+  assert.ok(menuIndex>=0 && shelfIndex>menuIndex && settingsIndex>menuIndex);
   const manager=/<details\b[^>]*id="materialManager"[^>]*>/.exec(screen.innerHTML)?.[0];
   assert.ok(manager);
   assert.doesNotMatch(manager,/\bopen\b/);

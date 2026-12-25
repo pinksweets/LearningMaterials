@@ -124,12 +124,6 @@ export function dueKeys(theme: Theme,today=todayStr()){
 }
 /* 復習がたまっているときは、「わすれんぼう」を2体にする。 */
 export function reviewFoes(due: number){return due>=4?2:due?1:0;}
-/* 迷宮ごとの、復習の日が来ている問題の数。 */
-export function dueBySid(){
-  const out: Record<string, number>={};
-  dueList().forEach(q=>{if(!q.points){const sid=q._key.split('-')[0];out[sid]=(out[sid]||0)+1;}});
-  return out;
-}
 /* 単元の中での進み具合：一度でも正解した問題の数。 */
 export function stageProgress(sid: string){
   const data=QUESTIONS[sid].data;

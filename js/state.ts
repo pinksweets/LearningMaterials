@@ -4,7 +4,7 @@ import { todayStr, addDays, toast } from "./utils.js";
 import { snapshotSession, restoreSession } from './session.js';
 import { normalizeWordTests, syncWordTests, wordTestSources } from './word-tests.js';
 import type { WordTest } from './word-tests.js';
-import type { ActiveQuestion, MaterialStatus, QuestionStats, Session, StudyDay } from './types.js';
+import type { ActiveQuestion, MaterialStatus, QuestionStats, Session, StudyDay, Win } from './types.js';
 import type { SessionSnapshot } from './session.js';
 
 const LEAP_BASIC_SUBJECT="📘 LEAP Basic 必携英単語";
@@ -19,19 +19,21 @@ export const state = {
   badges:new Set<string>(),
   wrongPool:[],          // （旧・未使用）復習はSRSに一本化
   qStats:{} as Record<string, QuestionStats>, // "s1-0":{seen,correct,box,due}  1問ごとの成績＋間隔反復
-  streak:0,              // 連続学習日数
+  streak:0,              // 連続学習日数（旧・表示には使わない。続けた日は starCount で数える）
   lastStudyDate:"",      // "YYYY-MM-DD"
   studyLog:{} as Record<string, StudyDay>, // "YYYY-MM-DD":{answered,correct,subjects:{},modes:{}}
   leapDailySessions:{} as Record<string, number>, // "YYYY-MM-DD": 完了したLEAP高速周回セッション数
   cards:new Set<string>(), // 解放済み図鑑カードID
   title:"",              // 現在の称号
-  settings:{timeAttack:true, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:10}, // 追加機能：眠気対策の設定
+  settings:{timeAttack:false, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:3}, // 追加機能：眠気対策の設定
   bossCleared:{} as Record<string, boolean>, // "s1":true など、ボス撃破済みステージ
   subjectGroupCollapsed:{} as Record<string, boolean>, // "教科\u001fグループ":true
   studyMaterials:{} as Record<string, Exclude<MaterialStatus, 'available'>>,
   lessonSeen:{} as Record<string, boolean>, // レッスンを最後まで読んだ単元（まなぶ→とく）
   stageLastAt:{} as Record<string, number>, // 最後に回答した時刻（ホームの「つづき」の並び順）
   dungeon:null as unknown, // 探究の迷宮（ローグライク）。形の検証は js/dungeon.ts の normalizeDungeon
+  daily:null as unknown, // 今日の3問。形の検証は js/daily.ts の normalizeDaily
+  wins:[] as Win[], // 前の日までにまちがえていて、あとでできるようになった問題（古い順）
   testDates:{} as Record<string, string>, // 日付のないテスト対策に、あとから入れた試験日（任意）
   wordTests:[] as WordTest[], // この端末で入れた、英単語の小テストの範囲と日付（任意）
   // 現在のプレイ
@@ -40,8 +42,8 @@ export const state = {
 };
 syncWordTests([]);
 STAGE_ORDER.forEach(sid=>{ state.stageCleared[sid]=false; state.stageBest[sid]=0; });
-export const DAILY_GOAL_OPTIONS=[5,10,20];
-export const DEFAULT_SETTINGS={timeAttack:true, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:10};
+export const DAILY_GOAL_OPTIONS=[3,5,10,20];
+export const DEFAULT_SETTINGS={timeAttack:false, inputMode:false, sound:true, music:2, englishSpeech:true, bgmUrl:"", dailyGoal:3};
 
 /* 称号（累積マスター数で昇格。下がらない成長指標）
    最上位の「学習マスター」は、全問題数に応じて動的に決まる（定数固定にしない）。
@@ -57,12 +59,19 @@ export const TITLES = [
 export const SAVE_KEY='rekishi-quest-v1';
 /* 既存の章に単元を足した版の番号と、足した章。次に足すときは番号を上げ、章を入れかえる。 */
 const CONTENT_REV=1, GROWN_UNITS=['math1:expressions','math1:logic','math1:quadratics'];
+/* 設定の初期値を変えた版の番号（1日の目安を10問から3問に、タイムアタックをONからOFFに）。 */
+const SETTINGS_REV=1, OLD_DEFAULT_GOAL=10;
+/* できるようになった問題は、新しいものからこの数まで残す。 */
+const WINS_MAX=1000;
 export function save(){
   try{
     if(state.cur?.mode==='practice'){
       try{if(typeof sessionStorage!=='undefined')sessionStorage.setItem('learning-quest-shared-practice',JSON.stringify(snapshotSession(state.cur)));}catch{/* Keep saving long-term learning progress when tab storage is full. */}
     }else if(state.cur?.mode==='dungeon'){
       // 迷宮の1問は state.dungeon 側で管理し、通常学習の途中経過を上書きしない。
+    }else if(state.cur?.mode==='daily'){
+      // 今日の3問は state.daily 側に残す。終わったあとの「もう一度」は練習なので残さない。
+      if(state.daily && !state.cur.drill)(state.daily as { session: SessionSnapshot | null }).session=snapshotSession(state.cur);
     }else if(!state.cur || Array.isArray(state.cur.list))state.resumeSession=snapshotSession(state.cur);
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       totalScore:state.totalScore,
@@ -83,9 +92,12 @@ export function save(){
       lessonSeen:state.lessonSeen,
       stageLastAt:state.stageLastAt,
       dungeon:state.dungeon,
+      daily:state.daily,
+      wins:state.wins,
       testDates:state.testDates,
       wordTests:state.wordTests,
       contentRev:CONTENT_REV,
+      settingsRev:SETTINGS_REV,
       currentSession:state.resumeSession
     }));
   }catch(e){/* 保存できなくても学習は続けられるので握りつぶす */}
@@ -100,6 +112,7 @@ export function load(){
     state.wordTests=normalizeWordTests(d.wordTests);
     syncWordTests(state.wordTests);
     state.cur=restoreSession(d.currentSession);
+    trimReview(state.cur);
     state.resumeSession=snapshotSession(state.cur);
     if(typeof d.totalScore==='number')state.totalScore=d.totalScore;
     if(d.stageCleared)Object.assign(state.stageCleared,d.stageCleared);
@@ -117,6 +130,11 @@ export function load(){
     // 迷宮のBGMができる前から音を切っていた人には、BGMも鳴らさない。
     if(d.settings?.sound===false && d.settings.music===undefined)state.settings.music=0;
     state.settings.dailyGoal=normalizeDailyGoal(state.settings.dailyGoal);
+    // 前の版の初期値のままだった設定は、新しい初期値にそろえる（1回だけ）。そのあとで選んだものは変えない。
+    if(!(d.settingsRev>=SETTINGS_REV)){
+      if(state.settings.dailyGoal===OLD_DEFAULT_GOAL)state.settings.dailyGoal=DEFAULT_SETTINGS.dailyGoal;
+      state.settings.timeAttack=DEFAULT_SETTINGS.timeAttack;
+    }
     state.bossCleared=(d.bossCleared&&typeof d.bossCleared==='object')?d.bossCleared:{};
     state.subjectGroupCollapsed=(d.subjectGroupCollapsed&&typeof d.subjectGroupCollapsed==='object')?d.subjectGroupCollapsed:{};
     state.studyMaterials=normalizeStudyMaterials(d.studyMaterials);
@@ -124,12 +142,26 @@ export function load(){
     if(!(d.contentRev>=CONTENT_REV))GROWN_UNITS.forEach(id=>{if(state.studyMaterials[id]==='completed')delete state.studyMaterials[id];});
     state.lessonSeen=(d.lessonSeen&&typeof d.lessonSeen==='object')?d.lessonSeen:{}; // 旧データ（フィールド欠落）は未読扱い
     state.dungeon=d.dungeon||null;
+    state.daily=d.daily||null;
+    // 旧データ（フィールド欠落）は、まちがえたことがあって最後は正解している問題を引き継ぐ。
+    state.wins=d.wins===undefined?deriveWins(state.qStats):normalizeWins(d.wins);
     state.testDates=normalizeTestDates(d.testDates);
     // 旧データ（フィールド欠落）は、回答履歴の復習日から「最後に学習した日」を推定して引き継ぐ。
     state.stageLastAt=d.stageLastAt===undefined?deriveStageLastAt(state.qStats):normalizeStageLastAt(d.stageLastAt);
   }catch(e){/* 壊れたデータ・別バージョンは初期stateで開始 */}
   dropEndedWordTests();
   cleanupStaleQStats();  // 追加機能（数学カテゴリ細分化）：存在しない単元IDのqStatsキーが習熟度/称号を汚染しないよう掃除
+}
+
+/* 記録のひっこし（js/carry.ts）。保存してある記録をそのまま渡す・受け取った記録に入れかえて読みこむ。 */
+export function readSave(): Record<string, unknown> | null {
+  save();
+  try{return JSON.parse(localStorage.getItem(SAVE_KEY));}catch{return null;}
+}
+export function adoptSave(data: Record<string, unknown>){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch{return false;}
+  load();save();
+  return true;
 }
 
 /* 終わった（取り消した）小テストの単元の記録を消す。正誤は updateQStat が元の LEAP の問題にも残している。 */
@@ -194,7 +226,7 @@ export function stageLastStudied(sid){
 /* ---------- 日別学習ログ（草グラフ・今日の目標・週間ふりかえり） ---------- */
 export function normalizeDailyGoal(value){
   const n=Number(value);
-  return DAILY_GOAL_OPTIONS.includes(n)?n:10;
+  return DAILY_GOAL_OPTIONS.includes(n)?n:DEFAULT_SETTINGS.dailyGoal;
 }
 export function emptyStudyDay(): StudyDay {
   return {answered:0, correct:0, subjects:{}, modes:{}};
@@ -294,9 +326,9 @@ export function weeklyStudySummary(endDate){
   };
 }
 export function studyVolumeLevel(answered){
-  if(answered>=20)return 4;
-  if(answered>=10)return 3;
-  if(answered>=5)return 2;
+  if(answered>=12)return 4;
+  if(answered>=6)return 3;
+  if(answered>=3)return 2;
   if(answered>=1)return 1;
   return 0;
 }
@@ -349,7 +381,18 @@ export function cleanupStaleQStats(){
   if(removed>0) save();  // 掃除結果を保存（次回起動時に再スキャンしなくて済む）
 }
 
-/* ---------- ストリーク（連続学習日数） ---------- */
+/* ---------- 勉強した日 ----------
+   1問でも答えた日（LEAPの高速周回をした日もふくむ）を数える。休んでも減らない。 */
+export function studyDates(){
+  const dates=new Set<string>();
+  Object.entries(state.studyLog||{}).forEach(([date,day])=>{if(day?.answered>0)dates.add(date);});
+  Object.entries(state.leapDailySessions||{}).forEach(([date,n])=>{if(n>0)dates.add(date);});
+  return [...dates].sort();
+}
+export function starCount(){return studyDates().length;}
+
+/* ---------- ストリーク（連続学習日数） ----------
+   途切れると、やる気まで途切れやすいので、画面には出さない。前の版と行き来できるように記録だけ残す。 */
 export function touchStreak(){
   const t=todayStr();
   if(state.lastStudyDate===t)return;           // 今日すでに学習済み＝不変
@@ -357,7 +400,6 @@ export function touchStreak(){
   else state.streak=1;                          // それ以外（初回・間が空いた）
   state.lastStudyDate=t;
   save();
-  if([3,7,14,30].includes(state.streak))setTimeout(()=>toast('🔥 '+state.streak+'日連続学習！えらい！'),500);
 }
 
 /* ---------- 1問ごとの成績＋間隔反復（Leitner方式） ---------- */
@@ -366,11 +408,32 @@ export function getQStat(key){
   if(!state.qStats[key])state.qStats[key]={seen:0,correct:0,box:0,due:todayStr()};
   return state.qStats[key];
 }
+/* 前の日までにまちがえていた問題に正解したときだけ、その記録を返す。 */
 export function updateQStat(key,isCorrect){
-  recordQStat(key,isCorrect);
   // 小テスト対策で解いた語は、元の LEAP の記録にも残す。テストが終わっても復習が続く。
   const [sid,index]=key.split('-'), sourceKey=QUESTIONS[sid]?.data[Number(index)]?.sourceKey;
+  const win=isCorrect?noteWin([key,sourceKey].filter(Boolean)):null;
+  recordQStat(key,isCorrect);
   if(sourceKey)recordQStat(sourceKey,isCorrect);
+  return win;
+}
+/* box 0 の due は、最後にまちがえた日。その日のうちの解きなおしは、まだ「できるようになった」に数えない。 */
+function noteWin(keys: string[],today=todayStr()): Win | null {
+  const missed=keys.map(key=>state.qStats[key]).filter(st=>st && st.seen>0 && st.box===0 && st.due<today).map(st=>st.due).sort().pop();
+  if(!missed)return null;
+  const win={key:keys[keys.length-1],at:today,from:missed};
+  if(!state.wins.some(item=>item.key===win.key))state.wins=[...state.wins,win].slice(-WINS_MAX);
+  return win;
+}
+export function normalizeWins(raw: unknown): Win[] {
+  if(!Array.isArray(raw))return [];
+  const day=(value: unknown)=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'', seen=new Set<string>();
+  return raw.map(item=>({key:String(item?.key||''),at:day(item?.at),from:day(item?.from)}))
+    .filter(item=>/^[^-]+-\d+$/.test(item.key) && item.at && !seen.has(item.key) && !!seen.add(item.key)).slice(-WINS_MAX);
+}
+export function deriveWins(qStats: Record<string, QuestionStats>): Win[] {
+  return normalizeWins(Object.entries(qStats||{}).filter(([key,st])=>!isWordTestStage(key) && st && st.box>=1 && st.seen>st.correct && /^\d{4}-\d{2}-\d{2}$/.test(st.due))
+    .map(([key,st])=>({key,at:addDays(st.due,-(SRS_INTERVAL[st.box]||0)),from:''})).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0));
 }
 function recordQStat(key: string,isCorrect: boolean){
   const st=getQStat(key);
@@ -387,6 +450,13 @@ function recordQStat(key: string,isCorrect: boolean){
 export function isMastered(key){const st=state.qStats[key];return !!(st&&st.box>=3);}
 export function masteredCount(){return Object.keys(state.qStats).filter(key=>!isWordTestStage(key) && isMastered(key)).length;}
 
+/* 復習1回ぶんの問題数。たまっていても、全部を一度には出さない。 */
+export const REVIEW_SIZE=5;
+/* 前の版で始めた復習は、たまっていた分が全部入っている。いまの問題から REVIEW_SIZE 問で終われるようにする。
+   外した問題も、復習の日が来たまま残っているので、またあとで出てくる。 */
+function trimReview(c: Session | null){
+  if(c?.mode==='review' && !c.september15Review && !c.septemberReview)c.list=c.list.slice(0,c.i+REVIEW_SIZE);
+}
 /* 全ステージ横断で、今日が復習日（due<=today）の問題を集める */
 export function dueList(){
   const t=todayStr(), out: ActiveQuestion[]=[], sources=wordTestSources();

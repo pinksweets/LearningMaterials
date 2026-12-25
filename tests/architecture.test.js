@@ -64,8 +64,8 @@ function findTopLevelOffenders(src) {
   return offenders;
 }
 
-test("leaf モジュール（utils/answers/timer/fever）は他モジュールを import しない", () => {
-  for (const f of ["js/utils.js", "js/stage-merge.js", "js/answers.js", "js/timer.js", "js/fever.js"]) {
+test("leaf モジュール（utils/answers/timer/fever/stars/keypad/carry）は他モジュールを import しない", () => {
+  for (const f of ["js/utils.js", "js/stage-merge.js", "js/answers.js", "js/timer.js", "js/fever.js", "js/stars.js", "js/keypad.js", "js/carry.js"]) {
     const imports = extractImports(readSrc(f));
     assert.deepEqual(imports, [], `${f} は import 0件のはずが: ${JSON.stringify(imports)}`);
   }
@@ -79,6 +79,10 @@ test("js/content.js は ../data/index.js と、まとめ方の表（stage-merge�
 test("js/state.js は content/utils とセッション復元・教材のまとめ方・小テスト対策のモジュールのみを import する", () => {
   const imports = new Set(extractImports(readSrc("js/state.js")));
   assert.deepEqual(imports, new Set(["./content.js", "./utils.js", "./session.js", "./stage-merge.js", "./word-tests.js"]));
+});
+
+test("js/daily.js（今日の3問の規則）は ./keypad.js のみを import し、画面にも保存にも触れない", () => {
+  assert.deepEqual(extractImports(readSrc("js/daily.js")), ["./keypad.js"]);
 });
 
 test("js/audio.js は ./state.js と ./utils.js のみを import する", () => {

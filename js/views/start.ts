@@ -2,7 +2,7 @@
    ホームの迷宮（js/views/dungeon.ts）と、結果画面の「次へ」が使う。
    候補は「近いテスト → 学習中に指定した単元・最近取り組んだ単元 → まだの教科の最初の単元」の順。 */
 import { escapeAttr, escapeHtml, todayStr } from '../utils.js';
-import { state, stageLastStudied, isLessonSeen, studyMaterialStatus } from '../state.js';
+import { REVIEW_SIZE, state, stageLastStudied, isLessonSeen, studyMaterialStatus } from '../state.js';
 import { QUESTIONS, studyUnitForStage } from '../content.js';
 import { hasLesson } from '../lesson.js';
 import { sessionHash, restoreSession } from '../session.js';
@@ -104,14 +104,15 @@ export function startCandidates(today=todayStr(),limit=4){
   return out.slice(0,limit);
 }
 
-/* 通常の問題や復習を途中でやめていたときの「続きから」と、今日の復習。 */
+/* 通常の問題や復習を途中でやめていたときの「続きから」と、復習。
+   たまった数は出さない。1回5問だけなので、何日休んでも量は変わらない。 */
 export function startPanelHtml(dueCount=0){
   const session=resumableSession();
   const main=session
     ? `<a class="startMain" data-start="resume" href="${escapeAttr(sessionHash(session))}">
-        <span class="startKicker">▶ 途中の問題の続きから</span><strong>${escapeHtml(session.title)}</strong>
-        <span class="startMeta">${session.i+1}問目から再開（全${session.list.length}問）</span></a>`:'';
-  const review=dueCount?`<button class="btn secondary startReview" id="reviewBtn" type="button">🔁 今日の復習（${dueCount}問）</button>`:'';
+        <span class="startKicker">途中の問題の続きから</span><strong>${escapeHtml(session.title)}</strong>
+        <span class="startMeta">${session.i+1}問目から再開</span></a>`:'';
+  const review=dueCount?`<button class="startReview" id="reviewBtn" type="button"><strong>復習を${Math.min(REVIEW_SIZE,dueCount)}問だけ</strong><span>前にできた問題から出るよ</span></button>`:'';
   return main||review?`<section class="startPanel" aria-label="続きと復習">${main}${review}</section>`:'';
 }
 
