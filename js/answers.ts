@@ -18,6 +18,11 @@ export function normalizeAnswer(s: unknown){
   x=x.replace(/[−－ー―‐]/g,'-');              // マイナス記号ゆらぎ→半角ハイフンに統一（数値比較用）
   return x.toLowerCase();
 }
+/* 英文の入力を比べる。大文字・コンマ・文末の記号のちがいは問わない。 */
+export function sameSentence(a: unknown, b: unknown){
+  const plain=(value: unknown)=>normalizeAnswer(value).replace(/[、。?？!！]/g,'');
+  return plain(a)===plain(b);
+}
 /* 答えを1つの数として読む。小数・分数は最後まで読み、「5本」「5cm」のような単位と「x＝5」の形は許す。
    数の途中までしか読めないもの（「5か6」「3×4」「√2」など）は、数とみなさない。 */
 export function answerNumber(value: unknown): number | null {

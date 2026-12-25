@@ -1,7 +1,7 @@
 import type { ActiveQuestion, Question } from "../types.js";
 import { trigDiagram } from '../trig-display.js';
 import { shuffle, el, app, toast, escapeHtml } from "../utils.js";
-import { normalizeAnswer, isAnswerMatch, isAnyAnswerMatch, isChemicalFormulaMatch } from "../answers.js";
+import { normalizeAnswer, isAnswerMatch, isAnyAnswerMatch, isChemicalFormulaMatch, sameSentence } from "../answers.js";
 import { stopTimer, startTimer, timeLimitFor } from "../timer.js";
 import { FEVER_BONUS, initRewardProgress, applyFeverProgress, rewardHudHtml } from "../fever.js";
 import { QUESTIONS, MATH1_PREP_SUBJECT, canonicalSubject, displaySubjectForStage, studyUnitForStage, studyUnitById } from "../content.js";
@@ -244,11 +244,11 @@ export function renderQuestion(){
   }
 
   // 追加機能（数学統合）：q.hintがある問題のみ「💡 ヒント」ボタンを表示（減点なし）
-  const {hint}=noteOf(q);
+  const {hint,lead}=noteOf(q);
   const hintHtml = hint && !mock ? `<button class="fallbackLink" id="hintBtn" type="button">${dungeon?icon('spark'):'💡 '}ヒント</button>
     <div class="muted" id="hintText" style="display:none;margin-top:6px"></div>` : "";
 
-  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
+  body=body.replaceAll(`<div class="qtext">${q.q}</div>`,`<div class="qtext">${lead?`<span class="qlead">${escapeHtml(lead)}</span>`:''}${questionTextHtml(orderChips(q).length?q.q.replace(/［[^］]+］$/,''):q.q,text)}</div>${mathVisual(q._key)}${bioDiagram(q.diagram)}${mathADiagram(q.maDiagram)}${trigDiagram(q.trig)}`);
   const subject=QUESTIONS[sourceSid]?displaySubjectForStage(sourceSid):null;
   const chapter=mathChapterForStage(sourceSid);
   // まなぶ→とく：レッスン付き単元では問題の途中でもカードを読み返せる（減点なし・遷移なし）
@@ -459,6 +459,14 @@ export function answer(isCorrect, clickedBtn, chosenIdx){
 }
 
 /* ---------- 追加機能：記述（入力）モードの採点 ---------- */
+export function isTypedCorrect(q: ActiveQuestion,value: string){
+  if(q.type!=='ana' && q.type!=='yon')return false;
+  const accepted=[q.choices[q.a],...(q.accept||[]),...(noteOf(q).also||[])];
+  // 並べかえは語順だけを問う。コンマや文末の記号の有無は問わない。
+  if(orderChips(q).length)return accepted.some(answer=>sameSentence(value,answer));
+  if(q.chemicalFormula)return isChemicalFormulaMatch(value,accepted);
+  return q.forceInput?accepted.some(answer=>normalizeAnswer(value)===normalizeAnswer(answer)):isAnyAnswerMatch(value,accepted);
+}
 export function checkInput(q){
   const c=state.cur;
   if(c._locked)return;
@@ -466,13 +474,7 @@ export function checkInput(q){
   const val=inputEl.value;
   if(normalizeAnswer(val)===""){toast('こたえを入力してね！');return;}
   stopTimer();
-  const correctText=q.choices[q.a];
-  const accepted=[correctText,...(q.accept||[])];
-  // 並べかえは語順だけを問う。コンマや文末の記号の有無は問わない。
-  const sentence=(value: string)=>normalizeAnswer(value).replace(/[、。?？!！]/g,'');
-  const isCorrect=orderChips(q).length ? accepted.some(answer=>sentence(val)===sentence(answer)) : q.chemicalFormula ? isChemicalFormulaMatch(val,accepted) : q.forceInput
-    ? accepted.some(answer=>normalizeAnswer(val)===normalizeAnswer(answer))
-    : isAnyAnswerMatch(val,accepted);
+  const correctText=q.choices[q.a], isCorrect=isTypedCorrect(q,val);
   inputEl.disabled=true;
   document.querySelectorAll<HTMLButtonElement>('.orderChips button,.orderBack').forEach(button=>button.disabled=true);
   if(!isMockExam(state.cur))inputEl.classList.add(isCorrect?'correct':'wrong');

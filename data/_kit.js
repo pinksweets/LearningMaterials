@@ -140,3 +140,7 @@ export const walk = (alt, x, start, moves, more = {}) => ({ kind: "walk", alt, x
 /* 長さをくらべる帯。rows は [名前, [長さ, 文字, "on"?] の並び]。equal(4, 3) は、4等分して3つに色をつけた帯。 */
 export const bars = (alt, rows, more = {}) => ({ kind: "bars", alt, rows, ...more });
 export const equal = (count, on = 0, label = "") => Array.from({ length: count }, (_, index) => [12 / count, label, ...(index < on ? ["on"] : [])]);
+/* 英語の文を、役割ごとの箱に分けて並べる図。items は [役割, 英語, 日本語] の並び。 */
+export const english = (...items) => ({ kind: "slots", alt: items.map(([role, words, meaning]) => `${role}：${words}${meaning ? `（${meaning}）` : ""}`).join("、"), items });
+/* 時の線。今を0とした−4〜4の場所に、点（dots）・続く帯（span）・×（off）・目印（at）を置く。 */
+export const time = (alt, more) => ({ kind: "time", alt, ...more });

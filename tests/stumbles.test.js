@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { units, stumbles } from '../_site/data/index.js';
 import { isAnswerMatch } from '../_site/js/answers.js';
+import { isTypedCorrect, orderChips } from '../_site/js/views/quiz.js';
 import { MATH1_CHAPTERS } from '../_site/js/content.js';
 import { figureHtml, isFigure } from '../_site/js/figures.js';
 import { explainHtml, isUntimed, noteOf, stumbleText } from '../_site/js/feedback.js';
@@ -21,12 +22,68 @@ test('数学Ⅰのふだんの教材は、手順の並べかえをのぞく全�
   assert.deepEqual(missing,[]);
 });
 
+test('総合英語のふだんの教材は、全部の問題に解き方があり、線でつなぐ問題のほかはつまずきの説明もある',()=>{
+  const english=units.filter(unit=>/^e(1s|2s|g|h)\d+$/.test(unit.id));
+  assert.equal(english.length,39);
+  for(const unit of english)unit.questions.forEach((q,index)=>{
+    const note=stumbles[`${unit.id}-${index}`];
+    assert.ok(note?.sol,`${unit.id}-${index} の解き方がない`);
+    assert.ok(q.type==='kumi' || note.miss,`${unit.id}-${index} のつまずきの説明がない`);
+  });
+});
+
+const plainWords=text=>text.toLowerCase().replace(/[’]/g,"'").replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+test('英語の入力：理由はまちがいの答えだけに付き、並べかえは出した語句だけで作れる文になっている',()=>{
+  let typedCount=0,also=0;
+  for(const [key,note] of Object.entries(stumbles)){
+    const q=question(key), chips=orderChips(q);
+    if(!q.forceInput)continue;
+    assert.ok(isTypedCorrect(q,q.choices[q.a]),key);
+    for(const typed of Object.keys(note.miss)){
+      assert.ok(!isTypedCorrect(q,typed),`${key} 正解の ${typed} に説明がある`);
+      assert.equal(stumbleText(q,{correct:false,timeUp:false,correctText:''},[typed]),note.miss[typed],`${key} ${typed}`);
+      if(chips.length)assert.deepEqual(plainWords(typed).sort(),plainWords(chips.join(' ')).sort(),`${key} ${typed}`);
+      typedCount++;
+    }
+    for(const answer of note.also||[]){
+      assert.ok(isTypedCorrect(q,answer),`${key} ${answer} が正解にならない`);
+      assert.ok(![q.choices[q.a],...q.accept].some(value=>plainWords(value).join(' ')===plainWords(answer).join(' ')),`${key} ${answer} は、もともと正解`);
+      if(chips.length)assert.deepEqual(plainWords(answer).sort(),plainWords(chips.join(' ')).sort(),`${key} ${answer}`);
+      also++;
+    }
+  }
+  assert.ok(typedCount>300 && also>=7,`${typedCount} / ${also}`);
+});
+
+test('英文を役割の箱に分けた図は、その問題の英文と同じ語順になっている',()=>{
+  let checked=0;
+  for(const [key,note] of Object.entries(stumbles)){
+    if(!/^e/.test(key) || note.after?.kind!=='slots')continue;
+    const q=question(key), built=plainWords(note.after.items.map(item=>item[1]).join(' ')).join(' ');
+    // 穴うめは、（　）に正解を入れた文とくらべる。
+    const texts=[q.q,...(q.choices?[q.q.replace('（　）',` ${q.choices[q.a]} `).replace('(　)',` ${q.choices[q.a]} `),q.choices[q.a],...(q.accept||[])]:[])].map(text=>plainWords(text).join(' '));
+    assert.ok(texts.some(text=>(' '+text+' ').includes(' '+built+' ')),`${key}：${built}`);
+    if(orderChips(q).length)assert.equal(built,plainWords(q.choices[q.a]).join(' '),key);
+    checked++;
+  }
+  assert.ok(checked>=60,String(checked));
+});
+
+test('1文字だけちがうつづりには、おしいことを伝える',()=>{
+  const wrong=(key,typed)=>stumbleText(question(key),{correct:false,timeUp:false,correctText:''},[typed]);
+  assert.match(wrong('eg8-8','brokn'),/^おしい！/);
+  assert.match(wrong('eg8-8','borken'),/^おしい！/);
+  assert.equal(wrong('eg8-8','window'),'');
+  assert.equal(wrong('eg1-6','art'),'','短い語は、別の語かもしれないので伝えない');
+});
+
 test('説明は実在する問題につき、まちがいの答えだけに付いている',()=>{
   for(const [key,note] of Object.entries(stumbles)){
     const q=question(key);
     assert.ok(q.type,`${key} の問題がない`);
     assert.ok(q.miss===undefined,`${key} は問題そのものにも説明がある`);
-    for(const field of Object.keys(note))assert.ok(['miss','sol','hint','exp','after'].includes(field),`${key} の ${field}`);
+    for(const field of Object.keys(note))assert.ok(['miss','sol','hint','exp','after','lead','also'].includes(field),`${key} の ${field}`);
+    if(q.forceInput)continue; // 入力の問題は、上のテストで確かめる
     if(q.type==='yon' || q.type==='ana'){
       const wrong=q.choices.filter((_,index)=>index!==q.a);
       assert.deepEqual(Object.keys(note.miss).sort(),[...wrong].sort(),`${key} の選択肢と理由がそろっていない`);
@@ -43,14 +100,15 @@ test('説明は実在する問題につき、まちがいの答えだけに付�
       const inputs=q.a.map((answer,index)=>index===place?typed:String(answer));
       assert.ok(stumbleText(q,{correct:false,timeUp:false,correctText:''},inputs).endsWith(note.miss[at]),`${key} ${at}`);
     }
-    else assert.fail(`${key} の形式 ${q.type} には理由を付けられない`);
+    // 線でつなぐ問題は、選んだ組が1つに決まらないので、解き方だけを付ける。
+    else assert.ok(q.type==='kumi' && note.miss===undefined && note.sol,`${key} の形式 ${q.type} には理由を付けられない`);
   }
 });
 
 test('説明は短く、同じ文を選択肢どうしで使い回しすぎない',()=>{
   for(const [key,note] of Object.entries(stumbles)){
-    const reasons=typeof note.miss==='string'?[note.miss]:Object.values(note.miss);
-    for(const text of [...reasons,...(note.sol||[]),note.hint,note.exp].filter(Boolean)){
+    const reasons=typeof note.miss==='string'?[note.miss]:Object.values(note.miss || {});
+    for(const text of [...reasons,...(note.sol||[]),note.hint,note.exp,note.lead].filter(Boolean)){
       assert.ok(text.trim()===text && text.length>=1,key);
       assert.ok(text.replaceAll('**','').length<=95,`${key} の説明が長い: ${text}`);
       assert.equal((text.match(/\*\*/g)||[]).length%2,0,`${key} の太字が閉じていない`);

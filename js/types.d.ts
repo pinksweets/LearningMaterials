@@ -39,7 +39,8 @@ interface QuestionFields {
 
 /* 問題につける、つまずきの説明。
    miss：4択は {"選択肢": 説明} か選択肢と同じ並び（正解の所は null）、○×は文字列1つ、
-   数値入力は {"入れた数": 説明}、穴うめは {"何番目:入れた数": 説明, "何番目": 説明}。
+   数値入力は {"入れた数": 説明}、英語の入力は {"入れた語や文": 説明}、
+   穴うめは {"何番目:入れた数": 説明, "何番目": 説明}。
    今ある問題には、問題データを変えずに data/stumbles_*.js から足す（キーは "単元ID-番号"）。
    exp はまとめのひとこと、after は答えたあとに見せる図。 */
 export interface StudyNote {
@@ -48,6 +49,10 @@ export interface StudyNote {
   hint?: string;
   exp?: string;
   after?: unknown;
+  /* 問題文の前に出す、意味のひとこと。日本語がないと答えが1つに決まらない問題に付ける。 */
+  lead?: string;
+  /* 入力の問題で、正しいのに正解に入っていなかった書き方。採点で正解にする。 */
+  also?: string[];
 }
 
 export type Question = QuestionFields & (

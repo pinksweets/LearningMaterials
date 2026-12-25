@@ -82,7 +82,19 @@ export interface BarsSpec {
   rows: [string, [number, string?, 'on'?][]][];
   note?: string;
 }
-export type FigureSpec = GeoSpec | GraphSpec | RangesSpec | BoxSpec | WalkSpec | BarsSpec
+/* 時の線。今を0、左を過去、右を未来として−4〜4で書く。dots は「その時にすること」、span は「続いていること」、
+   off は「もうしていない所」。at は [場所, 文字] の目印、label は形の上に出す言葉。 */
+export interface TimeSpec {
+  kind: 'time';
+  alt: string;
+  dots?: number[];
+  span?: [number, number];
+  off?: number[];
+  at?: [number, string][];
+  label?: string;
+  note?: string;
+}
+export type FigureSpec = GeoSpec | GraphSpec | RangesSpec | BoxSpec | WalkSpec | BarsSpec | TimeSpec
   | { kind: 'tree'; alt: string; nodes: TreeNode[]; heads?: string[]; mark?: string[]; note?: string }
   | { kind: 'dice'; alt: string; value?: 'sum' | 'diff' | 'product'; mark?: Cell[]; note?: string }
   | { kind: 'venn'; alt: string; a: string; b: string; left?: string; both?: string; right?: string; out?: string; total?: string; shade?: ('left' | 'both' | 'right' | 'out')[]; note?: string }
@@ -346,7 +358,19 @@ function bars(spec: BarsSpec){
   return svg(500,spec.rows.length*50+10,spec.alt,out);
 }
 
-const KINDS={geo,graph,ranges,box,walk,bars,tree,dice,venn,slots,table};
+function time(spec: TimeSpec){
+  const y=64,X=(value: number)=>250+value*55,marks=spec.at||[],shape=[...(spec.dots||[]),...(spec.span||[])];
+  let out=`<path d="M16 ${y}H476" stroke="${SOFT}" stroke-width="2.4"/><path d="M488 ${y}l-13 -7v14z" fill="${SOFT}"/>`+
+    `<path d="M250 ${y-17}V${y+17}" stroke="${LINE}" stroke-width="2.6"/>`+text(250,y+38,'今',{size:18,weight:800})+text(34,y+38,'過去',{size:15,color:SOFT})+text(466,y+38,'未来',{size:15,color:SOFT});
+  if(spec.span)out+=`<rect x="${n(X(spec.span[0]))}" y="${y-8}" width="${n(X(spec.span[1])-X(spec.span[0]))}" height="16" rx="8" fill="#ffd9b8" stroke="${MARK}" stroke-width="2.4"/>`;
+  marks.forEach(([value,name])=>{out+=`<path d="M${n(X(value))} ${y-11}V${y+15}" stroke="${INK}" stroke-width="2"/>`+text(X(value),y+38,name,{size:16,weight:700});});
+  (spec.dots||[]).forEach(value=>{out+=`<circle cx="${n(X(value))}" cy="${y}" r="8" fill="${MARK}"/>`;});
+  (spec.off||[]).forEach(value=>{out+=`<path d="M${n(X(value)-9)} ${y-9}l18 18m0 -18l-18 18" stroke="${INK}" stroke-width="3.4"/>`;});
+  if(spec.label)out+=text(shape.length?(X(Math.min(...shape))+X(Math.max(...shape)))/2:250,y-26,spec.label,{size:17,weight:800,color:MARK});
+  return svg(500,112,spec.alt,out);
+}
+
+const KINDS={geo,graph,ranges,box,walk,bars,time,tree,dice,venn,slots,table};
 export function isFigure(spec: unknown): spec is FigureSpec {
   return !!spec && typeof spec==='object' && Object.hasOwn(KINDS,(spec as FigureSpec).kind);
 }

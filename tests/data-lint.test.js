@@ -41,6 +41,10 @@ test("units: questions は非空配列。各問題は type が既知の8種、ex
   }
 });
 
+test("units: 問題データはJSONにしても失われる所がない（学習履歴のdigestと、改修時の突合で使う）", () => {
+  for (const u of units) assert.deepEqual(JSON.parse(JSON.stringify(u.questions)), u.questions, `単元 "${u.id}" に undefined などがある`);
+});
+
 test("units: 問題タイプ別の形状（yon/ana=choices+a範囲内, maru=boolean, kumi=pairs, nenpyo=items年昇順, suji=文字列配列, fill=blanks/a同長, junban=steps+aは順列）", () => {
   for (const u of units) {
     u.questions.forEach((q, idx) => {

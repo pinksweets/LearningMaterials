@@ -382,7 +382,7 @@ HQ.registerUnit({
 const table = (names, alt, note) => {
   const c = [250, 150], pts = {};
   names.forEach((name, index) => { pts[name] = onCircle(c, 96, 90 - index * 360 / names.length); });
-  return { kind: "geo", alt, circles: [{ c, r: 72 }], pts, note };
+  return { kind: "geo", alt, circles: [{ c, r: 72 }], pts, ...(note ? { note } : {}) };
 };
 
 HQ.registerUnit({

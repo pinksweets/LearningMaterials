@@ -3,7 +3,7 @@
    ひとことの元は、問題の miss（選んだ答え・入れた数ごとの説明）か、今ある問題につける data/stumbles_*.js。
    どちらもないときも、穴うめ・並べかえ・符号のちがいは、答えの形から分かる範囲で伝える。 */
 import { escapeHtml } from './utils.js';
-import { answerNumber, isAnswerMatch, normalizeAnswer } from './answers.js';
+import { answerNumber, isAnswerMatch, normalizeAnswer, sameSentence } from './answers.js';
 import { STUMBLES } from './content.js';
 import { figureHtml } from './figures.js';
 import { richText } from './rich-text.js';
@@ -14,11 +14,12 @@ export function isRich(q: ActiveQuestion){return Array.isArray(q.sol);}
 /* つまずきの説明を用意した単元は、じっくり考えて解くもの。ふつうの学習では時間を計らない。 */
 const THINKING=new Set(Object.keys(STUMBLES).map(key=>key.split('-')[0]));
 export function isUntimed(q: ActiveQuestion){return !!q.examPractice || THINKING.has(String(q._key).split('-')[0]);}
-/* 問題そのものの説明と、あとから足した説明（data/stumbles_*.js）をまとめる。4択の理由は、選択肢の並びにそろえる。 */
+/* 問題そのものの説明と、あとから足した説明（data/stumbles_*.js）をまとめる。4択の理由は、選択肢の並びにそろえる。
+   いつも入力で答える問題（forceInput）の理由は、入れた語や文ごとのまま使う。 */
 export function noteOf(q: ActiveQuestion): StudyNote {
   const extra=STUMBLES[q._key] || {}, miss=q.miss ?? extra.miss;
-  const byChoice=q.choices && miss && typeof miss==='object' && !Array.isArray(miss)?q.choices.map(choice=>miss[choice] ?? null):miss;
-  return {miss:byChoice,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint,exp:extra.exp,after:q.after ?? extra.after};
+  const byChoice=q.choices && !q.forceInput && miss && typeof miss==='object' && !Array.isArray(miss)?q.choices.map(choice=>miss[choice] ?? null):miss;
+  return {miss:byChoice,sol:q.sol ?? extra.sol,hint:extra.hint ?? q.hint,exp:extra.exp,after:q.after ?? extra.after,lead:extra.lead,also:extra.also};
 }
 /* まとめのひとこと。あとから足した問題は、そちらのまとめを使う。 */
 function summaryHtml(q: ActiveQuestion){
@@ -51,17 +52,33 @@ function orderSlip(input: string,answers: string[]){
   const next=best.list[best.same];
   return best.same?`${quote(best.list.slice(0,best.same).join(' '))}までは合っているよ。その次に来るのは ${next} 。`:`最初の1語は ${next} 。英語の文は「だれが（何が）」から始めることが多いよ。`;
 }
+/* 英単語の入力で、つづりが1文字だけちがうとき。 */
+function spellSlip(input: string,answers: string[]){
+  const typed=input.trim().toLowerCase();
+  if(!/^[a-z']{4,}$/.test(typed))return '';
+  const near=answers.map(answer=>answer.toLowerCase()).some(answer=>{
+    let at=0;
+    while(at<typed.length && at<answer.length && typed[at]===answer[at])at++;
+    const mine=typed.slice(at),right=answer.slice(at);
+    return mine!==right && (mine.slice(1)===right.slice(1) || mine.slice(1)===right || mine===right.slice(1) || mine[0]===right[1] && mine[1]===right[0] && mine.slice(2)===right.slice(2));
+  });
+  return near?'おしい！ ちがうのは1か所だけ。正解と見くらべて、どの文字がちがうか見つけよう。':'';
+}
 /* まちがえた答えから、つまずいた場所をひとことで伝える。分からないときは空文字。 */
 export function stumbleText(q: ActiveQuestion,answer: Answer | null | undefined,inputs: string[]=[],order: number[] | null=null){
   if(!answer || answer.correct || answer.timeUp || answer.unknown)return '';
-  const {miss}=noteOf(q), listed=Array.isArray(miss)?miss:null, keyed=miss && !listed && typeof miss==='object'?miss as Record<string, string>:null;
+  const {miss,also}=noteOf(q), listed=Array.isArray(miss)?miss:null, keyed=miss && !listed && typeof miss==='object'?miss as Record<string, string>:null;
   if(q.type==='yon' || q.type==='ana'){
     if(Number.isInteger(answer.picked))return listed?.[answer.picked] || '';
     const typed=inputs[0] || '';
     if(!typed)return '';
+    const own=keyed && Object.keys(keyed).find(value=>sameSentence(typed,value));
+    if(own)return keyed[own];
     const same=q.choices.findIndex(choice=>normalizeAnswer(choice)===normalizeAnswer(typed));
     if(same>=0 && listed?.[same])return listed[same];
-    return q.forceInput && /［[^］]+ \/ [^］]+］/.test(q.q)?orderSlip(typed,[q.choices[q.a],...(q.accept||[])]):'';
+    if(!q.forceInput)return '';
+    const right=[q.choices[q.a],...(q.accept||[]),...(also||[])];
+    return /［[^］]+ \/ [^］]+］/.test(q.q)?orderSlip(typed,right):spellSlip(typed,right);
   }
   if(q.type==='maru')return typeof miss==='string' && Number.isInteger(answer.picked)?miss:'';
   if(q.type==='suji'){
