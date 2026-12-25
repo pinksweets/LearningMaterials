@@ -22,7 +22,7 @@ for (const config of ['tsconfig.json', 'tsconfig.worker.json']) {
 for (const file of ['index.html', 'manifest.webmanifest', 'css/style.css', 'css/dungeon-dot.woff2']) {
   copyAsset(file);
 }
-for (const [dir, extension] of [['data', '.js'], ['icons', '.png']]) {
+for (const [dir, extension] of [['data', '.js'], ['icons', '.png'], ['music', '.mp3']]) {
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith(extension)) copyAsset(join(dir, entry.name));
   }

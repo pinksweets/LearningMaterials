@@ -13,9 +13,23 @@
      このファイルの ASSETS を必ず更新すること。
    - ASSETS を更新したら CACHE_NAME を必ずバンプすること
      （バンプを忘れると古いキャッシュがいつまでも残り続ける）。
+   - music/ の曲は大きいので ASSETS に入れず、流したときに MUSIC_CACHE へ残す。
+     曲を差し替えたらファイル名の番号を上げ、KEPT_MUSIC も合わせること。
 ============================================================ */
 
-const CACHE_NAME = 'gakushu-quest-v56';
+const CACHE_NAME = 'gakushu-quest-v57';
+/* 迷宮のBGM。中身が変わればファイル名も変わるので、端末にあればそれを使う。 */
+const MUSIC_CACHE = 'gakushu-music';
+const KEPT_MUSIC = [
+  './music/camp-1.mp3',
+  './music/trail-1.mp3',
+  './music/cavern-1.mp3',
+  './music/forge-1.mp3',
+  './music/battle-1.mp3',
+  './music/clash-1.mp3',
+  './music/boss-1.mp3',
+  './music/sage-1.mp3',
+];
 const worker = self as unknown as ServiceWorkerGlobalScope;
 let cacheFallbackUntil = 0;
 
@@ -93,8 +107,7 @@ const ASSETS = [
   './js/math-display.js',
   './js/audio.js',
   './js/bgm.js',
-  './js/music.js',
-  './js/music-scores.js',
+  './js/music-list.js',
   './js/timer.js',
   './js/fever.js',
   './js/leap-study.js',
@@ -191,13 +204,30 @@ worker.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== MUSIC_CACHE)
           .map((key) => caches.delete(key))
       )
-    )
+    ).then(dropOldMusic)
   );
   worker.clients.claim();
 });
+
+async function dropOldMusic() {
+  const cache = await caches.open(MUSIC_CACHE).catch(() => null);
+  if (!cache) return;
+  const kept = KEPT_MUSIC.map((path) => new URL(path, worker.location.href).href);
+  for (const request of await cache.keys()) if (!kept.includes(request.url)) await cache.delete(request);
+}
+
+/* 曲は端末にあるものを先に使う。なければ読み込み、全部そろってから残す。 */
+async function musicResponse(request: Request) {
+  const cache = await caches.open(MUSIC_CACHE).catch(() => null);
+  const cached = await cache?.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.status === 200) cache?.put(request, response.clone()).catch(() => {/* 空きがなくても、再生はできる。 */});
+  return response;
+}
 
 worker.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -205,6 +235,10 @@ worker.addEventListener('fetch', (event) => {
   // GET 以外（POST等）は対象外。クロスオリジン（YouTube 等）も素通しする。
   if (request.method !== 'GET') return;
   if (new URL(request.url).origin !== worker.location.origin) return;
+  if (new URL(request.url).pathname.endsWith('.mp3')) {
+    event.respondWith(musicResponse(request));
+    return;
+  }
 
   event.respondWith(
     (async()=>{
